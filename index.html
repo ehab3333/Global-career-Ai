@@ -5,207 +5,47 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Global Career AI - Find global jobs and build your future with AI.">
-<title>Global Career AI | Your Future Starts Here</title>
-
+<title>Global Career AI | Your Global Opportunity</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+:root {
+  --bg:#07111f;
+  --panel:#101f32;
+  --green:#19d3a2;
+  --blue:#3988ff;
+  --text:#f4f7fb;
+  --muted:#a8b6c9;
 }
-
-body {
-  font-family: Arial, sans-serif;
-  background: #08111f;
-  color: white;
-  line-height: 1.6;
-}
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 22px 7%;
-  border-bottom: 1px solid #263449;
-}
-
-.logo {
-  font-size: 23px;
-  font-weight: bold;
-  color: #55dfb0;
-}
-
-nav {
-  display: flex;
-  gap: 22px;
-}
-
-nav a {
-  color: #c4ccda;
-  text-decoration: none;
-}
-
-nav a:hover {
-  color: #55dfb0;
-}
-
-.hero {
-  text-align: center;
-  padding: 100px 20px;
-  background: radial-gradient(ellipse at top, #173957, #08111f 70%);
-}
-
-.tag {
-  color: #65e5bd;
-  border: 1px solid #276b65;
-  padding: 8px 16px;
-  border-radius: 30px;
-  display: inline-block;
-  margin-bottom: 25px;
-}
-
-h1 {
-  font-size: clamp(38px, 6vw, 65px);
-  line-height: 1.2;
-  margin-bottom: 20px;
-}
-
-h1 span {
-  color: #55dfb0;
-}
-
-.hero p {
-  color: #b8c4d5;
-  max-width: 650px;
-  margin: 0 auto 30px;
-}
-
-.search {
-  max-width: 750px;
-  margin: auto;
-  display: flex;
-  gap: 10px;
-  background: white;
-  padding: 10px;
-  border-radius: 12px;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  padding: 14px;
-  font-size: 15px;
-}
-
-button {
-  background: #20b98a;
-  border: none;
-  border-radius: 9px;
-  padding: 14px 24px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #55dfb0;
-}
-
-section {
-  padding: 65px 7%;
-}
-
-.section-title {
-  text-align: center;
-  font-size: 30px;
-  margin-bottom: 15px;
-}
-
-.section-desc {
-  text-align: center;
-  color: #9eacc0;
-  margin-bottom: 35px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
-}
-
-.card {
-  background: #111f31;
-  border: 1px solid #26374d;
-  padding: 25px;
-  border-radius: 15px;
-}
-
-.card h3 {
-  color: #66dfb6;
-  margin-bottom: 12px;
-}
-
-.card p {
-  color: #aebbd0;
-  font-size: 14px;
-}
-
-.card .symbol {
-  font-size: 32px;
-  margin-bottom: 15px;
-}
-
-.cta {
-  text-align: center;
-  background: #10253a;
-  padding: 45px 20px;
-  border-radius: 18px;
-}
-
-.cta p {
-  color: #b6c4d5;
-  margin: 15px auto 25px;
-}
-
-.cta a {
-  background: #20b98a;
-  color: #071a18;
-  padding: 14px 25px;
-  border-radius: 9px;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-footer {
-  text-align: center;
-  padding: 28px;
-  color: #8292a9;
-  border-top: 1px solid #263449;
-}
-
-@media(max-width: 650px) {
-  header {
-    flex-direction: column;
-    gap: 15px;
-  }
-
-  nav {
-    gap: 12px;
-    font-size: 12px;
-  }
-
-  .search {
-    flex-direction: column;
-  }
-
-  .search button {
-    width: 100%;
-  }
-}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 7%;border-bottom:1px solid #203047;flex-wrap:wrap;gap:15px}
+.logo{font-size:23px;font-weight:bold;color:var(--green)}
+nav a{color:var(--text);text-decoration:none;margin:0 10px}
+button,.btn{border:0;border-radius:8px;padding:12px 18px;background:var(--green);color:#06131d;font-weight:bold;cursor:pointer;text-decoration:none}
+button.secondary{background:#263a53;color:white}
+main{max-width:1150px;margin:auto;padding:35px 20px}
+.hero{text-align:center;padding:65px 10px}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.15}
+.hero h1 span{color:var(--green)}
+.hero p{color:var(--muted);max-width:650px;margin:20px auto}
+.panel{background:var(--panel);border:1px solid #263a53;padding:24px;border-radius:14px;margin:22px 0}
+input{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #34465d;background:#091727;color:white;font-size:15px}
+.search-row{display:grid;grid-template-columns:2fr 1fr auto;gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:var(--panel);padding:20px;border-radius:12px;border:1px solid #263a53}
+.card h3{color:var(--green);margin-bottom:8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.job{margin:14px 0;padding:18px;background:#0b192a;border-radius:10px}
+.job h3{color:var(--green)}
+.job a{color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hidden{display:none!important}
+.notice{padding:12px;background:#172d43;border-radius:8px;margin:12px 0}
+footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #203047}
+@media(max-width:650px){header{padding:16px 5%}nav{width:100%}nav a{margin-right:12px;margin-left:0}.search-row{grid-template-columns:1fr}.hero{padding:40px 5px}}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -214,106 +54,322 @@ footer {
     <a href="#home">Home</a>
     <a href="#services">Services</a>
     <a href="#jobs">Jobs</a>
-    <a href="#about">About</a>
+    <a href="#account">Account</a>
   </nav>
 </header>
 
-<div class="hero" id="home">
-  <div class="tag">🌍 Your Global Career Starts Here</div>
+<main>
+<section class="hero" id="home">
+  <h1>Your Career.<br><span>Your Global Opportunity.</span></h1>
+  <p>Discover career opportunities around the world. Build your professional future with Global Career AI.</p>
+  <a class="btn" href="#jobs">Explore Jobs</a>
+</section>
 
-  <h1>
-    Discover Your <span>Global</span><br>
-    Career Opportunities
-  </h1>
-
-  <p>
-    Explore international opportunities, improve your skills,
-    build your CV and prepare for your dream career with AI.
-  </p>
-
-  <div class="search">
-    <input id="job" type="text" placeholder="Job title or profession">
-    <input id="country" type="text" placeholder="Country">
-    <button onclick="searchJobs()">Find Jobs</button>
+<section class="panel" id="account">
+  <h2>Account Access</h2>
+  <p class="muted small">Create an account or sign in to explore available jobs.</p>
+  <div id="authArea">
+    <label>Email</label>
+    <input id="email" type="email" placeholder="Your email address">
+    <label>Password</label>
+    <input id="password" type="password" placeholder="Password">
+    <div class="actions">
+      <button onclick="signUp()">Create Account</button>
+      <button class="secondary" onclick="signIn()">Sign In</button>
+    </div>
   </div>
-  <p id="result"></p>
-</div>
+  <div id="userArea" class="hidden">
+    <p id="userEmail"></p>
+    <button class="secondary" onclick="signOut()">Sign Out</button>
+  </div>
+  <div id="message" class="notice hidden" role="status"></div>
+</section>
 
 <section id="services">
-  <h2 class="section-title">Our AI Career Services</h2>
-  <p class="section-desc">Everything you need to build your future.</p>
-
-  <div class="cards">
-    <div class="card">
-      <div class="symbol">🤖</div>
-      <h3>AI Career Advisor</h3>
-      <p>Get career guidance and discover opportunities that match your goals.</p>
-    </div>
-
-    <div class="card">
-      <div class="symbol">📄</div>
-      <h3>AI CV Builder</h3>
-      <p>Create a professional CV designed for international employers.</p>
-    </div>
-
-    <div class="card">
-      <div class="symbol">🌎</div>
-      <h3>Global Job Search</h3>
-      <p>Explore career opportunities across different countries.</p>
-    </div>
-
-    <div class="card">
-      <div class="symbol">🎯</div>
-      <h3>Interview Preparation</h3>
-      <p>Improve your interview skills and prepare for your next opportunity.</p>
-    </div>
+  <h2>Our Services</h2>
+  <div class="cards" style="margin-top:18px">
+    <div class="card"><h3>Global Job Search</h3><p class="muted">Explore job opportunities across countries and industries.</p></div>
+    <div class="card"><h3>AI Career Advisor</h3><p class="muted">Career guidance and professional development tools.</p></div>
+    <div class="card"><h3>AI CV Builder</h3><p class="muted">Plan and improve your professional CV.</p></div>
+    <div class="card"><h3>Interview Preparation</h3><p class="muted">Prepare for your next career opportunity.</p></div>
   </div>
 </section>
 
-<section id="jobs">
-  <h2 class="section-title">Find Your Next Opportunity</h2>
-  <p class="section-desc">
-    Your skills can take you anywhere in the world.
-  </p>
-
-  <div class="cta">
-    <h2>Ready to Build Your Future?</h2>
-    <p>Start exploring your global career opportunities today.</p>
-    <a href="#home">Start Your Journey</a>
+<section class="panel" id="jobs">
+  <h2>Find Your Next Opportunity</h2>
+  <p class="muted">Search jobs currently available in our database.</p>
+  <div class="search-row" style="margin-top:15px">
+    <input id="jobTitle" placeholder="Job title or keyword">
+    <input id="jobCountry" placeholder="Country">
+    <button onclick="searchJobs()">Search</button>
   </div>
+  <div id="jobResults" class="notice">Sign in to search available jobs.</div>
 </section>
 
-<section id="about">
-  <h2 class="section-title">About Global Career AI</h2>
-  <p class="section-desc">
-    Our mission is to connect people with global opportunities
-    through technology and artificial intelligence.
-  </p>
+<section class="panel" id="saved">
+  <h2>Saved Jobs</h2>
+  <div id="savedResults" class="muted">Sign in to view saved jobs.</div>
 </section>
+
+<section class="panel" id="applications">
+  <h2>Application Tracker</h2>
+  <div id="applicationResults" class="muted">Sign in to view your tracked jobs.</div>
+</section>
+</main>
 
 <footer>
-  © 2026 Global Career AI. All Rights Reserved.
+  <p><strong>Global Career AI</strong></p>
+  <p>Your Career. Your Global Opportunity.</p>
+  <p class="small">© 2026 Global Career AI. All rights reserved.</p>
 </footer>
 
 <script>
-function searchJobs() {
-  const job = document.getElementById("job").value.trim();
-  const country = document.getElementById("country").value.trim();
-  const result = document.getElementById("result");
+const SUPABASE_URL = "https://wnmyermxwujdgfqmlngx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 
-  if (!job || !country) {
-    result.textContent = "Please enter a job title and country.";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+
+function message(text) {
+  const box = document.getElementById("message");
+  box.textContent = text;
+  box.classList.remove("hidden");
+}
+
+async function signUp() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || password.length < 6) {
+    message("Enter a valid email and a password of at least 6 characters.");
     return;
   }
 
-  const url = "https://www.google.com/search?q=" +
-    encodeURIComponent(job + " jobs in " + country);
+  const { data, error } = await client.auth.signUp({ email, password });
+  if (error) return message(error.message);
 
-  result.innerHTML =
-    '<a href="' + url +
-    '" target="_blank" rel="noopener noreferrer" style="color:#55dfb0">Click here to explore job results ↗</a>';
+  if (data.session && data.user) {
+    await createProfile(data.user);
+    await refreshUser();
+    message("Account created successfully.");
+  } else {
+    message("Account created. Check your email to confirm your account, then sign in.");
+  }
 }
-</script>
 
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) return message(error.message);
+
+  await refreshUser();
+  message("Welcome back!");
+}
+
+async function signOut() {
+  const { error } = await client.auth.signOut();
+  if (error) return message(error.message);
+
+  currentUser = null;
+  await refreshUser();
+  message("You have signed out.");
+}
+
+async function createProfile(user) {
+  const { error } = await client.from("profiles").upsert(
+    { id: user.id },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
+  if (error) console.error("Profile:", error.message);
+}
+
+async function refreshUser() {
+  const { data } = await client.auth.getUser();
+  currentUser = data.user || null;
+
+  document.getElementById("authArea").classList.toggle("hidden", !!currentUser);
+  document.getElementById("userArea").classList.toggle("hidden", !currentUser);
+
+  if (currentUser) {
+    document.getElementById("userEmail").textContent = "Signed in as: " + currentUser.email;
+    await loadSavedJobs();
+    await loadApplications();
+    document.getElementById("jobResults").textContent = "Enter a job title or country to search.";
+  } else {
+    document.getElementById("userEmail").textContent = "";
+    document.getElementById("savedResults").textContent = "Sign in to view saved jobs.";
+    document.getElementById("applicationResults").textContent = "Sign in to view your tracked jobs.";
+    document.getElementById("jobResults").textContent = "Sign in to search available jobs.";
+  }
+}
+
+async function searchJobs() {
+  if (!currentUser) return message("Please sign in first.");
+
+  const title = document.getElementById("jobTitle").value.trim();
+  const country = document.getElementById("jobCountry").value.trim();
+
+  let query = client.from("jobs").select("*")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (title) query = query.ilike("title", "%" + title + "%");
+  if (country) query = query.ilike("country", "%" + country + "%");
+
+  const { data, error } = await query;
+  const results = document.getElementById("jobResults");
+  results.innerHTML = "";
+
+  if (error) {
+    results.textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    results.textContent = "No matching jobs found in the database yet.";
+    return;
+  }
+
+  data.forEach(job => {
+    const item = document.createElement("div");
+    item.className = "job";
+
+    const titleEl = document.createElement("h3");
+    titleEl.textContent = job.title || "Untitled position";
+
+    const employerEl = document.createElement("p");
+    employerEl.textContent = job.employer || "Employer not specified";
+
+    const locationEl = document.createElement("p");
+    locationEl.className = "muted";
+    locationEl.textContent = [job.city, job.country].filter(Boolean).join(", ");
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const saveButton = document.createElement("button");
+    saveButton.textContent = "Save Job";
+    saveButton.onclick = () => saveJob(job.id);
+
+    const trackButton = document.createElement("button");
+    trackButton.className = "secondary";
+    trackButton.textContent = "Track Job";
+    trackButton.onclick = () => trackJob(job.id);
+
+    actions.append(saveButton, trackButton);
+    item.append(titleEl, employerEl, locationEl);
+
+    if (job.apply_url) {
+      const link = document.createElement("a");
+      link.href = job.apply_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Visit application source";
+      item.append(link);
+    }
+
+    item.append(actions);
+    results.append(item);
+  });
+}
+
+async function saveJob(jobId) {
+  if (!currentUser) return message("Please sign in.");
+
+  const { error } = await client.from("saved_jobs").insert({
+    user_id: currentUser.id,
+    job_id: jobId
+  });
+
+  if (error) {
+    message(error.code === "23505" ? "This job is already saved." : error.message);
+    return;
+  }
+
+  message("Job saved successfully.");
+  await loadSavedJobs();
+}
+
+async function trackJob(jobId) {
+  if (!currentUser) return message("Please sign in.");
+
+  const { error } = await client.from("applications").insert({
+    user_id: currentUser.id,
+    job_id: jobId,
+    status: "saved",
+    notes: "Saved for tracking. Application not confirmed."
+  });
+
+  if (error) return message(error.message);
+
+  message("Job added to your tracker. This does not mean an application was submitted.");
+  await loadApplications();
+}
+
+async function loadSavedJobs() {
+  const { data, error } = await client.from("saved_jobs")
+    .select("id, jobs(title, employer, country, apply_url)")
+    .order("created_at", { ascending: false });
+
+  const area = document.getElementById("savedResults");
+  area.innerHTML = "";
+
+  if (error) {
+    area.textContent = error.message;
+    return;
+  }
+
+  if (!data || !data.length) {
+    area.textContent = "You have no saved jobs yet.";
+    return;
+  }
+
+  data.forEach(row => {
+    const p = document.createElement("p");
+    const job = row.jobs;
+    p.textContent = job
+      ? [job.title, job.employer, job.country].filter(Boolean).join(" — ")
+      : "Saved job";
+    area.append(p);
+  });
+}
+
+async function loadApplications() {
+  const { data, error } = await client.from("applications")
+    .select("id, status, applied_at, jobs(title, employer)")
+    .order("created_at", { ascending: false });
+
+  const area = document.getElementById("applicationResults");
+  area.innerHTML = "";
+
+  if (error) {
+    area.textContent = error.message;
+    return;
+  }
+
+  if (!data || !data.length) {
+    area.textContent = "No tracked jobs yet.";
+    return;
+  }
+
+  data.forEach(row => {
+    const p = document.createElement("p");
+    const job = row.jobs;
+    p.textContent = (job?.title || "Job") + " — Status: " + (row.status || "saved");
+    area.append(p);
+  });
+}
+
+client.auth.onAuthStateChange((event) => {
+  if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+    setTimeout(refreshUser, 0);
+  }
+});
+
+refreshUser();
+</script>
 </body>
 </html>

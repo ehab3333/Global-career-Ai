@@ -4,9 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Global Career AI - Find global jobs and build your future with AI.">
+<meta name="description" content="Global Career AI - Discover global jobs and build your future with AI.">
+<meta name="theme-color" content="#07111f">
 <title>Global Career AI | Your Global Opportunity</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root {
   --bg:#07111f;
@@ -15,37 +17,136 @@
   --blue:#3988ff;
   --text:#f4f7fb;
   --muted:#a8b6c9;
+  --border:#263a53;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 7%;border-bottom:1px solid #203047;flex-wrap:wrap;gap:15px}
+html{scroll-behavior:smooth}
+body{
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px 7%;
+  border-bottom:1px solid #203047;
+  flex-wrap:wrap;
+  gap:15px;
+}
 .logo{font-size:23px;font-weight:bold;color:var(--green)}
-nav a{color:var(--text);text-decoration:none;margin:0 10px}
-button,.btn{border:0;border-radius:8px;padding:12px 18px;background:var(--green);color:#06131d;font-weight:bold;cursor:pointer;text-decoration:none}
+nav a{
+  color:var(--text);
+  text-decoration:none;
+  margin:0 10px;
+}
+nav a:hover{color:var(--green)}
+button,.btn{
+  border:0;
+  border-radius:8px;
+  padding:12px 18px;
+  background:var(--green);
+  color:#06131d;
+  font-weight:bold;
+  cursor:pointer;
+  text-decoration:none;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
 button.secondary{background:#263a53;color:white}
 main{max-width:1150px;margin:auto;padding:35px 20px}
 .hero{text-align:center;padding:65px 10px}
 .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.15}
 .hero h1 span{color:var(--green)}
 .hero p{color:var(--muted);max-width:650px;margin:20px auto}
-.panel{background:var(--panel);border:1px solid #263a53;padding:24px;border-radius:14px;margin:22px 0}
-input{width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #34465d;background:#091727;color:white;font-size:15px}
-.search-row{display:grid;grid-template-columns:2fr 1fr auto;gap:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.card{background:var(--panel);padding:20px;border-radius:12px;border:1px solid #263a53}
-.card h3{color:var(--green);margin-bottom:8px}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:24px;
+  border-radius:14px;
+  margin:22px 0;
+}
+input,select{
+  width:100%;
+  padding:13px;
+  margin:7px 0 14px;
+  border-radius:8px;
+  border:1px solid #34465d;
+  background:#091727;
+  color:white;
+  font-size:15px;
+}
+.search-row{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr auto;
+  gap:10px;
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+}
+.card{
+  background:var(--panel);
+  padding:20px;
+  border-radius:12px;
+  border:1px solid var(--border);
+}
+.card h3,.job h3{color:var(--green);margin-bottom:8px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-.job{margin:14px 0;padding:18px;background:#0b192a;border-radius:10px}
-.job h3{color:var(--green)}
-.job a{color:var(--green)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.notice{
+  padding:14px;
+  background:#172d43;
+  border-radius:8px;
+  margin:12px 0;
+}
+.job{
+  margin:14px 0;
+  padding:18px;
+  background:#0b192a;
+  border:1px solid #263a53;
+  border-radius:10px;
+}
+.job a{color:var(--green);font-weight:bold}
+.job p{margin:5px 0}
+.actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
 .hidden{display:none!important}
-.notice{padding:12px;background:#172d43;border-radius:8px;margin:12px 0}
-footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #203047}
-@media(max-width:650px){header{padding:16px 5%}nav{width:100%}nav a{margin-right:12px;margin-left:0}.search-row{grid-template-columns:1fr}.hero{padding:40px 5px}}
+.job-meta{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:10px 0;
+}
+.tag{
+  background:#172d43;
+  color:#a8d8ce;
+  border-radius:20px;
+  padding:4px 10px;
+  font-size:12px;
+}
+footer{
+  text-align:center;
+  padding:30px;
+  color:var(--muted);
+  border-top:1px solid #203047;
+}
+@media(max-width:750px){
+  header{padding:16px 5%}
+  nav{width:100%}
+  nav a{margin:0 12px 0 0}
+  .search-row{grid-template-columns:1fr}
+  .hero{padding:40px 5px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -59,62 +160,110 @@ footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #2
 </header>
 
 <main>
+
 <section class="hero" id="home">
   <h1>Your Career.<br><span>Your Global Opportunity.</span></h1>
-  <p>Discover career opportunities around the world. Build your professional future with Global Career AI.</p>
+  <p>
+    Discover career opportunities around the world.
+    Find your next job and build your professional future
+    with Global Career AI.
+  </p>
   <a class="btn" href="#jobs">Explore Jobs</a>
 </section>
 
 <section class="panel" id="account">
   <h2>Account Access</h2>
-  <p class="muted small">Create an account or sign in to explore available jobs.</p>
+  <p class="muted small">
+    Create an account or sign in to explore global opportunities.
+  </p>
+
   <div id="authArea">
-    <label>Email</label>
+    <label for="email">Email</label>
     <input id="email" type="email" placeholder="Your email address">
-    <label>Password</label>
-    <input id="password" type="password" placeholder="Password">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="At least 6 characters">
+
     <div class="actions">
-      <button onclick="signUp()">Create Account</button>
-      <button class="secondary" onclick="signIn()">Sign In</button>
+      <button id="signupBtn" onclick="signUp()">Create Account</button>
+      <button class="secondary" id="signinBtn" onclick="signIn()">Sign In</button>
     </div>
   </div>
+
   <div id="userArea" class="hidden">
     <p id="userEmail"></p>
     <button class="secondary" onclick="signOut()">Sign Out</button>
   </div>
+
   <div id="message" class="notice hidden" role="status"></div>
 </section>
 
 <section id="services">
   <h2>Our Services</h2>
   <div class="cards" style="margin-top:18px">
-    <div class="card"><h3>Global Job Search</h3><p class="muted">Explore job opportunities across countries and industries.</p></div>
-    <div class="card"><h3>AI Career Advisor</h3><p class="muted">Career guidance and professional development tools.</p></div>
-    <div class="card"><h3>AI CV Builder</h3><p class="muted">Plan and improve your professional CV.</p></div>
-    <div class="card"><h3>Interview Preparation</h3><p class="muted">Prepare for your next career opportunity.</p></div>
+    <div class="card">
+      <h3>Global Job Search</h3>
+      <p class="muted">Explore opportunities across countries and industries.</p>
+    </div>
+    <div class="card">
+      <h3>AI Career Advisor</h3>
+      <p class="muted">Get career guidance and professional development support.</p>
+    </div>
+    <div class="card">
+      <h3>AI CV Builder</h3>
+      <p class="muted">Build and improve your professional CV.</p>
+    </div>
+    <div class="card">
+      <h3>Interview Preparation</h3>
+      <p class="muted">Prepare for your next career opportunity.</p>
+    </div>
   </div>
 </section>
 
 <section class="panel" id="jobs">
   <h2>Find Your Next Opportunity</h2>
-  <p class="muted">Search jobs currently available in our database.</p>
+  <p class="muted">
+    Search opportunities from global job sources.
+  </p>
+
   <div class="search-row" style="margin-top:15px">
     <input id="jobTitle" placeholder="Job title or keyword">
-    <input id="jobCountry" placeholder="Country">
-    <button onclick="searchJobs()">Search</button>
+
+    <input id="jobCountry" placeholder="Country (e.g. Germany)">
+
+    <select id="jobExperience">
+      <option value="Not specified">Any Experience</option>
+      <option value="Entry Level">Entry Level</option>
+      <option value="Junior">Junior</option>
+      <option value="Mid Level">Mid Level</option>
+      <option value="Senior">Senior</option>
+    </select>
+
+    <button id="searchBtn" onclick="searchJobs()">Search Jobs</button>
   </div>
-  <div id="jobResults" class="notice">Sign in to search available jobs.</div>
+
+  <div id="jobResults" class="notice">
+    Sign in to search global jobs.
+  </div>
 </section>
 
 <section class="panel" id="saved">
   <h2>Saved Jobs</h2>
-  <div id="savedResults" class="muted">Sign in to view saved jobs.</div>
+  <div id="savedResults" class="muted">
+    Sign in to view saved jobs.
+  </div>
 </section>
 
 <section class="panel" id="applications">
   <h2>Application Tracker</h2>
-  <div id="applicationResults" class="muted">Sign in to view your tracked jobs.</div>
+  <p class="muted small">
+    Track your job opportunities and application progress.
+  </p>
+  <div id="applicationResults" class="muted">
+    Sign in to view your tracked jobs.
+  </div>
 </section>
+
 </main>
 
 <footer>
@@ -124,36 +273,94 @@ footer{text-align:center;padding:30px;color:var(--muted);border-top:1px solid #2
 </footer>
 
 <script>
-const SUPABASE_URL = "https://wnmyermxwujdgfqmlngx.supabase.co";
-const SUPABASE_KEY = "sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
+/* SUPABASE CONFIGURATION */
 
-const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL =
+  "https://wnmyermxwujdgfqmlngx.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 let currentUser = null;
+let lastJobs = [];
 
-function message(text) {
+/* GENERAL HELPERS */
+
+function showMessage(text) {
   const box = document.getElementById("message");
   box.textContent = text;
   box.classList.remove("hidden");
 }
+
+function escapeText(value) {
+  return String(value ?? "");
+}
+
+function userStorageKey(type) {
+  return `gca_${type}_${currentUser.id}`;
+}
+
+function readLocal(type) {
+  if (!currentUser) return [];
+
+  try {
+    return JSON.parse(
+      localStorage.getItem(userStorageKey(type)) || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeLocal(type, data) {
+  if (!currentUser) return;
+
+  localStorage.setItem(
+    userStorageKey(type),
+    JSON.stringify(data)
+  );
+}
+
+function jobKey(job) {
+  return job.url || [
+    job.title,
+    job.company,
+    job.location
+  ].join("|");
+}
+
+/* ACCOUNT SYSTEM */
 
 async function signUp() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
   if (!email || password.length < 6) {
-    message("Enter a valid email and a password of at least 6 characters.");
+    showMessage("Enter a valid email and password of at least 6 characters.");
     return;
   }
 
-  const { data, error } = await client.auth.signUp({ email, password });
-  if (error) return message(error.message);
+  const { data, error } = await client.auth.signUp({
+    email,
+    password
+  });
 
-  if (data.session && data.user) {
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  if (data.user && data.session) {
     await createProfile(data.user);
     await refreshUser();
-    message("Account created successfully.");
+    showMessage("Account created successfully.");
   } else {
-    message("Account created. Check your email to confirm your account, then sign in.");
+    showMessage("Account created. Check your email to confirm your account.");
   }
 }
 
@@ -161,215 +368,436 @@ async function signIn() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  const { error } = await client.auth.signInWithPassword({ email, password });
-  if (error) return message(error.message);
+  if (!email || !password) {
+    showMessage("Enter your email and password.");
+    return;
+  }
+
+  const { error } = await client.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
 
   await refreshUser();
-  message("Welcome back!");
+  showMessage("Welcome back!");
 }
 
 async function signOut() {
   const { error } = await client.auth.signOut();
-  if (error) return message(error.message);
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
 
   currentUser = null;
+  lastJobs = [];
   await refreshUser();
-  message("You have signed out.");
+  showMessage("You have signed out.");
 }
 
 async function createProfile(user) {
-  const { error } = await client.from("profiles").upsert(
-    { id: user.id },
-    { onConflict: "id", ignoreDuplicates: true }
-  );
+  const { error } = await client
+    .from("profiles")
+    .upsert(
+      { id: user.id },
+      { onConflict: "id", ignoreDuplicates: true }
+    );
+
   if (error) console.error("Profile:", error.message);
 }
 
+/* REFRESH ACCOUNT */
+
 async function refreshUser() {
   const { data } = await client.auth.getUser();
+
   currentUser = data.user || null;
 
-  document.getElementById("authArea").classList.toggle("hidden", !!currentUser);
-  document.getElementById("userArea").classList.toggle("hidden", !currentUser);
+  document.getElementById("authArea")
+    .classList.toggle("hidden", !!currentUser);
+
+  document.getElementById("userArea")
+    .classList.toggle("hidden", !currentUser);
 
   if (currentUser) {
-    document.getElementById("userEmail").textContent = "Signed in as: " + currentUser.email;
-    await loadSavedJobs();
-    await loadApplications();
-    document.getElementById("jobResults").textContent = "Enter a job title or country to search.";
+    document.getElementById("userEmail").textContent =
+      "Signed in as: " + currentUser.email;
+
+    document.getElementById("jobResults").textContent =
+      "Enter a job title and country to search.";
+
+    renderSavedJobs();
+    renderApplications();
+
   } else {
     document.getElementById("userEmail").textContent = "";
-    document.getElementById("savedResults").textContent = "Sign in to view saved jobs.";
-    document.getElementById("applicationResults").textContent = "Sign in to view your tracked jobs.";
-    document.getElementById("jobResults").textContent = "Sign in to search available jobs.";
+
+    document.getElementById("savedResults").textContent =
+      "Sign in to view saved jobs.";
+
+    document.getElementById("applicationResults").textContent =
+      "Sign in to view tracked jobs.";
+
+    document.getElementById("jobResults").textContent =
+      "Sign in to search global jobs.";
   }
 }
 
+/* GLOBAL JOB SEARCH */
+
 async function searchJobs() {
-  if (!currentUser) return message("Please sign in first.");
+  if (!currentUser) {
+    showMessage("Please sign in first.");
+    return;
+  }
 
-  const title = document.getElementById("jobTitle").value.trim();
-  const country = document.getElementById("jobCountry").value.trim();
+  const keyword =
+    document.getElementById("jobTitle").value.trim();
 
-  let query = client.from("jobs").select("*")
-    .eq("status", "active")
-    .order("created_at", { ascending: false })
-    .limit(30);
+  const country =
+    document.getElementById("jobCountry").value.trim();
 
-  if (title) query = query.ilike("title", "%" + title + "%");
-  if (country) query = query.ilike("country", "%" + country + "%");
+  const experience =
+    document.getElementById("jobExperience").value;
 
-  const { data, error } = await query;
+  const results = document.getElementById("jobResults");
+  const button = document.getElementById("searchBtn");
+
+  if (!keyword) {
+    results.textContent = "Please enter a job keyword.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Searching...";
+
+  results.textContent =
+    "Searching global job opportunities. Please wait...";
+
+  try {
+    const { data, error } = await client.functions.invoke(
+      "smooth-endpoint",
+      {
+        body: {
+          keyword: keyword,
+          country: country,
+          experience: experience
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || !data.success) {
+      throw new Error(
+        data?.message || "Job search failed."
+      );
+    }
+
+    lastJobs = Array.isArray(data.jobs) ? data.jobs : [];
+
+    renderJobResults(lastJobs, data.total);
+
+  } catch (error) {
+    console.error("Job Search Error:", error);
+
+    results.textContent =
+      "Unable to retrieve jobs: " +
+      (error.message || "Please try again.");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Search Jobs";
+  }
+}
+
+/* DISPLAY JOB RESULTS */
+
+function renderJobResults(jobs, total) {
   const results = document.getElementById("jobResults");
   results.innerHTML = "";
 
-  if (error) {
-    results.textContent = error.message;
+  const heading = document.createElement("h3");
+  heading.textContent =
+    `Found ${total ?? jobs.length} job opportunities`;
+
+  results.appendChild(heading);
+
+  if (!jobs || jobs.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No matching jobs found.";
+    results.appendChild(empty);
     return;
   }
 
-  if (!data || data.length === 0) {
-    results.textContent = "No matching jobs found in the database yet.";
-    return;
-  }
-
-  data.forEach(job => {
+  jobs.forEach(job => {
     const item = document.createElement("div");
     item.className = "job";
 
-    const titleEl = document.createElement("h3");
-    titleEl.textContent = job.title || "Untitled position";
+    const title = document.createElement("h3");
+    title.textContent = escapeText(job.title || "Untitled Job");
 
-    const employerEl = document.createElement("p");
-    employerEl.textContent = job.employer || "Employer not specified";
+    const company = document.createElement("p");
+    company.textContent =
+      "Company: " + escapeText(job.company || "Not specified");
 
-    const locationEl = document.createElement("p");
-    locationEl.className = "muted";
-    locationEl.textContent = [job.city, job.country].filter(Boolean).join(", ");
+    const location = document.createElement("p");
+    location.className = "muted";
+    location.textContent =
+      "Location: " + escapeText(job.location || "Worldwide");
+
+    const description = document.createElement("p");
+    description.className = "small muted";
+    description.textContent =
+      escapeText(job.description || "No description available.");
+
+    const tags = document.createElement("div");
+    tags.className = "job-meta";
+
+    const source = document.createElement("span");
+    source.className = "tag";
+    source.textContent = "Source: " + escapeText(job.source || "External");
+
+    const types = document.createElement("span");
+    types.className = "tag";
+    types.textContent =
+      Array.isArray(job.type)
+        ? job.type.join(", ")
+        : escapeText(job.type || "Job");
+
+    tags.append(source, types);
 
     const actions = document.createElement("div");
     actions.className = "actions";
 
     const saveButton = document.createElement("button");
     saveButton.textContent = "Save Job";
-    saveButton.onclick = () => saveJob(job.id);
+    saveButton.onclick = () => saveExternalJob(job);
 
     const trackButton = document.createElement("button");
     trackButton.className = "secondary";
     trackButton.textContent = "Track Job";
-    trackButton.onclick = () => trackJob(job.id);
+    trackButton.onclick = () => trackExternalJob(job);
 
     actions.append(saveButton, trackButton);
-    item.append(titleEl, employerEl, locationEl);
 
-    if (job.apply_url) {
-      const link = document.createElement("a");
-      link.href = job.apply_url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "Visit application source";
-      item.append(link);
+    item.append(
+      title,
+      company,
+      location,
+      tags,
+      description
+    );
+
+    if (job.url) {
+      try {
+        const parsedUrl = new URL(job.url);
+
+        if (parsedUrl.protocol === "https:" ||
+            parsedUrl.protocol === "http:") {
+          const link = document.createElement("a");
+          link.href = parsedUrl.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Apply on original website";
+          item.appendChild(link);
+        }
+      } catch {
+        // Invalid application URL is not displayed.
+      }
     }
 
-    item.append(actions);
-    results.append(item);
+    item.appendChild(actions);
+    results.appendChild(item);
   });
 }
 
-async function saveJob(jobId) {
-  if (!currentUser) return message("Please sign in.");
+/* SAVE EXTERNAL JOBS */
 
-  const { error } = await client.from("saved_jobs").insert({
-    user_id: currentUser.id,
-    job_id: jobId
-  });
+function saveExternalJob(job) {
+  if (!currentUser) return showMessage("Please sign in.");
 
-  if (error) {
-    message(error.code === "23505" ? "This job is already saved." : error.message);
+  const saved = readLocal("saved");
+  const key = jobKey(job);
+
+  if (saved.some(item => item.key === key)) {
+    showMessage("This job is already saved.");
     return;
   }
 
-  message("Job saved successfully.");
-  await loadSavedJobs();
-}
-
-async function trackJob(jobId) {
-  if (!currentUser) return message("Please sign in.");
-
-  const { error } = await client.from("applications").insert({
-    user_id: currentUser.id,
-    job_id: jobId,
-    status: "saved",
-    notes: "Saved for tracking. Application not confirmed."
+  saved.push({
+    key,
+    job,
+    savedAt: new Date().toISOString()
   });
 
-  if (error) return message(error.message);
-
-  message("Job added to your tracker. This does not mean an application was submitted.");
-  await loadApplications();
+  writeLocal("saved", saved);
+  renderSavedJobs();
+  showMessage("Job saved successfully.");
 }
 
-async function loadSavedJobs() {
-  const { data, error } = await client.from("saved_jobs")
-    .select("id, jobs(title, employer, country, apply_url)")
-    .order("created_at", { ascending: false });
+/* TRACK EXTERNAL JOBS */
 
+function trackExternalJob(job) {
+  if (!currentUser) return showMessage("Please sign in.");
+
+  const applications = readLocal("applications");
+  const key = jobKey(job);
+
+  if (applications.some(item => item.key === key)) {
+    showMessage("This job is already in your tracker.");
+    return;
+  }
+
+  applications.push({
+    key,
+    job,
+    status: "Interested",
+    createdAt: new Date().toISOString()
+  });
+
+  writeLocal("applications", applications);
+  renderApplications();
+
+  showMessage(
+    "Job added to your tracker. No application has been submitted."
+  );
+}
+
+/* SAVED JOBS DISPLAY */
+
+function renderSavedJobs() {
   const area = document.getElementById("savedResults");
   area.innerHTML = "";
 
-  if (error) {
-    area.textContent = error.message;
+  if (!currentUser) {
+    area.textContent = "Sign in to view saved jobs.";
     return;
   }
 
-  if (!data || !data.length) {
+  const saved = readLocal("saved");
+
+  if (!saved.length) {
     area.textContent = "You have no saved jobs yet.";
     return;
   }
 
-  data.forEach(row => {
-    const p = document.createElement("p");
-    const job = row.jobs;
-    p.textContent = job
-      ? [job.title, job.employer, job.country].filter(Boolean).join(" — ")
-      : "Saved job";
-    area.append(p);
+  saved.forEach((entry, index) => {
+    const job = entry.job;
+    const item = document.createElement("div");
+    item.className = "job";
+
+    const title = document.createElement("h3");
+    title.textContent = escapeText(job.title);
+
+    const details = document.createElement("p");
+    details.textContent =
+      [job.company, job.location].filter(Boolean).join(" — ");
+
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "Remove";
+    remove.onclick = () => {
+      const updated = readLocal("saved");
+      updated.splice(index, 1);
+      writeLocal("saved", updated);
+      renderSavedJobs();
+    };
+
+    item.append(title, details, remove);
+    area.appendChild(item);
   });
 }
 
-async function loadApplications() {
-  const { data, error } = await client.from("applications")
-    .select("id, status, applied_at, jobs(title, employer)")
-    .order("created_at", { ascending: false });
+/* APPLICATION TRACKER DISPLAY */
 
+function renderApplications() {
   const area = document.getElementById("applicationResults");
   area.innerHTML = "";
 
-  if (error) {
-    area.textContent = error.message;
+  if (!currentUser) {
+    area.textContent = "Sign in to view tracked jobs.";
     return;
   }
 
-  if (!data || !data.length) {
+  const applications = readLocal("applications");
+
+  if (!applications.length) {
     area.textContent = "No tracked jobs yet.";
     return;
   }
 
-  data.forEach(row => {
-    const p = document.createElement("p");
-    const job = row.jobs;
-    p.textContent = (job?.title || "Job") + " — Status: " + (row.status || "saved");
-    area.append(p);
+  applications.forEach((entry, index) => {
+    const job = entry.job;
+    const item = document.createElement("div");
+    item.className = "job";
+
+    const title = document.createElement("h3");
+    title.textContent = escapeText(job.title);
+
+    const company = document.createElement("p");
+    company.textContent = escapeText(job.company || "");
+
+    const status = document.createElement("select");
+
+    [
+      "Interested",
+      "Applied",
+      "Interview",
+      "Offer",
+      "Rejected"
+    ].forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      status.appendChild(option);
+    });
+
+    status.value = entry.status || "Interested";
+
+    status.onchange = () => {
+      const updated = readLocal("applications");
+      updated[index].status = status.value;
+      writeLocal("applications", updated);
+    };
+
+    const remove = document.createElement("button");
+    remove.className = "secondary";
+    remove.textContent = "Remove";
+
+    remove.onclick = () => {
+      const updated = readLocal("applications");
+      updated.splice(index, 1);
+      writeLocal("applications", updated);
+      renderApplications();
+    };
+
+    item.append(title, company, status, remove);
+    area.appendChild(item);
   });
 }
 
+/* AUTHENTICATION EVENTS */
+
 client.auth.onAuthStateChange((event) => {
-  if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
-    setTimeout(refreshUser, 0);
+  if (
+    event === "INITIAL_SESSION" ||
+    event === "SIGNED_IN" ||
+    event === "SIGNED_OUT" ||
+    event === "TOKEN_REFRESHED"
+  ) {
+    refreshUser();
   }
 });
 
 refreshUser();
 </script>
+
 </body>
 </html>

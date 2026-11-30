@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -117,6 +116,14 @@ input,select{
   flex-wrap:wrap;
   margin-top:12px;
 }
+.ai-tools{margin-top:18px;padding:18px;border:1px solid var(--border);border-radius:10px;background:#0b192a}
+.ai-consent{display:flex;gap:10px;align-items:flex-start;margin:12px 0;color:var(--muted);font-size:14px}
+.ai-consent input{width:auto;margin:4px 0 0}
+.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px;padding:14px;border-radius:8px;background:#091727;border:1px solid var(--border);min-height:44px}
+.ai-button{background:var(--blue);color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.cv-preview{white-space:pre-wrap;background:#091727;border:1px solid var(--border);border-radius:10px;padding:18px;margin-top:14px;min-height:100px}
+textarea{width:100%;min-height:100px;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #34465d;background:#091727;color:white;font:inherit}
 .hidden{display:none!important}
 .job-meta{
   display:flex;
@@ -155,6 +162,7 @@ footer{
     <a href="#home">Home</a>
     <a href="#services">Services</a>
     <a href="#jobs">Jobs</a>
+    <a href="#cv">CV Builder</a>
     <a href="#account">Account</a>
   </nav>
 </header>
@@ -207,15 +215,30 @@ footer{
     </div>
     <div class="card">
       <h3>AI Career Advisor</h3>
-      <p class="muted">Get career guidance and professional development support.</p>
+      <p class="muted">Career guidance module is planned; current AI tools support cover letters and interview preparation for selected jobs.</p>
     </div>
     <div class="card">
-      <h3>AI CV Builder</h3>
-      <p class="muted">Build and improve your professional CV.</p>
+      <h3>CV Builder</h3>
+      <p class="muted">Create, preview and download an ATS-friendly starter CV using your verified details. <a href="#cv">Open CV Builder</a>.</p>
     </div>
     <div class="card">
       <h3>Interview Preparation</h3>
-      <p class="muted">Prepare for your next career opportunity.</p>
+      <p class="muted">Generate tailored interview preparation from a selected job in the search results below.</p>
+    </div>
+  </div>
+
+  <div class="ai-tools">
+    <h3>AI Career Tools</h3>
+    <p class="muted small">
+      Generate a tailored cover letter or prepare for an interview for an active job.
+      Select a job from the search results below first.
+    </p>
+    <label class="ai-consent">
+      <input id="aiConsent" type="checkbox">
+      <span>I agree to send the relevant career-profile details and selected job description to the AI provider to generate this result. I will review the result before using it.</span>
+    </label>
+    <div id="aiOutput" class="ai-output muted" role="status" aria-live="polite">
+      AI results will appear here.
     </div>
   </div>
 </section>
@@ -228,7 +251,6 @@ footer{
 
   <div class="search-row" style="margin-top:15px">
     <input id="jobTitle" placeholder="Job title or keyword">
-
     <input id="jobCountry" placeholder="Country (e.g. Germany)">
 
     <select id="jobExperience">
@@ -245,6 +267,50 @@ footer{
   <div id="jobResults" class="notice">
     Sign in to search global jobs.
   </div>
+</section>
+
+<section class="panel" id="cv">
+  <h2>CV Builder</h2>
+  <p class="muted">Create a clean starter CV using your own verified information. Review every detail before applying.</p>
+
+  <div class="grid">
+    <div>
+      <label>Full name</label>
+      <input id="cvName" placeholder="Full name">
+    </div>
+    <div>
+      <label>Email</label>
+      <input id="cvEmail" type="email" placeholder="Professional email">
+    </div>
+    <div>
+      <label>Target role</label>
+      <input id="cvRole" placeholder="Target position">
+    </div>
+    <div>
+      <label>Location</label>
+      <input id="cvLocation" placeholder="City, Country">
+    </div>
+  </div>
+
+  <label>Professional summary</label>
+  <textarea id="cvSummary" placeholder="A short, accurate summary of your experience and strengths."></textarea>
+
+  <label>Experience (one role per paragraph)</label>
+  <textarea id="cvExperience" placeholder="Job title — Employer — Dates&#10;Key responsibilities and achievements..."></textarea>
+
+  <label>Education and certifications</label>
+  <textarea id="cvEducation" placeholder="Qualification — Institution — Year"></textarea>
+
+  <label>Skills and languages</label>
+  <textarea id="cvSkills" placeholder="Skills, tools and language levels"></textarea>
+
+  <div class="actions">
+    <button onclick="buildCV()">Preview CV</button>
+    <button class="secondary" onclick="downloadCV()">Download CV (.txt)</button>
+    <button class="secondary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <div id="cvPreview" class="cv-preview">Your CV preview will appear here.</div>
 </section>
 
 <section class="panel" id="saved">
@@ -273,6 +339,10 @@ footer{
 </footer>
 
 <script>
+
+/* DOM HELPER */
+const $ = (id) => document.getElementById(id);
+
 /* SUPABASE CONFIGURATION */
 
 const SUPABASE_URL =
@@ -288,6 +358,7 @@ const client = window.supabase.createClient(
 
 let currentUser = null;
 let lastJobs = [];
+let cvText = "";
 
 /* GENERAL HELPERS */
 
@@ -442,7 +513,7 @@ async function refreshUser() {
       "Sign in to view saved jobs.";
 
     document.getElementById("applicationResults").textContent =
-      "Sign in to view tracked jobs.";
+      "Sign in to view your tracked jobs.";
 
     document.getElementById("jobResults").textContent =
       "Sign in to search global jobs.";
@@ -585,7 +656,30 @@ function renderJobResults(jobs, total) {
     trackButton.textContent = "Track Job";
     trackButton.onclick = () => trackExternalJob(job);
 
-    actions.append(saveButton, trackButton);
+    const validJobId = typeof job.id === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(job.id);
+
+    const coverButton = document.createElement("button");
+    coverButton.className = "ai-button";
+    coverButton.textContent = "AI Cover Letter";
+    if (validJobId) coverButton.dataset.jobId = job.id;
+    coverButton.disabled = !validJobId;
+    coverButton.title = validJobId
+      ? "Generate a cover letter for this job"
+      : "This result has no database job ID; AI generation requires an active saved job";
+    coverButton.onclick = () => generateAITool("cover_letter", job.id);
+
+    const interviewButton = document.createElement("button");
+    interviewButton.className = "ai-button";
+    interviewButton.textContent = "Interview Prep";
+    if (validJobId) interviewButton.dataset.jobId = job.id;
+    interviewButton.disabled = !validJobId;
+    interviewButton.title = validJobId
+      ? "Prepare for an interview for this job"
+      : "This result has no database job ID; AI generation requires an active saved job";
+    interviewButton.onclick = () => generateAITool("interview_prep", job.id);
+
+    actions.append(saveButton, trackButton, coverButton, interviewButton);
 
     item.append(
       title,
@@ -618,6 +712,136 @@ function renderJobResults(jobs, total) {
   });
 }
 
+/* AI CAREER TOOLS */
+
+async function generateAITool(action, jobId) {
+  const output = document.getElementById("aiOutput");
+  const consent = document.getElementById("aiConsent");
+
+  if (!currentUser) {
+    showMessage("Please sign in before using AI Career Tools.");
+    return;
+  }
+
+  if (!consent || !consent.checked) {
+    output.textContent = "Please provide consent before generating AI content.";
+    output.classList.remove("muted");
+    return;
+  }
+
+  if (!["cover_letter", "interview_prep"].includes(action)) {
+    output.textContent = "This AI action is not supported yet.";
+    return;
+  }
+
+  if (typeof jobId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId)) {
+    output.textContent =
+      "This job result is not linked to an active database record. Search again or choose a job that has a valid database ID.";
+    output.classList.remove("muted");
+    return;
+  }
+
+  const buttons = document.querySelectorAll(".ai-button");
+  buttons.forEach(button => button.disabled = true);
+
+  output.textContent = "Generating your result. Please wait...";
+  output.classList.add("muted");
+
+  try {
+    const { data, error } = await client.functions.invoke("ai-career-tools", {
+      body: {
+        action,
+        job_id: jobId,
+        consent: true
+      }
+    });
+
+    if (error) {
+      let details = error.message || "The AI request failed.";
+
+      try {
+        if (error.context && typeof error.context.json === "function") {
+          const payload = await error.context.json();
+          if (payload && payload.error) details = payload.error;
+        }
+      } catch (_) {}
+
+      throw new Error(details);
+    }
+
+    if (!data || typeof data.text !== "string" || !data.text.trim()) {
+      throw new Error(data?.error || "The AI service returned an empty response.");
+    }
+
+    output.textContent = data.text +
+      "\n\nPlease review and verify all details before using this content.";
+
+    output.classList.remove("muted");
+
+  } catch (error) {
+    console.error("AI Career Tools Error:", error);
+
+    output.textContent =
+      "AI generation failed: " +
+      (error && error.message ? error.message : "Please try again.");
+
+    output.classList.remove("muted");
+
+  } finally {
+    buttons.forEach(button => {
+      button.disabled = !button.dataset.jobId;
+    });
+  }
+}
+
+/* CV BUILDER */
+
+function buildCV() {
+  const parts = [
+    $("cvName").value.trim(),
+    [$("cvEmail").value.trim(), $("cvLocation").value.trim()].filter(Boolean).join(" | "),
+    $("cvRole").value.trim(),
+    "",
+    "PROFESSIONAL SUMMARY",
+    $("cvSummary").value.trim(),
+    "",
+    "PROFESSIONAL EXPERIENCE",
+    $("cvExperience").value.trim(),
+    "",
+    "EDUCATION & CERTIFICATIONS",
+    $("cvEducation").value.trim(),
+    "",
+    "SKILLS & LANGUAGES",
+    $("cvSkills").value.trim()
+  ];
+
+  cvText = parts
+    .filter((value, index) => value !== "" || [3, 6, 9].includes(index))
+    .join("\n");
+
+  $("cvPreview").textContent =
+    cvText || "Add your details to preview your CV.";
+}
+
+function downloadCV() {
+  if (!cvText) buildCV();
+
+  const blob = new Blob(
+    [cvText],
+    { type: "text/plain;charset=utf-8" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "Global-Career-AI-CV.txt";
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
 /* SAVE EXTERNAL JOBS */
 
 function saveExternalJob(job) {
@@ -639,6 +863,7 @@ function saveExternalJob(job) {
 
   writeLocal("saved", saved);
   renderSavedJobs();
+
   showMessage("Job saved successfully.");
 }
 
@@ -703,6 +928,7 @@ function renderSavedJobs() {
     const remove = document.createElement("button");
     remove.className = "secondary";
     remove.textContent = "Remove";
+
     remove.onclick = () => {
       const updated = readLocal("saved");
       updated.splice(index, 1);
@@ -797,6 +1023,7 @@ client.auth.onAuthStateChange((event) => {
 });
 
 refreshUser();
+
 </script>
 
 </body>

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#08111f">
 <title>Global Career AI | Your Career. Your World.</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{--bg:#08111f;--panel:#111e30;--panel2:#0d1929;--text:#edf4ff;--muted:#9aabc1;--blue:#4388ff;--teal:#35c995;--line:#263951;--red:#ff7777;--gold:#f2c66d}
 *{box-sizing:border-box}
@@ -27,11 +28,10 @@ main{max-width:1120px;margin:auto;padding:26px 16px 60px}
 .panel h2{margin:0 0 5px;font-size:23px}
 .muted{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 label{display:block;font-size:13px;color:#bdcce0;margin:7px 0 3px}
 input,select,textarea{width:100%;padding:12px;background:#091525;border:1px solid var(--line);border-radius:9px;color:white;font:inherit;margin:4px 0 10px}
 textarea{min-height:100px;resize:vertical}
-button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:3px;font:inherit;font-weight:700}
+button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;border-radius:9px;cursor:pointer;text-decoration:none;display:inline-block;margin:3px;font:inherit;font-weight:700}
 button:hover,.button:hover{filter:brightness(1.12)}
 button:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#263951}
@@ -46,22 +46,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .job h3{margin:0 0 4px;font-size:18px}
 .job p{color:var(--muted);margin:5px 0}
 .tag{display:inline-block;background:#203b5c;color:#a9ceff;padding:3px 9px;border-radius:20px;font-size:12px;margin:4px 4px 4px 0}
-.score{color:var(--teal);font-weight:800}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px}
-.stat strong{display:block;font-size:24px}
-.stat span{color:var(--muted);font-size:13px}
-.divider{height:1px;background:var(--line);margin:18px 0}
 .small{font-size:12px;color:var(--muted)}
 footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px solid var(--line)}
 .pill{border:1px solid var(--line);padding:5px 10px;border-radius:30px;color:var(--muted);font-size:12px}
 .cv-preview{white-space:pre-wrap;background:#f7f9fc;color:#182334;padding:22px;border-radius:10px;min-height:160px}
-.lock{color:var(--gold)}
 @media(max-width:600px){header{position:static}nav{gap:10px}.panel{padding:16px}.hero{padding-top:32px}}
 </style>
 </head>
-<body>
 
+<body>
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
@@ -138,6 +133,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <p id="userInfo"></p>
 <button class="secondary" onclick="signOut()">Sign Out</button>
 </div>
+
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
 </section>
 
@@ -251,12 +247,14 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <section class="panel" id="cv">
 <h2>CV Builder</h2>
 <p class="muted">Create a clean starter CV using your own verified information. Review every detail before applying.</p>
+
 <div class="grid">
 <div><label>Full name</label><input id="cvName" placeholder="Full name"></div>
 <div><label>Email</label><input id="cvEmail" type="email" placeholder="Professional email"></div>
 <div><label>Target role</label><input id="cvRole" placeholder="Target position"></div>
 <div><label>Location</label><input id="cvLocation" placeholder="City, Country"></div>
 </div>
+
 <label>Professional summary</label>
 <textarea id="cvSummary" placeholder="A short, accurate summary of your experience and strengths."></textarea>
 <label>Experience (one role per paragraph)</label>
@@ -265,6 +263,7 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px sol
 <textarea id="cvEducation" placeholder="Qualification — Institution — Year"></textarea>
 <label>Skills and languages</label>
 <textarea id="cvSkills" placeholder="Skills, tools and language levels"></textarea>
+
 <div class="actions">
 <button onclick="buildCV()">Preview CV</button>
 <button class="secondary" onclick="downloadCV()">Download CV (.txt)</button>
@@ -291,7 +290,6 @@ const FUNCTION_NAME="smooth-endpoint";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null,lastJobs=[],cvText="";
-
 const $=id=>document.getElementById(id);
 
 function msg(id,text,kind=""){
@@ -510,16 +508,6 @@ function safeUrl(value){
   }catch{
     return "#";
   }
-}
-
-function escapeHtml(s){
-  return String(s??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c]));
 }
 
 async function searchJobs(){
@@ -744,7 +732,7 @@ async function trackJob(job){
   alert("Job added to your application tracker.");
 }
 
-/* FIXED: canonical_url removed */
+/* SAVED JOBS: uses actual saved_jobs.created_at column */
 async function loadSaved(){
   if(!currentUser)return;
 
@@ -753,9 +741,9 @@ async function loadSaved(){
 
   const {data,error}=await client
     .from("saved_jobs")
-    .select("saved_at,job:jobs(id,title,job_title,employer,company_name,city,country,apply_url,job_url,source_url,description)")
+    .select("created_at,job:jobs(id,title,job_title,employer,company_name,city,country,apply_url,job_url,source_url,description)")
     .eq("user_id",currentUser.id)
-    .order("saved_at",{ascending:false});
+    .order("created_at",{ascending:false});
 
   if(error){
     box.textContent="Could not load saved jobs: "+error.message;
@@ -813,7 +801,7 @@ async function loadSaved(){
   }
 }
 
-/* FIXED: canonical_url removed */
+/* APPLICATION TRACKER: uses actual applications.created_at column */
 async function loadApplications(){
   if(!currentUser)return;
 
@@ -822,9 +810,9 @@ async function loadApplications(){
 
   const {data,error}=await client
     .from("applications")
-    .select("id,status,notes,created_at,job:jobs(id,title,job_title,employer,company_name,city,country,apply_url,job_url,source_url)")
+    .select("id,status,notes,created_at,applied_at,job:jobs(id,title,job_title,employer,company_name,city,country,apply_url,job_url,source_url)")
     .eq("user_id",currentUser.id)
-    .order("updated_at",{ascending:false});
+    .order("created_at",{ascending:false});
 
   if(error){
     box.textContent="Could not load applications: "+error.message;
@@ -862,13 +850,11 @@ async function loadApplications(){
     }
 
     select.onchange=async()=>{
-      const patch={
-        status:select.value,
-        updated_at:new Date().toISOString()
-      };
+      const patch={status:select.value};
 
-      if(select.value==="applied")
+      if(select.value==="applied"&&!row.applied_at){
         patch.applied_at=new Date().toISOString();
+      }
 
       const {error}=await client
         .from("applications")
@@ -876,7 +862,12 @@ async function loadApplications(){
         .eq("id",row.id)
         .eq("user_id",currentUser.id);
 
-      if(error)alert(error.message);
+      if(error){
+        alert("Could not update application: "+error.message);
+      }else{
+        row.status=select.value;
+        if(patch.applied_at)row.applied_at=patch.applied_at;
+      }
     };
 
     const a=document.createElement("a");

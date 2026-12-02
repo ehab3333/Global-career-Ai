@@ -70,7 +70,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <nav>
 <a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
 </nav>
-<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
+<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
 </header>
 <main>
 <section class="hero" id="home">

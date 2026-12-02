@@ -72,11 +72,13 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 </div>
 <h3>Verified career information</h3>
 <div class="small">You can enter these details manually or upload a CV below. Use one experience or education item per line. Review and edit the extracted text before confirming.</div>
+<div class="grid"><div><label>Email</label><input id="careerEmail" type="email" placeholder="Professional email"></div><div><label>Phone</label><input id="careerPhone" placeholder="International phone number"></div><div><label>LinkedIn / Portfolio</label><input id="careerLinkedin" placeholder="https://... or LinkedIn URL"></div><div><label>Location</label><input id="careerLocation" placeholder="City, Country"></div></div>
 <label>Professional headline</label><input id="careerHeadline" placeholder="A factual professional headline">
 <label>Professional summary</label><textarea id="careerSummary" placeholder="Only describe experience, strengths and achievements that are true and supported by your history."></textarea>
 <label>Skills (separate with commas or new lines)</label><textarea id="careerSkills" placeholder="Customer service&#10;Microsoft Excel&#10;Project coordination"></textarea>
 <label>Work experience (one role per paragraph)</label><textarea id="careerExperience" rows="7" placeholder="Job title | Employer | Dates&#10;Responsibilities and achievements, if known"></textarea>
-<label>Education and certifications (one item per paragraph)</label><textarea id="careerEducation" rows="5" placeholder="Qualification | Institution | Year"></textarea>
+<label>Education (one item per paragraph)</label><textarea id="careerEducation" rows="4" placeholder="Qualification | Institution | Year"></textarea>
+<div class="grid"><div><label>Certifications and training</label><textarea id="careerCertifications" rows="4" placeholder="Exact certificate or training name"></textarea></div><div><label>Languages and proficiency</label><textarea id="careerLanguages" rows="4" placeholder="Arabic — Native&#10;English — Professional"></textarea></div></div>
 <div class="stat">
 <h3>Optional CV upload — local extraction only</h3>
 <p class="small">Supported directly: PDF and DOCX. Legacy DOC files are not reliably readable in the browser; please save them as DOCX or PDF first. Your original file is not uploaded or stored.</p>
@@ -114,9 +116,11 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <section class="panel" id="tracker"><div class="section-head"><div><h2>Application Tracker</h2><p class="muted">Track each opportunity from saved to interview or offer.</p></div><button class="secondary" onclick="loadApplications()">Refresh</button></div><div id="applications" class="muted">Sign in to view your applications.</div></section>
 
 <section class="panel" id="cv">
-<h2>AI CV Builder</h2><p class="muted">Create a CV draft using only your saved and confirmed career information.</p>
+<h2>AI CV Builder</h2><p class="muted">Generate an international, ATS-friendly CV using only your reviewed and confirmed profile.</p>
+<div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select></div></div>
 <button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
+<div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
 <hr style="border-color:var(--line);margin:20px 0">
 <h2>CV Builder — Manual Preview</h2><p class="muted">This local manual preview does not call AI. Use only accurate information.</p>
 <div class="grid"><div><label>Full name</label><input id="cvName" placeholder="Full name"></div><div><label>Email</label><input id="cvEmail" type="email" placeholder="Professional email"></div><div><label>Target role</label><input id="cvRole" placeholder="Target position"></div><div><label>Location</label><input id="cvLocation" placeholder="City, Country"></div></div>
@@ -184,46 +188,48 @@ function profileHasData(p){
  return !!(String(p.summary||"").trim()||skills.length||exp.length||edu.length);
 }
 function profileSufficientForAI(p){
- if(!p||!p.data_confirmed_at||!profileHasData(p))return false;
- const skills=Array.isArray(p.skills)?p.skills.filter(x=>String(x||"").trim()):[];
+ if(!p||!p.data_confirmed_at)return false;
+ const skills=Array.isArray(p.skills)?p.skills.filter(x=>typeof x==="string"&&x.trim().length>1):[];
  const exp=Array.isArray(p.experience)?p.experience.filter(x=>x&&[x.title,x.employer,x.dates,x.description].some(v=>String(v||"").trim())):[];
  const edu=Array.isArray(p.education)?p.education.filter(x=>x&&[x.qualification,x.degree,x.institution,x.school,x.year,x.details].some(v=>String(v||"").trim())):[];
- const hasWorkEvidence=exp.some(x=>String(x.title||"").trim()&&String(x.employer||"").trim());
- return hasWorkEvidence || (String(p.summary||"").trim().length>=80 && skills.length>=2) || (edu.length>0 && skills.length>=2);
+ const hasWork=exp.some(x=>String(x.title||"").trim()&&String(x.employer||"").trim());
+ return hasWork || (String(p.summary||"").trim().length>=80&&skills.length>=2) || (edu.length>0&&skills.length>=2);
 }
-function invalidateConfirmation(){confirmedCareerProfile=null;$("confirmationBadge").textContent="Changes not confirmed";$("confirmCareerData").checked=false;}
+function invalidateConfirmation(){$("confirmationBadge").textContent="Changes not confirmed";$("confirmCareerData").checked=false;confirmedCareerProfile=null;}
 async function loadProfile(){
  if(!currentUser)return;
  const [pRes,cRes]=await Promise.all([
   client.from("profiles").select("full_name,country,preferred_language,industry,specialty,target_role").eq("id",currentUser.id).maybeSingle(),
-  client.from("career_profiles").select("headline,summary,skills,experience,education,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle()
+  client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle()
  ]);
  if(pRes.error){$("profileMessage").textContent="Could not load basic profile: "+pRes.error.message;return;}
  if(pRes.data){const d=pRes.data;$("fullName").value=d.full_name||"";$("profileCountry").value=d.country||"";$("preferredLanguage").value=d.preferred_language||"en";$("industry").value=d.industry||"";$("specialty").value=d.specialty||"";$("targetRole").value=d.target_role||"";}
  if(cRes.error){invalidateConfirmation();$("profileMessage").textContent="Basic profile loaded; career details could not be loaded: "+cRes.error.message;return;}
- const c=cRes.data;
+ const c=cRes.data,links=c?.links&&typeof c.links==="object"?c.links:{};
  $("careerHeadline").value=c?.headline||"";$("careerSummary").value=c?.summary||"";
  $("careerSkills").value=Array.isArray(c?.skills)?c.skills.join("\n"):"";
  $("careerExperience").value=Array.isArray(c?.experience)?c.experience.map(x=>[x.title||"",x.employer||"",x.dates||"",x.description||""].filter(Boolean).join(" | ")).join("\n\n"):"";
  $("careerEducation").value=Array.isArray(c?.education)?c.education.map(x=>[x.qualification||x.degree||"",x.institution||x.school||"",x.year||"",x.details||""].filter(Boolean).join(" | ")).join("\n"):"";
- if(c?.data_confirmed_at&&profileHasData(c)){confirmedCareerProfile=c;$("confirmationBadge").textContent="Confirmed profile";$("confirmCareerData").checked=true;$("profileMessage").textContent="Confirmed career data loaded. Any edits require a new confirmation.";}
- else{invalidateConfirmation();$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent=c?.data_confirmed_at?"A previous confirmation was found, but the saved career details are empty. Enter and confirm your real career information again.":"Profile loaded. Enter your career details and confirm them before using AI.";}
+ $("careerEmail").value=links.email||"";$("careerPhone").value=links.phone||"";$("careerLinkedin").value=links.linkedin||"";$("careerLocation").value=links.location||"";
+ $("careerCertifications").value=Array.isArray(links.certifications)?links.certifications.join("\n"):"";
+ $("careerLanguages").value=Array.isArray(links.languages)?links.languages.join("\n"):"";
+ if(c?.data_confirmed_at&&profileSufficientForAI(c)){confirmedCareerProfile=c;$("confirmationBadge").textContent="Confirmed profile";$("confirmCareerData").checked=true;$("profileMessage").textContent="Confirmed career data loaded. Any edits require a new confirmation.";}
+ else{invalidateConfirmation();$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent=c?.data_confirmed_at?"Saved data needs more evidence. Add documented work experience or education and skills, then confirm again.":"Profile loaded. Review your career details and confirm them before using AI.";}
 }
 async function confirmAndSaveCareerProfile(){
  if(!requireUser())return;
  if(!$("confirmCareerData").checked)return $("profileMessage").textContent="Please tick the confirmation checkbox after reviewing your details.";
  const experience=parseExperience($("careerExperience").value),education=parseEducation($("careerEducation").value),skills=splitSkills($("careerSkills").value);
  const headline=$("careerHeadline").value.trim(),summary=$("careerSummary").value.trim();
- const career={user_id:currentUser.id,headline:headline||null,summary:summary||null,skills,experience,education,data_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
- if(!profileHasData(career)){invalidateConfirmation();return $("profileMessage").textContent="Cannot confirm an empty career profile. Add at least one real skill, a work-experience item, education/certification, or a substantive professional summary.";}
+ const links={email:$("careerEmail").value.trim()||null,phone:$("careerPhone").value.trim()||null,linkedin:$("careerLinkedin").value.trim()||null,location:$("careerLocation").value.trim()||null,certifications:parseParagraphs($("careerCertifications").value),languages:parseParagraphs($("careerLanguages").value)};
+ const career={user_id:currentUser.id,headline:headline||null,summary:summary||null,skills,experience,education,links,data_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+ if(!profileSufficientForAI(career)){invalidateConfirmation();return $("profileMessage").textContent="Cannot confirm an AI-ready profile yet. Add a documented job title and employer, or a detailed summary with at least two skills, or education plus at least two skills.";}
  const basic={id:currentUser.id,full_name:$("fullName").value.trim()||null,country:$("profileCountry").value.trim()||null,preferred_language:$("preferredLanguage").value||"en",industry:$("industry").value.trim()||null,specialty:$("specialty").value.trim()||null,target_role:$("targetRole").value.trim()||null};
- const a=await client.from("profiles").upsert(basic,{onConflict:"id"});
- if(a.error){invalidateConfirmation();return $("profileMessage").textContent="Could not save basic profile: "+a.error.message;}
- const b=await client.from("career_profiles").upsert(career,{onConflict:"user_id"});
- if(b.error){invalidateConfirmation();return $("profileMessage").textContent="Could not save career data: "+b.error.message;}
- const verify=await client.from("career_profiles").select("headline,summary,skills,experience,education,data_confirmed_at").eq("user_id",currentUser.id).single();
- if(verify.error||!verify.data?.data_confirmed_at||!profileHasData(verify.data)){invalidateConfirmation();return $("profileMessage").textContent="Save could not be verified in the database. Confirmation remains disabled. "+(verify.error?.message||"");}
- confirmedCareerProfile=verify.data;$("confirmationBadge").textContent="Confirmed profile";$("profileMessage").textContent="Your career details were saved and verified in the database. AI access will still require sufficient evidence for the requested task.";
+ const a=await client.from("profiles").upsert(basic,{onConflict:"id"});if(a.error){invalidateConfirmation();return $("profileMessage").textContent="Could not save basic profile: "+a.error.message;}
+ const b=await client.from("career_profiles").upsert(career,{onConflict:"user_id"});if(b.error){invalidateConfirmation();return $("profileMessage").textContent="Could not save career data: "+b.error.message;}
+ const verify=await client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).single();
+ if(verify.error||!verify.data?.data_confirmed_at||!profileSufficientForAI(verify.data)){invalidateConfirmation();return $("profileMessage").textContent="Save could not be verified. "+(verify.error?.message||"");}
+ confirmedCareerProfile=verify.data;$("confirmationBadge").textContent="Confirmed profile";$("profileMessage").textContent="Your reviewed career information, contact details, certifications and languages were saved and verified. AI tools can now check evidence for each task.";
 }
 async function extractCV(){
  if(!requireUser())return;
@@ -234,7 +240,13 @@ async function extractCV(){
   if(name.endsWith(".pdf")){
    if(!window.pdfjsLib)throw new Error("PDF parser did not load. Refresh the page and try again.");
    const bytes=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:bytes}).promise;let pages=[];
-   for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i),content=await page.getTextContent();pages.push(content.items.map(x=>x.str).join(" "));}
+   for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i),content=await page.getTextContent();const rows=new Map();
+   for(const item of content.items){
+    const y=Math.round(item.transform?.[5]||0);const x=item.transform?.[4]||0;
+    if(!rows.has(y))rows.set(y,[]);rows.get(y).push({x,text:item.str||""});
+   }
+   const pageLines=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(v=>v.text).join(" ").replace(/\s+/g," ").trim()).filter(Boolean);
+   pages.push(pageLines.join("\n"));}
    text=pages.join("\n");
   }else if(name.endsWith(".docx")){
    if(!window.mammoth)throw new Error("DOCX parser did not load. Refresh the page and try again.");
@@ -245,25 +257,44 @@ async function extractCV(){
   if(!text.trim())throw new Error("No selectable text was found. This may be a scanned image PDF; use a text-based PDF or enter the details manually.");
   const sections=splitCVSections(text);
   if(sections.name&&!$("fullName").value)$("fullName").value=sections.name;
+  if(sections.email&&!$("careerEmail").value)$("careerEmail").value=sections.email;
+  if(sections.phone&&!$("careerPhone").value)$("careerPhone").value=sections.phone;
+  if(sections.linkedin&&!$("careerLinkedin").value)$("careerLinkedin").value=sections.linkedin;
+  if(sections.location&&!$("careerLocation").value)$("careerLocation").value=sections.location;
   if(sections.summary&&!$("careerSummary").value)$("careerSummary").value=sections.summary;
+  if(sections.headline&&!$("careerHeadline").value)$("careerHeadline").value=sections.headline;
   if(sections.skills&&!$("careerSkills").value)$("careerSkills").value=sections.skills;
   if(sections.experience&&!$("careerExperience").value)$("careerExperience").value=sections.experience;
   if(sections.education&&!$("careerEducation").value)$("careerEducation").value=sections.education;
+  if(sections.certifications&&!$("careerCertifications").value)$("careerCertifications").value=sections.certifications;
+  if(sections.languages&&!$("careerLanguages").value)$("careerLanguages").value=sections.languages;
   $("cvExtractMessage").textContent="Text extracted locally. Please carefully review and edit every field, especially employer names, dates, qualifications and skills. Nothing has been saved or sent.";
   invalidateConfirmation();
  }catch(e){$("cvExtractMessage").textContent="CV extraction failed: "+e.message;}
  finally{$("cvUpload").value="";}
 }
 function splitCVSections(raw){
- const clean=raw.replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
- const lines=clean.split("\n").map(x=>x.trim()).filter(Boolean);
- const findSection=(names)=>{const i=lines.findIndex(l=>names.some(n=>l.toLowerCase()===n||l.toLowerCase().startsWith(n+":")));if(i<0)return "";let out=[];for(let j=i+1;j<lines.length;j++){if(/^(experience|work experience|employment|education|academic|skills|technical skills|summary|profile|professional summary|certifications?)\s*:?\s*$/i.test(lines[j]))break;out.push(lines[j]);}return out.join("\n").trim();};
- const summary=findSection(["professional summary","summary","profile","professional profile"]);
- const experience=findSection(["experience","work experience","employment history","professional experience"]);
- const education=findSection(["education","academic background","qualifications"]);
- const skills=findSection(["skills","technical skills","core skills"]);
- const first=lines.slice(0,5).find(l=>l.length>2&&!/@/.test(l)&&!/^curriculum|^resume/i.test(l))||"";
- return {name:first,summary,experience,education,skills};
+ const lines=String(raw||"").replace(/\r/g,"").replace(/[\u00a0\t]+/g," ").split("\n").map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+ const norm=x=>x.toLowerCase().replace(/[&]/g,"and").replace(/[:：]/g,"").replace(/\s+/g," ").trim();
+ const heads={summary:["personal profile","professional profile","professional summary","summary","profile"],skills:["key skills","skills","core skills","technical skills"],experience:["professional experience","work experience","employment history","experience"],education:["education","academic background","qualifications"],certifications:["certifications and training","certifications","training and certificates"],languages:["languages","language skills"],additional:["additional strengths","additional skills"]};
+ const data={summary:[],skills:[],experience:[],education:[],certifications:[],languages:[],additional:[]};let section=null;
+ for(const line of lines){const found=Object.entries(heads).find(([,names])=>names.includes(norm(line)));if(found){section=found[0];continue;}if(section)data[section].push(line);}
+ const header=lines.slice(0,8);const email=(lines.join(" ").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||"";
+ const phone=(lines.join(" ").match(/\+?\d[\d ()-]{7,}\d/)||[])[0]||"";
+ const linkedin=(lines.join(" ").match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s|]+/i)||[])[0]||"";
+ const name=header.find(l=>/^[A-Z][A-Z .'-]{5,}$/.test(l)&&!/@/.test(l))||"";
+ const contactLine=header.find(l=>/\b(Egypt|UAE|United Kingdom|USA|Canada|Saudi Arabia)\b/i.test(l)&&!/^linkedin/i.test(l))||"";
+ const location=contactLine.split(/[|•]/)[0]?.trim()||"";
+ const summary=data.summary.join(" ").trim();
+ const expBlocks=[];let current=null;
+ for(const line of data.experience){const startsDate=/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+20\d{2}|\b20\d{2}\s*[–—-]|\bPresent\b/i.test(line);
+  if(startsDate||(!current&&/\s[–—-]\s/.test(line))){if(current)expBlocks.push(current);current=[line];}else if(current)current.push(line);else current=[line];}
+ if(current)expBlocks.push(current);
+ const experience=expBlocks.map(b=>{const first=b[0];const m=first.match(/^(.*?)\s*[|]\s*(.*?)\s*[|]\s*(.+)$/);let title="",employer="",dates="";
+  if(m){title=m[1].trim();employer=m[2].trim();dates=m[3].trim();}else{const parts=first.split(/\s*[–—]\s*/);title=(parts.shift()||first).trim();const rest=parts.join(" — ");const dm=rest.match(/(.+?)\s*[|,]?\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)?\s*20\d{2}\s*[–—-]\s*(?:Present|Current|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)?\s*20\d{2}))/i);if(dm){employer=dm[1].trim();dates=dm[2].trim();}else employer=rest.trim();}
+  return {title,employer,dates,description:b.slice(1).join(" ").trim()};}).filter(x=>x.title||x.employer||x.description);
+ const education=data.education.map(l=>l.replace(/^Field:\s*/i,"Field: "));
+ return {name,email,phone,linkedin,location,summary,headline:summary.split(/[.\n]/)[0]||"",skills:data.skills.join("\n"),experience:experience.map(x=>[x.title,x.employer,x.dates,x.description].join(" | ")).join("\n\n"),education:education.join("\n"),certifications:data.certifications.join("\n"),languages:data.languages.join("\n")};
 }
 function clearCVFile(){$("cvUpload").value="";$("cvExtractMessage").textContent="Selected file cleared. No CV file is stored.";}
 
@@ -299,7 +330,7 @@ function renderJobs(jobs){
 async function callAITool(action,jobId=null,extra={}){
  if(!requireUser())throw new Error("Please sign in first.");
  if(!$("aiConsent").checked)throw new Error("Please check the AI consent box before using AI.");
- const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
+ const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
  if(profileResult.error)throw new Error("Could not verify your saved career profile: "+profileResult.error.message);
  if(!profileSufficientForAI(profileResult.data))throw new Error("AI generation is blocked: your career profile is not confirmed with sufficient real information. Add verified work experience or a detailed summary with skills, then save and confirm it.");
  confirmedCareerProfile=profileResult.data;
@@ -319,15 +350,17 @@ async function generateAITool(action,jobId){
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
 async function generateStandaloneAI(action){
- if(!requireUser())return;
- const outputId=action==="cv_builder"?"aiCvOutput":"standaloneOutput";
- if(!$("aiConsent").checked)return msg(outputId,"Please check the AI consent box in the Global Job Finder section first.","error");
+ if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please check the AI consent box in the Global Job Finder section first.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
- msg(outputId,"Generating from your confirmed career profile...");
- try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim()}:{};
-  const result=await callAITool(action,null,extra);msg(outputId,result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();
- }catch(e){msg(outputId,"AI request failed: "+e.message,"error");}
+ if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
+ try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim()}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
+  const result=await callAITool(action,null,extra);
+  if(action==="cv_builder"){$("aiCvOutput").textContent=result+"\n\nReview every detail before using this CV.";window.lastAICVText=result;}
+  else msg("standaloneOutput",result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();
+ }catch(e){if(action==="cv_builder")msg("aiCvOutput","AI CV generation failed: "+e.message,"error");else msg("standaloneOutput","AI request failed: "+e.message,"error");}
 }
+function downloadAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const blob=new Blob([t],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"</body></html>");w.document.close();w.focus();w.print();}
 async function saveJob(job){
  if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
  const {error}=await client.from("saved_jobs").upsert({user_id:currentUser.id,job_id:job.id},{onConflict:"user_id,job_id",ignoreDuplicates:true});
@@ -381,7 +414,7 @@ function buildCV(){
  cvText=parts.filter((v,i)=>v!==""||[3,6,9].includes(i)).join("\n");$("cvPreview").textContent=cvText||"Add your details to preview your CV.";
 }
 function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-["careerHeadline","careerSummary","careerSkills","careerExperience","careerEducation"].forEach(id=>{
+["careerHeadline","careerSummary","careerSkills","careerExperience","careerEducation","careerEmail","careerPhone","careerLinkedin","careerLocation","careerCertifications","careerLanguages"].forEach(id=>{
  const field=$(id);if(field)field.addEventListener("input",()=>{if(confirmedCareerProfile)invalidateConfirmation();});
 });
 client.auth.onAuthStateChange((event,session)=>{

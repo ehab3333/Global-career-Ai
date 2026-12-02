@@ -188,61 +188,53 @@ function renderAuth(){
  if(currentUser){$("userInfo").textContent="Logged in: "+currentUser.email;msg("authMessage","Your account is ready.","good");}else msg("authMessage","Create an account or sign in to get started.");
 }
 async function signUp(){
- const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return msg("authMessage","Enter a valid email and password of at least 6 characters.","error");
- const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:email.split("@")[0]}}});if(error)return msg("authMessage",error.message,"error");
- if(data.session){await 
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||password.length<6)return msg("authMessage","Enter a valid email and password of at least 6 characters.","error");
+ const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:email.split("@")[0]}}});
+ if(error)return msg("authMessage",error.message,"error");
+ if(data.session){await refreshUser();}
+ else msg("authMessage","Account created. Check your email to confirm, then sign in.","good");
+}
+
 function setupServicePanels(){
- document.querySelectorAll("main section.panel").forEach((panel,index)=>{
+ document.querySelectorAll("main > section.panel").forEach(panel=>{
   if(panel.dataset.collapsibleReady==="1")return;
   panel.dataset.collapsibleReady="1";
-  let header=panel.firstElementChild;
-  if(!header || (!header.classList.contains("section-head") && header.tagName!=="H2")){
-   header=document.createElement("div");
-   header.className="service-header";
-   panel.insertBefore(header,panel.firstChild);
-  }else if(header.classList.contains("section-head")){
-   const wrap=document.createElement("div");
-   wrap.className="service-header";
-   panel.insertBefore(wrap,header);
-   wrap.appendChild(header);
-   header=wrap;
-  }else{
-   const wrap=document.createElement("div");
-   wrap.className="service-header";
-   panel.insertBefore(wrap,header);
-   wrap.appendChild(header);
-   const next=panel.firstElementChild;
-   if(next && next.tagName==="P" && next.classList.contains("muted"))wrap.appendChild(next);
-   header=wrap;
+  let heading=panel.firstElementChild;
+  const header=document.createElement("div");
+  header.className="service-header";
+  panel.insertBefore(header,heading);
+  if(heading && heading.classList.contains("section-head")){
+   header.appendChild(heading);
+  }else if(heading && heading.tagName==="H2"){
+   header.appendChild(heading);
+   const subtitle=header.nextElementSibling;
+   if(subtitle && subtitle.tagName==="P" && subtitle.classList.contains("muted"))header.appendChild(subtitle);
+  }else if(heading){
+   header.appendChild(heading);
   }
-  let content=panel.querySelector(":scope > .service-content");
-  if(!content){
-   content=document.createElement("div");
-   content.className="service-content";
-   while(header.nextSibling)content.appendChild(header.nextSibling);
-   panel.appendChild(content);
-  }
+  const content=document.createElement("div");
+  content.className="service-content";
+  while(header.nextSibling)content.appendChild(header.nextSibling);
+  panel.appendChild(content);
   const toggle=document.createElement("button");
   toggle.type="button";
   toggle.className="service-toggle";
   toggle.textContent="−";
   toggle.setAttribute("aria-expanded","true");
-  toggle.setAttribute("aria-label","Collapse service");
+  toggle.setAttribute("aria-label","Collapse section");
   toggle.title="Collapse / expand";
   toggle.addEventListener("click",()=>{
-   const opening=toggle.getAttribute("aria-expanded")!=="false";
-   toggle.setAttribute("aria-expanded",opening?"false":"true");
-   toggle.textContent=opening?"+":"−";
-   toggle.setAttribute("aria-label",opening?"Expand service":"Collapse service");
-   content.hidden=opening;
-   panel.classList.toggle("is-collapsed",opening);
+   const expanded=toggle.getAttribute("aria-expanded")==="true";
+   toggle.setAttribute("aria-expanded",expanded?"false":"true");
+   toggle.textContent=expanded?"+":"−";
+   toggle.setAttribute("aria-label",expanded?"Expand section":"Collapse section");
+   content.hidden=expanded;
+   panel.classList.toggle("is-collapsed",expanded);
   });
   header.appendChild(toggle);
   panel.classList.add("service-panel");
  });
-}
-
-refreshUser();}else msg("authMessage","Account created. Check your email to confirm, then sign in.","good");
 }
 async function signIn(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return msg("authMessage","Enter email and password.","error");const {error}=await client.auth.signInWithPassword({email,password});if(error)return msg("authMessage",error.message,"error");await refreshUser();}
 function showForgotPassword(){if($("email").value.trim())$("resetEmail").value=$("email").value.trim();$("forgotPasswordArea").classList.remove("hidden");$("newPasswordArea").classList.add("hidden");}

@@ -23,7 +23,7 @@ input,select,textarea{display:block;width:100%;min-height:46px;padding:12px;back
 button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;border-radius:9px;cursor:pointer;text-decoration:none;display:inline-block;margin:3px;font:inherit;font-weight:700}button:hover,.button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#263951}.green{background:#168c68}.danger{background:#8b3945}.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .notice{padding:11px 13px;border-radius:9px;background:#182b42;color:#d8e7fb;margin:12px 0}.notice.error{background:#48232b;color:#ffdce0}.notice.good{background:#123b32;color:#c8ffeb}
-.hidden{display:none!important}.job{padding:18px;margin:12px 0}.job h3{margin:0 0 4px;font-size:18px}.job p{color:var(--muted);margin:5px 0}
+.hidden{display:none!important}.job{padding:18px;margin:12px 0}.pagination{display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;margin:18px 0;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}.pagination button{min-width:42px}.pagination button.active{background:var(--teal);color:#06251c}.pagination .page-info{color:var(--muted);font-size:13px;margin:0 8px}.job h3{margin:0 0 4px;font-size:18px}.job p{color:var(--muted);margin:5px 0}
 .tag{display:inline-block;background:#203b5c;color:#a9ceff;padding:3px 9px;border-radius:20px;font-size:12px;margin:4px 4px 4px 0}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px}
 .small{font-size:12px;color:var(--muted)}footer{text-align:center;padding:28px 16px;color:var(--muted);border-top:1px solid var(--line)}.pill{border:1px solid var(--line);padding:5px 10px;border-radius:30px;color:var(--muted);font-size:12px}
@@ -98,7 +98,7 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <div><label>Country / Work mode</label><input id="country" list="countryOptions" placeholder="e.g. Germany or Remote (blank = all)"><datalist id="countryOptions"><option value="Remote"><option value="Worldwide"><option value="Germany"><option value="Netherlands"><option value="United Kingdom"><option value="United States"><option value="Canada"><option value="United Arab Emirates"></datalist></div>
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
 </div>
-<button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Sign in, enter a keyword and search.</div><div id="results"></div>
+<button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Sign in, enter a keyword and search.</div><div class="section-head" style="margin-top:12px"><div id="resultsSummary" class="small">Search results will appear here.</div><div style="display:flex;align-items:center;gap:8px"><label for="jobsPageSize" style="margin:0">Show</label><select id="jobsPageSize" style="width:auto;min-width:82px;margin:0" onchange="changeJobsPageSize()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select><span class="small">per page</span></div></div><div id="results"></div><div id="jobsPagination" class="pagination hidden" aria-label="Job search pages"></div>
 </section>
 
 <section class="panel" id="ai-tools">
@@ -319,18 +319,43 @@ function splitCVSections(raw){
 }
 function clearCVFile(){$("cvUpload").value="";$("cvExtractMessage").textContent="Selected file cleared. No CV file is stored.";}
 
-async function searchJobs(){
- if(!requireUser())return;const keyword=$("keyword").value.trim(),country=$("country").value.trim(),experience=$("experience").value;
+let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null;
+async function searchJobs(page=1){
+ if(!requireUser())return;
+ const keyword=$("keyword").value.trim(),country=$("country").value.trim(),experience=$("experience").value;
  if(!keyword)return msg("searchMessage","Please enter a job title or keyword.","error");
- const b=$("searchButton");b.disabled=true;msg("searchMessage","Searching current job sources...");$("results").innerHTML="";
+ jobsCurrentPage=Math.max(1,Number(page)||1);jobsPageSize=Number($("jobsPageSize")?.value||20);
+ jobsSearchParams={keyword,country,experience};
+ const b=$("searchButton");b.disabled=true;
+ msg("searchMessage",jobsCurrentPage===1?"Searching all available matching jobs...":"Loading the selected results page...");
+ $("results").innerHTML="";$("jobsPagination").classList.add("hidden");
  try{
-  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{keyword,country,experience}});
+  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize}});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  lastJobs=data.jobs||[];renderJobs(lastJobs);fillAIJobOptions();const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
+  lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
+  renderJobs(lastJobs);fillAIJobOptions();
+  const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
+  $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
+  renderJobsPagination();
   msg("searchMessage",`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
-  if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable.";
- }catch(e){msg("searchMessage","Search error: "+(e.message||"Please try again."),"error");}finally{b.disabled=false;}
+  if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
+ }catch(e){msg("searchMessage","Search error: "+(e.message||"Please try again."),"error");}
+ finally{b.disabled=false;}
 }
+function renderJobsPagination(){
+ const box=$("jobsPagination");box.innerHTML="";
+ if(jobsTotalPages<=1){box.classList.add("hidden");return;}
+ box.classList.remove("hidden");
+ const add=(label,page,disabled=false,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("active");b.onclick=()=>searchJobs(page);box.append(b);};
+ add("« Previous",jobsCurrentPage-1,jobsCurrentPage<=1);
+ const first=Math.max(1,jobsCurrentPage-2),last=Math.min(jobsTotalPages,jobsCurrentPage+2);
+ if(first>1){add("1",1,false,jobsCurrentPage===1);if(first>2){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}}
+ for(let p=first;p<=last;p++)add(String(p),p,false,p===jobsCurrentPage);
+ if(last<jobsTotalPages){if(last<jobsTotalPages-1){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}add(String(jobsTotalPages),jobsTotalPages,false,jobsCurrentPage===jobsTotalPages);}
+ add("Next »",jobsCurrentPage+1,jobsCurrentPage>=jobsTotalPages);
+ const info=document.createElement("span");info.className="page-info";info.textContent=`Page ${jobsCurrentPage} of ${jobsTotalPages}`;box.append(info);
+}
+function changeJobsPageSize(){jobsPageSize=Number($("jobsPageSize").value||20);if(jobsSearchParams)searchJobs(1);}
 function fillAIJobOptions(){
  const select=$("aiSelectedJob");if(!select)return;const previous=select.value;select.innerHTML="";
  const validJobs=lastJobs.filter(j=>uuidOK(j.id));

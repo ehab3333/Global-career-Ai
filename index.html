@@ -107,16 +107,17 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <h2>AI Career Advisor</h2><p class="muted">Get career guidance based on your confirmed profile. The AI must not invent missing qualifications or work history.</p>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
 <button onclick="generateStandaloneAI('career_advisor')">Ask AI Career Advisor</button>
-<hr style="border-color:var(--line);margin:20px 0">
-<h2>AI CV Builder</h2><p class="muted">Create a CV draft from your confirmed career information.</p>
-<button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
-<div id="standaloneOutput" class="notice">Your Career Advisor and AI CV Builder results will appear here.</div>
+<div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
 </section>
 
 <section class="panel" id="saved"><div class="section-head"><div><h2>Saved Jobs</h2><p class="muted">Saved securely to your account.</p></div><button class="secondary" onclick="loadSaved()">Refresh</button></div><div id="savedJobs" class="muted">Sign in to view saved jobs.</div></section>
 <section class="panel" id="tracker"><div class="section-head"><div><h2>Application Tracker</h2><p class="muted">Track each opportunity from saved to interview or offer.</p></div><button class="secondary" onclick="loadApplications()">Refresh</button></div><div id="applications" class="muted">Sign in to view your applications.</div></section>
 
 <section class="panel" id="cv">
+<h2>AI CV Builder</h2><p class="muted">Create a CV draft using only your saved and confirmed career information.</p>
+<button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
+<div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
+<hr style="border-color:var(--line);margin:20px 0">
 <h2>CV Builder — Manual Preview</h2><p class="muted">This local manual preview does not call AI. Use only accurate information.</p>
 <div class="grid"><div><label>Full name</label><input id="cvName" placeholder="Full name"></div><div><label>Email</label><input id="cvEmail" type="email" placeholder="Professional email"></div><div><label>Target role</label><input id="cvRole" placeholder="Target position"></div><div><label>Location</label><input id="cvLocation" placeholder="City, Country"></div></div>
 <label>Professional summary</label><textarea id="cvSummary" placeholder="Accurate professional summary"></textarea><label>Experience</label><textarea id="cvExperience" placeholder="Job title — Employer — Dates&#10;Responsibilities and achievements"></textarea><label>Education and certifications</label><textarea id="cvEducation" placeholder="Qualification — Institution — Year"></textarea><label>Skills and languages</label><textarea id="cvSkills" placeholder="Skills, tools and language levels"></textarea>
@@ -318,12 +319,14 @@ async function generateAITool(action,jobId){
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
 async function generateStandaloneAI(action){
- if(!requireUser())return;if(!$("aiConsent").checked)return msg("standaloneOutput","Please check the AI consent box in the Global Job Finder section first.","error");
+ if(!requireUser())return;
+ const outputId=action==="cv_builder"?"aiCvOutput":"standaloneOutput";
+ if(!$("aiConsent").checked)return msg(outputId,"Please check the AI consent box in the Global Job Finder section first.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
- msg("standaloneOutput","Generating from your confirmed career profile...");
+ msg(outputId,"Generating from your confirmed career profile...");
  try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim()}:{};
-  const result=await callAITool(action,null,extra);msg("standaloneOutput",result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();
- }catch(e){msg("standaloneOutput","AI request failed: "+e.message,"error");}
+  const result=await callAITool(action,null,extra);msg(outputId,result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();
+ }catch(e){msg(outputId,"AI request failed: "+e.message,"error");}
 }
 async function saveJob(job){
  if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");

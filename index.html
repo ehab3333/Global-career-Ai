@@ -99,7 +99,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <h3>Basic profile</h3>
 <div class="grid">
 <div><label>Full name</label><input id="fullName" placeholder="Your full name"></div><div><label>Country</label><input id="profileCountry" placeholder="Your country"></div>
-<div><label>Preferred language</label><select id="preferredLanguage"><option value="en">English</option><option value="ar">العربية</option></select></div>
+<div><label>Preferred language</label><select id="preferredLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh-CN">中文（简体）</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div>
 <div><label>Industry (context only)</label><input id="industry" placeholder="e.g. Hospitality, IT, Finance"></div><div><label>Specialty (context only)</label><input id="specialty" placeholder="e.g. Hotel Operations"></div><div><label>Target role (goal only)</label><input id="targetRole" placeholder="e.g. Hotel Manager"></div>
 </div>
 <h3>Verified career information</h3>
@@ -137,7 +137,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <h2>AI Career Advisor</h2><p class="muted">Get career guidance based on your confirmed profile. The AI must not invent missing qualifications or work history.</p>
 <div class="stat"><h3>AI privacy and consent</h3><p class="small">AI uses only career information you explicitly confirmed. Job descriptions are treated as employer requirements, never as your personal experience.</p>
 <label class="checkline"><input id="aiConsent" type="checkbox"><span>I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.</span></label></div>
-<div class="grid"><div><label>AI response language</label><select id="aiOutputLanguage"><option value="auto" selected>Auto — match the language of your question</option><option value="en">English</option><option value="ar">العربية</option></select></div></div>
+<div class="grid"><div><label>AI response language</label><select id="aiOutputLanguage"><option value="auto" selected>Auto — match the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
 <button onclick="generateStandaloneAI('career_advisor')">Ask AI Career Advisor</button>
 <div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
@@ -146,7 +146,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <section class="panel" id="job-ai">
 <h2>AI Cover Letter & Interview Preparation</h2>
 <p class="muted">Search for a job in Global Job Finder, then select it here. Both tools use the selected active job and your confirmed Career Profile.</p>
-<div class="grid"><div><label>AI response language</label><select id="jobAIOutputLanguage"><option value="auto" selected>Auto — reply in the language of your question</option><option value="en">English</option><option value="ar">العربية</option></select></div></div>
+<div class="grid"><div><label>AI response language</label><select id="jobAIOutputLanguage"><option value="auto" selected>Auto — reply in the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label for="aiSelectedJob">Select a job from your latest search</label>
 <select id="aiSelectedJob"><option value="">Search jobs first to load available opportunities</option></select>
 <div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
@@ -159,7 +159,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 
 <section class="panel" id="cv">
 <h2>AI CV Builder</h2><p class="muted">Generate an international, ATS-friendly CV using only your reviewed and confirmed profile.</p>
-<div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option></select></div></div>
+<div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
 <div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
@@ -204,7 +204,7 @@ function translateWebsiteText(root=document){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
-  const parent=node.parentElement;if(!parent||/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(parent.tagName))continue;
+  const parent=node.parentElement;if(!parent||/^(SCRIPT|STYLE|NOSCRIPT)$/.test(parent.tagName))continue;
   if(!node.__gcaiOriginal)node.__gcaiOriginal=node.nodeValue;
   const original=node.__gcaiOriginal,trimmed=original.trim();
   if(!trimmed)continue;

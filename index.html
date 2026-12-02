@@ -213,8 +213,15 @@ for (const lang of Object.keys(SITE_TRANSLATION_ADDITIONS)) Object.assign(SITE_T
 Object.assign(SITE_TRANSLATIONS, {
  "AI Cover Letter & Interview Preparation":"خطاب التقديم والمقابلة بالذكاء الاصطناعي","Auto — reply in the language of your question":"تلقائي — الرد بلغة سؤالك","AI CV Builder":"منشئ السيرة الذاتية بالذكاء الاصطناعي","saved":"محفوظ","ready to apply":"جاهز للتقديم","applied":"تم التقديم","under review":"قيد المراجعة","interview":"مقابلة","offer":"عرض عمل","hired":"تم التوظيف","rejected":"مرفوض","withdrawn":"تم سحبه","« Previous":"السابق","Next »":"التالي"
 });
+let activeSiteLanguage="en";
+const gcaiTextOriginals=new WeakMap();
+const gcaiTextOutputs=new WeakMap();
+
+function getActiveSiteLanguage(){
+ return SITE_LANGUAGES.includes(activeSiteLanguage)?activeSiteLanguage:"en";
+}
 function translateSiteString(value){
- const lang=localStorage.getItem("gcai_site_language")||"en";
+ const lang=getActiveSiteLanguage();
  const dictionary=lang==="ar"?SITE_TRANSLATIONS:(SITE_TRANSLATIONS_EXTRA[lang]||{});
  if(Object.prototype.hasOwnProperty.call(dictionary,value))return dictionary[value];
  let m=value.match(/^Showing (\d+)–(\d+) of (\d+) matching opportunities$/);
@@ -241,60 +248,59 @@ function gcaiEnglishSource(value){
  return value;
 }
 function translateWebsiteText(root=document){
- const lang=localStorage.getItem("gcai_site_language")||"en";
  if(!root)return;
+ const lang=getActiveSiteLanguage();
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
- if(root.nodeType===Node.TEXT_NODE)nodes.push(root);else while(walker.nextNode())nodes.push(walker.currentNode);
+ if(root.nodeType===Node.TEXT_NODE)nodes.push(root);
+ else while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
   const parent=node.parentElement;
-  if(!parent||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(parent.tagName)||parent.closest("[data-no-translate]"))continue;
+  if(!parent||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(parent.tagName)||parent.isContentEditable||parent.closest("[data-no-translate]"))continue;
   const current=node.nodeValue;
-  if(!Object.prototype.hasOwnProperty.call(node,"__gcaiOriginal")||current!==node.__gcaiLastTranslated)node.__gcaiOriginal=gcaiEnglishSource(current);
-  const original=node.__gcaiOriginal,trimmed=original.trim();if(!trimmed)continue;
+  let original=gcaiTextOriginals.get(node);
+  const last=gcaiTextOutputs.get(node);
+  if(original===undefined||current!==last)original=gcaiEnglishSource(current);
+  gcaiTextOriginals.set(node,original);
+  const trimmed=original.trim();
+  if(!trimmed)continue;
   const translated=lang==="en"?trimmed:translateSiteString(trimmed);
   const output=original.replace(trimmed,translated);
-  node.__gcaiLastTranslated=output;
+  gcaiTextOutputs.set(node,output);
   if(current!==output)node.nodeValue=output;
  }
- const base=root.nodeType===Node.TEXT_NODE?root.parentElement:root,selector="input,textarea,button,a,label,select,[aria-label]";
+ const base=root.nodeType===Node.TEXT_NODE?root.parentElement:root;
+ const selector="input,textarea,button,a,label,select,[aria-label],[title],[alt]";
  const elements=base.nodeType===Node.DOCUMENT_NODE?[...document.querySelectorAll(selector)]:[...(base.matches&&base.matches(selector)?[base]:[]),...(base.querySelectorAll?[...base.querySelectorAll(selector)]:[])];
- for(const el of elements)for(const attr of ["placeholder","title","aria-label"]){
-  if(!el.hasAttribute(attr))continue;
-  const originalKey="gcaiOriginal"+attr,translatedKey="gcaiTranslated"+attr,current=el.getAttribute(attr);
-  if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=gcaiEnglishSource(current);
-  const original=el.dataset[originalKey],dictionary=lang==="ar"?SITE_TRANSLATIONS:(SITE_TRANSLATIONS_EXTRA[lang]||{});
-  const translated=lang==="en"?original:(Object.prototype.hasOwnProperty.call(dictionary,original)?dictionary[original]:original);
-  if(current!==translated)el.setAttribute(attr,translated);
-  el.dataset[translatedKey]=translated;
+ for(const el of elements){
+  const attrs=["placeholder","title","aria-label","alt"];
+  if(el.matches('input[type="button"],input[type="submit"],input[type="reset"]'))attrs.push("value");
+  for(const attr of attrs){
+   if(!el.hasAttribute(attr))continue;
+   const originalKey="gcaiOriginal"+attr,translatedKey="gcaiTranslated"+attr,current=el.getAttribute(attr);
+   if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=gcaiEnglishSource(current);
+   const original=el.dataset[originalKey];
+   const translated=lang==="en"?original:translateSiteString(original);
+   if(current!==translated)el.setAttribute(attr,translated);
+   el.dataset[translatedKey]=translated;
+  }
  }
  document.documentElement.lang=lang;
  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- const titles={en:"Your Career. Your Global Opportunity.",ar:"مسيرتك المهنية. فرصتك العالمية.",de:"Deine Karriere. Deine globale Chance.",fr:"Votre carrière. Vos opportunités dans le monde.",es:"Tu carrera. Tu oportunidad global.",ja:"あなたのキャリア。世界へのチャンス。"};
+ const titles={en:"Your Career. Your Global Opportunity.",ar:"مسيرتك المهنية. فرصتك العالمية.",de:"Deine Karriere. Deine globale Chance.",fr:"Votre carrière. Vos opportunités dans le monde.",es:"Tu carrera. Tu oportunidad global.",ja:"あなたのキャリア。世界へのチャンス."};
  document.title="Global Career AI | "+(titles[lang]||titles.en);
  const meta=document.querySelector('meta[name="description"]');
  if(meta){const descriptions={en:"Discover global jobs, build your CV and track applications.",ar:"اكتشف الوظائف العالمية وأنشئ سيرتك الذاتية وتابع طلبات التوظيف.",de:"Entdecke globale Jobs, erstelle deinen Lebenslauf und verfolge Bewerbungen.",fr:"Découvrez des emplois dans le monde, créez votre CV et suivez vos candidatures.",es:"Descubre empleos globales, crea tu CV y sigue tus solicitudes.",ja:"世界の求人を探し、履歴書を作成し、応募状況を管理しましょう。"};meta.content="Global Career AI — "+(descriptions[lang]||descriptions.en);}
 }
 function readSavedSiteLanguage(){
- try{
-  const saved=localStorage.getItem("gcai_site_language");
-  if(saved&&SITE_LANGUAGES.includes(saved))return saved;
- }catch(error){}
- try{
-  const match=document.cookie.match(/(?:^|; )gcai_site_language=([^;]+)/);
-  const saved=match?decodeURIComponent(match[1]):"";
-  if(saved&&SITE_LANGUAGES.includes(saved))return saved;
- }catch(error){}
+ try{const saved=localStorage.getItem("gcai_site_language");if(saved&&SITE_LANGUAGES.includes(saved))return saved;}catch(error){}
+ try{const match=document.cookie.match(/(?:^|; )gcai_site_language=([^;]+)/);const saved=match?decodeURIComponent(match[1]):"";if(saved&&SITE_LANGUAGES.includes(saved))return saved;}catch(error){}
  return "";
 }
 function getInitialSiteLanguage(){
  const saved=readSavedSiteLanguage();
  if(saved)return saved;
  const browser=(navigator.language||"en").toLowerCase();
- if(browser.startsWith("ar"))return "ar";
- if(browser.startsWith("de"))return "de";
- if(browser.startsWith("fr"))return "fr";
- if(browser.startsWith("es"))return "es";
- if(browser.startsWith("ja"))return "ja";
+ for(const lang of SITE_LANGUAGES)if(browser===lang||browser.startsWith(lang+"-"))return lang;
  return "en";
 }
 function persistSiteLanguage(language){
@@ -302,31 +308,35 @@ function persistSiteLanguage(language){
  try{document.cookie="gcai_site_language="+encodeURIComponent(language)+"; Max-Age=31536000; Path=/; SameSite=Lax";}catch(error){}
 }
 function applySiteLanguage(language){
- if(!SITE_LANGUAGES.includes(language))language="en";
- persistSiteLanguage(language);
+ activeSiteLanguage=SITE_LANGUAGES.includes(language)?language:"en";
+ persistSiteLanguage(activeSiteLanguage);
  const selector=document.getElementById("siteLanguage");
- if(selector&&selector.value!==language)selector.value=language;
+ if(selector&&selector.value!==activeSiteLanguage)selector.value=activeSiteLanguage;
  translateWebsiteText(document);
 }
 function initSiteLanguage(){
- const selector=document.getElementById("siteLanguage");if(!selector)return;
- const chosen=getInitialSiteLanguage();selector.value=chosen;applySiteLanguage(chosen);
- if(!selector.dataset.gcaiLanguageBound){selector.addEventListener("change",()=>applySiteLanguage(selector.value));selector.dataset.gcaiLanguageBound="1";}
+ const selector=document.getElementById("siteLanguage");
+ if(!selector)return;
+ activeSiteLanguage=getInitialSiteLanguage();
+ selector.value=activeSiteLanguage;
+ applySiteLanguage(activeSiteLanguage);
+ if(!selector.dataset.gcaiLanguageBound){
+  selector.addEventListener("change",()=>applySiteLanguage(selector.value));
+  selector.dataset.gcaiLanguageBound="1";
+ }
  if(!window.__gcaiLanguageObserver){
   window.__gcaiLanguageObserver=new MutationObserver(records=>{
    for(const record of records){
     if(record.type==="childList"){
-     for(const node of record.addedNodes){
-      if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)translateWebsiteText(node);
-     }
+     for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)translateWebsiteText(node);
     }else if(record.type==="characterData"){
      translateWebsiteText(record.target);
     }else if(record.type==="attributes"){
-     translateWebsiteText(record.target);
+     if(record.attributeName!=="dir"&&record.attributeName!=="lang")translateWebsiteText(record.target);
     }
    }
   });
-  window.__gcaiLanguageObserver.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+  window.__gcaiLanguageObserver.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label","alt","value"]});
  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initSiteLanguage,{once:true});else initSiteLanguage();

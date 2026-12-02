@@ -314,14 +314,18 @@ function applySiteLanguage(language){
  if(selector&&selector.value!==activeSiteLanguage)selector.value=activeSiteLanguage;
  translateWebsiteText(document);
 }
+window.applySiteLanguage=applySiteLanguage;
 function initSiteLanguage(){
  const selector=document.getElementById("siteLanguage");
  if(!selector)return;
  activeSiteLanguage=getInitialSiteLanguage();
  selector.value=activeSiteLanguage;
- applySiteLanguage(activeSiteLanguage);
+ window.applySiteLanguage(activeSiteLanguage);
  if(!selector.dataset.gcaiLanguageBound){
-  selector.addEventListener("change",()=>applySiteLanguage(selector.value));
+  const changeLanguage=()=>window.applySiteLanguage(selector.value);
+  selector.onchange=changeLanguage;
+  selector.oninput=changeLanguage;
+  selector.addEventListener("change",changeLanguage);
   selector.dataset.gcaiLanguageBound="1";
  }
  if(!window.__gcaiLanguageObserver){

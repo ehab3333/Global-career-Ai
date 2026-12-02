@@ -73,7 +73,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <nav>
 <a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
 </nav>
-<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh-CN">中文（简体）</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option><option value="ur">اردو</option></select></div>
+<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh-CN">中文（简体）</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div>
 </header>
 <div id="google_translate_element" aria-hidden="true"></div>
 <main>
@@ -182,7 +182,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <script>
 
 /* Global website language: 25 languages, browser-language detection, persistent choice. */
-const SITE_LANGUAGES=["en","ar","de","fr","es","it","pt","nl","ru","zh-CN","ja","ko","tr","pl","uk","sv","da","no","fi","el","hi","id","th","vi","he","ur"];
+const SITE_LANGUAGES=["en","ar","de","fr","es","it","pt","nl","ru","zh-CN","ja","ko","tr","pl","uk","sv","da","no","fi","el","hi","id","th","vi" ,"he"];
 function getInitialSiteLanguage(){
  const saved=localStorage.getItem("gcai_site_language");
  if(saved&&SITE_LANGUAGES.includes(saved))return saved;
@@ -206,8 +206,7 @@ function applySiteLanguage(language){
  };
  if(language==="en"){
   const cookie=document.cookie.split("; ").find(x=>x.startsWith("googtrans="));
-  if(cookie){document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain="+location.hostname;}
-  location.reload();
+  if(cookie){document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain="+location.hostname;location.reload();}
   return;
  }
  if(!apply()){

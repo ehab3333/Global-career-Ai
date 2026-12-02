@@ -233,29 +233,35 @@ function translateSiteString(value){
  for(const [prefix,translated] of Object.entries(prefixes[lang]||{}))if(value.startsWith(prefix))return translated+value.slice(prefix.length);
  return value;
 }
+function gcaiEnglishSource(value){
+ const dictionaries=[SITE_TRANSLATIONS,...Object.values(SITE_TRANSLATIONS_EXTRA||{})];
+ for(const dictionary of dictionaries){
+  for(const [english,translated] of Object.entries(dictionary||{}))if(translated===value)return english;
+ }
+ return value;
+}
 function translateWebsiteText(root=document){
  const lang=localStorage.getItem("gcai_site_language")||"en";
- const scope=root&&root.nodeType===Node.TEXT_NODE?root:root;
- if(!scope)return;
- const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
- const nodes=[];
- if(scope.nodeType===Node.TEXT_NODE)nodes.push(scope);else while(walker.nextNode())nodes.push(walker.currentNode);
+ if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ if(root.nodeType===Node.TEXT_NODE)nodes.push(root);else while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
   const parent=node.parentElement;
   if(!parent||/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(parent.tagName)||parent.closest("[data-no-translate]"))continue;
-  if(!Object.prototype.hasOwnProperty.call(node,"__gcaiOriginal")||node.nodeValue!==node.__gcaiLastTranslated)node.__gcaiOriginal=node.nodeValue;
+  const current=node.nodeValue;
+  if(!Object.prototype.hasOwnProperty.call(node,"__gcaiOriginal")||current!==node.__gcaiLastTranslated)node.__gcaiOriginal=gcaiEnglishSource(current);
   const original=node.__gcaiOriginal,trimmed=original.trim();if(!trimmed)continue;
   const translated=lang==="en"?trimmed:translateSiteString(trimmed);
   const output=original.replace(trimmed,translated);
   node.__gcaiLastTranslated=output;
-  if(node.nodeValue!==output)node.nodeValue=output;
+  if(current!==output)node.nodeValue=output;
  }
- const base=scope.nodeType===Node.TEXT_NODE?scope.parentElement:scope;
- const elements=base.nodeType===Node.DOCUMENT_NODE?[...document.querySelectorAll("input,textarea,button,a,label,select,[aria-label]")]:[...(base.matches&&base.matches("input,textarea,button,a,label,select,[aria-label]")?[base]:[]),...(base.querySelectorAll?base.querySelectorAll("input,textarea,button,a,label,select,[aria-label]"):[])];
+ const base=root.nodeType===Node.TEXT_NODE?root.parentElement:root,selector="input,textarea,button,a,label,select,[aria-label]";
+ const elements=base.nodeType===Node.DOCUMENT_NODE?[...document.querySelectorAll(selector)]:[...(base.matches&&base.matches(selector)?[base]:[]),...(base.querySelectorAll?[...base.querySelectorAll(selector)]:[])];
  for(const el of elements)for(const attr of ["placeholder","title","aria-label"]){
   if(!el.hasAttribute(attr))continue;
   const originalKey="gcaiOriginal"+attr,translatedKey="gcaiTranslated"+attr,current=el.getAttribute(attr);
-  if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=current;
+  if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=gcaiEnglishSource(current);
   const original=el.dataset[originalKey],dictionary=lang==="ar"?SITE_TRANSLATIONS:(SITE_TRANSLATIONS_EXTRA[lang]||{});
   const translated=lang==="en"?original:(Object.prototype.hasOwnProperty.call(dictionary,original)?dictionary[original]:original);
   if(current!==translated)el.setAttribute(attr,translated);
@@ -293,9 +299,15 @@ function initSiteLanguage(){
  if(!window.__gcaiLanguageObserver){
   window.__gcaiLanguageObserver=new MutationObserver(records=>{
    for(const record of records){
-    if(record.type==="childList")for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)translateWebsiteText(node);
-    else if(record.type==="characterData")translateWebsiteText(record.target);
-    else if(record.type==="attributes")translateWebsiteText(record.target);
+    if(record.type==="childList"){
+     for(const node of record.addedNodes){
+      if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)translateWebsiteText(node);
+     }
+    }else if(record.type==="characterData"){
+     translateWebsiteText(record.target);
+    }else if(record.type==="attributes"){
+     translateWebsiteText(record.target);
+    }
    }
   });
   window.__gcaiLanguageObserver.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});

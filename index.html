@@ -483,7 +483,7 @@ async function generateStandaloneAI(action){
  if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
  if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
- try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:$("aiOutputLanguage").value}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
+ try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:"auto"}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
   const result=await callAITool(action,null,extra);
   if(action==="cv_builder"){$("aiCvOutput").textContent=result+"\n\nReview every detail before using this CV.";window.lastAICVText=result;}
   else msg("standaloneOutput",result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();

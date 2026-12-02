@@ -402,10 +402,12 @@ function setupServicePanels(){
   const toggle=document.createElement("button");
   toggle.type="button";
   toggle.className="service-toggle";
-  toggle.textContent="−";
-  toggle.setAttribute("aria-expanded","true");
-  toggle.setAttribute("aria-label","Collapse section");
-  toggle.title="Collapse / expand";
+  toggle.textContent="+";
+  toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute("aria-label","Expand section");
+  toggle.title="Expand / collapse";
+  content.hidden=true;
+  panel.classList.add("is-collapsed");
   toggle.addEventListener("click",()=>{
    const expanded=toggle.getAttribute("aria-expanded")==="true";
    toggle.setAttribute("aria-expanded",expanded?"false":"true");

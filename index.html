@@ -37,7 +37,7 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
-<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#cv">CV Builder</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
+<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
 </nav>
 </header>
 <main>
@@ -99,17 +99,25 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
 </div>
 <button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Sign in, enter a keyword and search.</div><div id="results"></div>
-<div class="stat" style="margin-top:16px"><h3>AI Career Tools</h3><p class="small">AI uses only career information you explicitly confirmed. Job descriptions are treated as employer requirements, never as your personal experience.</p>
-<label class="checkline"><input id="aiConsent" type="checkbox"><span>I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.</span></label>
-<div id="aiOutput" class="notice" aria-live="polite">Select a job for Cover Letter or Interview Prep, or use Career Advisor and CV Builder below.</div>
-</div>
 </section>
 
 <section class="panel" id="ai-tools">
 <h2>AI Career Advisor</h2><p class="muted">Get career guidance based on your confirmed profile. The AI must not invent missing qualifications or work history.</p>
+<div class="stat"><h3>AI privacy and consent</h3><p class="small">AI uses only career information you explicitly confirmed. Job descriptions are treated as employer requirements, never as your personal experience.</p>
+<label class="checkline"><input id="aiConsent" type="checkbox"><span>I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.</span></label></div>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
 <button onclick="generateStandaloneAI('career_advisor')">Ask AI Career Advisor</button>
 <div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
+</section>
+
+<section class="panel" id="job-ai">
+<h2>AI Cover Letter & Interview Preparation</h2>
+<p class="muted">Search for a job in Global Job Finder, then select it here. Both tools use the selected active job and your confirmed Career Profile.</p>
+<label for="aiSelectedJob">Select a job from your latest search</label>
+<select id="aiSelectedJob"><option value="">Search jobs first to load available opportunities</option></select>
+<div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
+<div id="jobAIOutput" class="notice" aria-live="polite">Your cover letter or interview preparation will appear here.</div>
+<p class="small">You must sign in, confirm your Career Profile, and enable AI consent in the AI Career Advisor section. You can also use the Cover Letter and Interview Prep buttons on individual job cards.</p>
 </section>
 
 <section class="panel" id="saved"><div class="section-head"><div><h2>Saved Jobs</h2><p class="muted">Saved securely to your account.</p></div><button class="secondary" onclick="loadSaved()">Refresh</button></div><div id="savedJobs" class="muted">Sign in to view saved jobs.</div></section>
@@ -318,10 +326,29 @@ async function searchJobs(){
  try{
   const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{keyword,country,experience}});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  lastJobs=data.jobs||[];renderJobs(lastJobs);const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
+  lastJobs=data.jobs||[];renderJobs(lastJobs);fillAIJobOptions();const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
   msg("searchMessage",`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable.";
  }catch(e){msg("searchMessage","Search error: "+(e.message||"Please try again."),"error");}finally{b.disabled=false;}
+}
+function fillAIJobOptions(){
+ const select=$("aiSelectedJob");if(!select)return;const previous=select.value;select.innerHTML="";
+ const validJobs=lastJobs.filter(j=>uuidOK(j.id));
+ if(!validJobs.length){const o=document.createElement("option");o.value="";o.textContent="No selectable jobs. Search again.";select.append(o);return;}
+ const first=document.createElement("option");first.value="";first.textContent="Choose a job";select.append(first);
+ for(const j of validJobs){const o=document.createElement("option");o.value=j.id;o.textContent=[j.title||"Untitled job",j.company||"Company not specified",j.location||"Location not specified"].join(" — ");select.append(o);}
+ if(validJobs.some(j=>j.id===previous))select.value=previous;
+}
+async function generateStandaloneJobAI(action){
+ if(!["cover_letter","interview_prep"].includes(action))return;
+ if(!requireUser())return;
+ const jobId=$("aiSelectedJob").value;if(!uuidOK(jobId))return msg("jobAIOutput","Please search for jobs and select a current job first.","error");
+ if(!$("aiConsent").checked)return msg("jobAIOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+ const button=$(action==="cover_letter"?"standaloneCoverButton":"standaloneInterviewButton");if(button)button.disabled=true;
+ msg("jobAIOutput",action==="cover_letter"?"Generating your tailored cover letter...":"Preparing interview questions and answer frameworks...");
+ try{const result=await callAITool(action,jobId);msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
+ catch(e){msg("jobAIOutput","AI generation failed: "+(e.message||"Please try again."),"error");}
+ finally{if(button)button.disabled=false;}
 }
 function renderJobs(jobs){
  const box=$("results");box.innerHTML="";if(!jobs.length){box.textContent="No available opportunities were returned. Try a broader keyword or country.";return;}
@@ -363,7 +390,7 @@ async function generateAITool(action,jobId){
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
 async function generateStandaloneAI(action){
- if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please check the AI consent box in the Global Job Finder section first.","error");
+ if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
  if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
  try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim()}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};

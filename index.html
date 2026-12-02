@@ -274,9 +274,21 @@ function translateWebsiteText(root=document){
  const meta=document.querySelector('meta[name="description"]');
  if(meta){const descriptions={en:"Discover global jobs, build your CV and track applications.",ar:"اكتشف الوظائف العالمية وأنشئ سيرتك الذاتية وتابع طلبات التوظيف.",de:"Entdecke globale Jobs, erstelle deinen Lebenslauf und verfolge Bewerbungen.",fr:"Découvrez des emplois dans le monde, créez votre CV et suivez vos candidatures.",es:"Descubre empleos globales, crea tu CV y sigue tus solicitudes.",ja:"世界の求人を探し、履歴書を作成し、応募状況を管理しましょう。"};meta.content="Global Career AI — "+(descriptions[lang]||descriptions.en);}
 }
+function readSavedSiteLanguage(){
+ try{
+  const saved=localStorage.getItem("gcai_site_language");
+  if(saved&&SITE_LANGUAGES.includes(saved))return saved;
+ }catch(error){}
+ try{
+  const match=document.cookie.match(/(?:^|; )gcai_site_language=([^;]+)/);
+  const saved=match?decodeURIComponent(match[1]):"";
+  if(saved&&SITE_LANGUAGES.includes(saved))return saved;
+ }catch(error){}
+ return "";
+}
 function getInitialSiteLanguage(){
- const saved=localStorage.getItem("gcai_site_language");
- if(saved&&SITE_LANGUAGES.includes(saved))return saved;
+ const saved=readSavedSiteLanguage();
+ if(saved)return saved;
  const browser=(navigator.language||"en").toLowerCase();
  if(browser.startsWith("ar"))return "ar";
  if(browser.startsWith("de"))return "de";
@@ -285,9 +297,13 @@ function getInitialSiteLanguage(){
  if(browser.startsWith("ja"))return "ja";
  return "en";
 }
+function persistSiteLanguage(language){
+ try{localStorage.setItem("gcai_site_language",language);}catch(error){}
+ try{document.cookie="gcai_site_language="+encodeURIComponent(language)+"; Max-Age=31536000; Path=/; SameSite=Lax";}catch(error){}
+}
 function applySiteLanguage(language){
  if(!SITE_LANGUAGES.includes(language))language="en";
- localStorage.setItem("gcai_site_language",language);
+ persistSiteLanguage(language);
  const selector=document.getElementById("siteLanguage");
  if(selector&&selector.value!==language)selector.value=language;
  translateWebsiteText(document);

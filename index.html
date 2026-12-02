@@ -124,6 +124,7 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <h2>AI Career Advisor</h2><p class="muted">Get career guidance based on your confirmed profile. The AI must not invent missing qualifications or work history.</p>
 <div class="stat"><h3>AI privacy and consent</h3><p class="small">AI uses only career information you explicitly confirmed. Job descriptions are treated as employer requirements, never as your personal experience.</p>
 <label class="checkline"><input id="aiConsent" type="checkbox"><span>I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.</span></label></div>
+<div class="grid"><div><label>AI response language</label><select id="aiOutputLanguage"><option value="auto" selected>Auto — match the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
 <button onclick="generateStandaloneAI('career_advisor')">Ask AI Career Advisor</button>
 <div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
@@ -132,6 +133,7 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <section class="panel" id="job-ai">
 <h2>AI Cover Letter & Interview Preparation</h2>
 <p class="muted">Search for a job in Global Job Finder, then select it here. Both tools use the selected active job and your confirmed Career Profile.</p>
+<div class="grid"><div><label>AI response language</label><select id="jobAIOutputLanguage"><option value="auto" selected>Auto — use your profile language</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label for="aiSelectedJob">Select a job from your latest search</label>
 <select id="aiSelectedJob"><option value="">Search jobs first to load available opportunities</option></select>
 <div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
@@ -144,7 +146,7 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 
 <section class="panel" id="cv">
 <h2>AI CV Builder</h2><p class="muted">Generate an international, ATS-friendly CV using only your reviewed and confirmed profile.</p>
-<div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select></div></div>
+<div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
 <div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
@@ -434,7 +436,7 @@ async function generateStandaloneJobAI(action){
  if(!$("aiConsent").checked)return msg("jobAIOutput","Please enable AI consent in the AI Career Advisor section first.","error");
  const button=$(action==="cover_letter"?"standaloneCoverButton":"standaloneInterviewButton");if(button)button.disabled=true;
  msg("jobAIOutput",action==="cover_letter"?"Generating your tailored cover letter...":"Preparing interview questions and answer frameworks...");
- try{const result=await callAITool(action,jobId);msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
+ try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
  catch(e){msg("jobAIOutput","AI generation failed: "+(e.message||"Please try again."),"error");}
  finally{if(button)button.disabled=false;}
 }
@@ -473,7 +475,7 @@ async function generateAITool(action,jobId){
  if(!requireUser())return;if(!uuidOK(jobId))return msg("aiOutput","This job has no valid database ID. Search again and select a current job.","error");
  if(!$("aiConsent").checked)return msg("aiOutput","Please check the consent box before using AI.","error");
  document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true);msg("aiOutput","Generating your result. Please wait...");
- try{const result=await callAITool(action,jobId);msg("aiOutput",result+"\n\nPlease verify every detail before using this draft.","good");await loadAIHistory();}
+ try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("aiOutput",result+"\n\nPlease verify every detail before using this draft.","good");await loadAIHistory();}
  catch(e){msg("aiOutput","AI generation failed: "+e.message,"error");}
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
@@ -481,7 +483,7 @@ async function generateStandaloneAI(action){
  if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
  if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
- try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim()}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
+ try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:$("aiOutputLanguage").value}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
   const result=await callAITool(action,null,extra);
   if(action==="cv_builder"){$("aiCvOutput").textContent=result+"\n\nReview every detail before using this CV.";window.lastAICVText=result;}
   else msg("standaloneOutput",result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();

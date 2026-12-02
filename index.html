@@ -50,6 +50,21 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 .service-panel.is-collapsed .service-header{margin-bottom:0}
 @media(max-width:600px){#results{max-height:62vh;padding:9px}.service-toggle{width:40px;height:40px;min-width:40px}}
 
+
+/* Website language selector and translation widget */
+.site-language{display:flex;align-items:center;gap:7px;min-width:170px}
+.site-language label{margin:0;color:var(--muted);white-space:nowrap;font-size:12px}
+.site-language select{width:auto;min-width:130px;min-height:38px;margin:0;padding:7px 28px 7px 9px}
+#google_translate_element{position:absolute!important;left:-10000px!important;top:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.goog-te-banner-frame,.skiptranslate iframe{display:none!important}
+body{top:0!important}
+html[dir="rtl"] body{text-align:right}
+html[dir="rtl"] header{direction:rtl}
+html[dir="rtl"] nav{direction:rtl}
+html[dir="rtl"] .actions,html[dir="rtl"] .section-head,html[dir="rtl"] .service-header{direction:rtl}
+html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align:right;direction:rtl}
+@media(max-width:700px){.site-language{width:100%;justify-content:flex-end}.site-language select{flex:1;max-width:220px}}
+
 </style>
 </head>
 <body>
@@ -58,7 +73,9 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <nav>
 <a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
 </nav>
+<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh-CN">中文（简体）</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option><option value="ur">اردو</option></select></div>
 </header>
+<div id="google_translate_element" aria-hidden="true"></div>
 <main>
 <section class="hero" id="home">
 <div class="eyebrow">Your Career. Your Global Opportunity.</div>
@@ -163,6 +180,52 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 <footer>© 2026 Global Career AI · Your Career. Your Global Opportunity. · <a href="#home">Back to top</a></footer>
 
 <script>
+
+/* Global website language: 25 languages, browser-language detection, persistent choice. */
+const SITE_LANGUAGES=["en","ar","de","fr","es","it","pt","nl","ru","zh-CN","ja","ko","tr","pl","uk","sv","da","no","fi","el","hi","id","th","vi","he","ur"];
+function getInitialSiteLanguage(){
+ const saved=localStorage.getItem("gcai_site_language");
+ if(saved&&SITE_LANGUAGES.includes(saved))return saved;
+ const browser=(navigator.language||"en").toLowerCase();
+ const match=SITE_LANGUAGES.find(code=>code.toLowerCase()===browser)||SITE_LANGUAGES.find(code=>code.toLowerCase().split("-")[0]===browser.split("-")[0]);
+ return match||"en";
+}
+function applySiteLanguage(language){
+ if(!SITE_LANGUAGES.includes(language))language="en";
+ localStorage.setItem("gcai_site_language",language);
+ const selector=document.getElementById("siteLanguage");if(selector)selector.value=language;
+ document.documentElement.lang=language;
+ const rtl=["ar","he","ur"].includes(language);
+ document.documentElement.dir=rtl?"rtl":"ltr";
+ const apply=()=>{
+  const combo=document.querySelector(".goog-te-combo");
+  if(!combo)return false;
+  combo.value=language;
+  combo.dispatchEvent(new Event("change",{bubbles:true}));
+  return true;
+ };
+ if(language==="en"){
+  const cookie=document.cookie.split("; ").find(x=>x.startsWith("googtrans="));
+  if(cookie){document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";document.cookie="googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain="+location.hostname;}
+  location.reload();
+  return;
+ }
+ if(!apply()){
+  let tries=0;const timer=setInterval(()=>{tries++;if(apply()||tries>=20)clearInterval(timer);},300);
+ }
+}
+window.googleTranslateElementInit=function(){
+ new google.translate.TranslateElement({pageLanguage:"en",includedLanguages:SITE_LANGUAGES.join(","),autoDisplay:false}, "google_translate_element");
+ const chosen=getInitialSiteLanguage();
+ if(chosen!=="en")setTimeout(()=>applySiteLanguage(chosen),700);
+};
+document.addEventListener("DOMContentLoaded",()=>{
+ const selector=document.getElementById("siteLanguage");if(!selector)return;
+ const chosen=getInitialSiteLanguage();selector.value=chosen;
+ document.documentElement.lang=chosen;document.documentElement.dir=["ar","he","ur"].includes(chosen)?"rtl":"ltr";
+ selector.addEventListener("change",()=>applySiteLanguage(selector.value));
+});
+
 const SUPABASE_URL="https://wnmyermxwujdgfqmlngx.supabase.co";
 const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";
@@ -490,7 +553,8 @@ async function generateStandaloneAI(action){
  }catch(e){if(action==="cv_builder")msg("aiCvOutput","AI CV generation failed: "+e.message,"error");else msg("standaloneOutput","AI request failed: "+e.message,"error");}
 }
 function downloadAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const blob=new Blob([t],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"</body></html>");w.document.close();w.focus();w.print();}
+function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
+</body></html>");w.document.close();w.focus();w.print();}
 async function saveJob(job){
  if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
  const {error}=await client.from("saved_jobs").upsert({user_id:currentUser.id,job_id:job.id},{onConflict:"user_id,job_id",ignoreDuplicates:true});

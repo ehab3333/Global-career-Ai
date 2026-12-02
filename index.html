@@ -248,16 +248,26 @@ function applySiteLanguage(language){
  const selector=document.getElementById("siteLanguage");if(selector)selector.value=language;
  translateWebsiteText();
 }
-document.addEventListener("DOMContentLoaded",()=>{
- const selector=document.getElementById("siteLanguage");if(!selector)return;
- const chosen=getInitialSiteLanguage();selector.value=chosen;applySiteLanguage(chosen);
- selector.addEventListener("change",()=>applySiteLanguage(selector.value));
- const observer=new MutationObserver(records=>records.forEach(record=>{
-  if(record.type==="childList")record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE)translateWebsiteText(node);else if(node.nodeType===Node.TEXT_NODE)translateWebsiteText(node.parentElement||document);});
-  else if(record.type==="characterData")translateWebsiteText(record.target.parentElement||document);
- }));
- observer.observe(document.body,{childList:true,subtree:true,characterData:true});
-});
+function initSiteLanguage(){
+ const selector=document.getElementById("siteLanguage");
+ if(!selector)return;
+ const chosen=getInitialSiteLanguage();
+ selector.value=chosen;
+ applySiteLanguage(chosen);
+ selector.onchange=()=>applySiteLanguage(selector.value);
+ if(!window.__gcaiLanguageObserver){
+  window.__gcaiLanguageObserver=new MutationObserver(records=>records.forEach(record=>{
+   if(record.type==="childList")record.addedNodes.forEach(node=>{
+    if(node.nodeType===Node.ELEMENT_NODE)translateWebsiteText(node);
+    else if(node.nodeType===Node.TEXT_NODE)translateWebsiteText(node.parentElement||document);
+   });
+   else if(record.type==="characterData")translateWebsiteText(record.target.parentElement||document);
+  }));
+  window.__gcaiLanguageObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+ }
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initSiteLanguage,{once:true});
+else initSiteLanguage();
 const SUPABASE_URL="https://wnmyermxwujdgfqmlngx.supabase.co";
 const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";

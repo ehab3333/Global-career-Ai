@@ -213,8 +213,6 @@ function applySiteLanguage(language){
 }
 window.googleTranslateElementInit=function(){
  new google.translate.TranslateElement({pageLanguage:"en",includedLanguages:SITE_LANGUAGES.join(","),autoDisplay:false}, "google_translate_element");
- const chosen=getInitialSiteLanguage();
- if(chosen!=="en")setTimeout(()=>applySiteLanguage(chosen),700);
 };
 document.addEventListener("DOMContentLoaded",()=>{
  const selector=document.getElementById("siteLanguage");if(!selector)return;
@@ -550,8 +548,7 @@ async function generateStandaloneAI(action){
  }catch(e){if(action==="cv_builder")msg("aiCvOutput","AI CV generation failed: "+e.message,"error");else msg("standaloneOutput","AI request failed: "+e.message,"error");}
 }
 function downloadAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const blob=new Blob([t],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
-</body></html>");w.document.close();w.focus();w.print();}
+function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"</body></html>");w.document.close();w.focus();w.print();}
 async function saveJob(job){
  if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
  const {error}=await client.from("saved_jobs").upsert({user_id:currentUser.id,job_id:job.id},{onConflict:"user_id,job_id",ignoreDuplicates:true});
@@ -616,5 +613,6 @@ client.auth.onAuthStateChange((event,session)=>{
 setupServicePanels();
 refreshUser();
 </script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
 </body>
 </html>

@@ -256,19 +256,27 @@ async function extractCV(){
   }else throw new Error("Please select a PDF or DOCX file.");
   if(!text.trim())throw new Error("No selectable text was found. This may be a scanned image PDF; use a text-based PDF or enter the details manually.");
   const sections=splitCVSections(text);
-  if(sections.name&&!$("fullName").value)$("fullName").value=sections.name;
-  if(sections.email&&!$("careerEmail").value)$("careerEmail").value=sections.email;
-  if(sections.phone&&!$("careerPhone").value)$("careerPhone").value=sections.phone;
-  if(sections.linkedin&&!$("careerLinkedin").value)$("careerLinkedin").value=sections.linkedin;
-  if(sections.location&&!$("careerLocation").value)$("careerLocation").value=sections.location;
-  if(sections.summary&&!$("careerSummary").value)$("careerSummary").value=sections.summary;
-  if(sections.headline&&!$("careerHeadline").value)$("careerHeadline").value=sections.headline;
-  if(sections.skills&&!$("careerSkills").value)$("careerSkills").value=sections.skills;
-  if(sections.experience&&!$("careerExperience").value)$("careerExperience").value=sections.experience;
-  if(sections.education&&!$("careerEducation").value)$("careerEducation").value=sections.education;
-  if(sections.certifications&&!$("careerCertifications").value)$("careerCertifications").value=sections.certifications;
-  if(sections.languages&&!$("careerLanguages").value)$("careerLanguages").value=sections.languages;
-  $("cvExtractMessage").textContent="Text extracted locally. Please carefully review and edit every field, especially employer names, dates, qualifications and skills. Nothing has been saved or sent.";
+  // CV import intentionally replaces existing values when the CV contains a value.
+  // Empty/unrecognised CV sections leave the current field untouched.
+  const imported=[];
+  const applyCVValue=(id,value,label)=>{
+   if(value&&String(value).trim()){$(id).value=String(value).trim();imported.push(label);}
+  };
+  applyCVValue("fullName",sections.name,"Full name");
+  applyCVValue("careerEmail",sections.email,"Email");
+  applyCVValue("careerPhone",sections.phone,"Phone");
+  applyCVValue("careerLinkedin",sections.linkedin,"LinkedIn");
+  applyCVValue("careerLocation",sections.location,"Location");
+  applyCVValue("careerSummary",sections.summary,"Summary");
+  applyCVValue("careerHeadline",sections.headline,"Headline");
+  applyCVValue("careerSkills",sections.skills,"Skills");
+  applyCVValue("careerExperience",sections.experience,"Work experience");
+  applyCVValue("careerEducation",sections.education,"Education");
+  applyCVValue("careerCertifications",sections.certifications,"Certifications");
+  applyCVValue("careerLanguages",sections.languages,"Languages");
+  $("cvExtractMessage").textContent=imported.length
+   ? "CV data extracted and applied to these fields (replacing previous values where the CV contained data): "+imported.join(", ")+". Review every field carefully, correct any extraction errors, then tick the confirmation box and choose Confirm and Save Career Data. Nothing has been saved or sent yet."
+   : "Text was extracted, but recognised profile sections were not found. Your existing fields were left unchanged. You can enter the details manually.";
   invalidateConfirmation();
  }catch(e){$("cvExtractMessage").textContent="CV extraction failed: "+e.message;}
  finally{$("cvUpload").value="";}
@@ -282,7 +290,12 @@ function splitCVSections(raw){
  const header=lines.slice(0,8);const email=(lines.join(" ").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||"";
  const phone=(lines.join(" ").match(/\+?\d[\d ()-]{7,}\d/)||[])[0]||"";
  const linkedin=(lines.join(" ").match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s|]+/i)||[])[0]||"";
- const name=header.find(l=>/^[A-Z][A-Z .'-]{5,}$/.test(l)&&!/@/.test(l))||"";
+ const nameCandidates=lines.slice(0,12).filter(l=>
+  l.length>=7&&l.length<=90&&!/@/.test(l)&&!/https?:|linkedin|\b(?:phone|email|mobile|address|curriculum vitae|resume|cv)\b/i.test(l)&&
+  !/\d{3,}/.test(l)&&!/^\+?[\d ()-]+$/.test(l)
+ );
+ const name=nameCandidates.find(l=>/^[A-Z][A-Z .'-]{5,}$/.test(l))||
+  nameCandidates.find(l=>/^[A-Z][a-z]+(?:[ '-][A-Z][a-z.'-]+){1,5}$/.test(l))||"";
  const contactLine=header.find(l=>/\b(Egypt|UAE|United Kingdom|USA|Canada|Saudi Arabia)\b/i.test(l)&&!/^linkedin/i.test(l))||"";
  const location=contactLine.split(/[|•]/)[0]?.trim()||"";
  const summary=data.summary.join(" ").trim();

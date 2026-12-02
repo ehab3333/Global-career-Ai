@@ -242,7 +242,6 @@ function setupServicePanels(){
  });
 }
 
-setupServicePanels();
 refreshUser();}else msg("authMessage","Account created. Check your email to confirm, then sign in.","good");
 }
 async function signIn(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return msg("authMessage","Enter email and password.","error");const {error}=await client.auth.signInWithPassword({email,password});if(error)return msg("authMessage",error.message,"error");await refreshUser();}
@@ -559,6 +558,7 @@ client.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
  if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();}else clearPrivateUI();
 });
+setupServicePanels();
 refreshUser();
 </script>
 </body>

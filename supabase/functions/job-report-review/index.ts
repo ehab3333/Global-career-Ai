@@ -18,7 +18,7 @@ Deno.serve(async (req: Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\\s+/i, "");
+  const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!url || !anon || !service) return reply({ error: "Review service is not configured." }, 500);
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   let isCronRequest = false;

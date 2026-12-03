@@ -45,3 +45,11 @@ The live project reports 24 applied migrations. The migration listing returns ve
 - [ ] Only then declare the repository reproducible from migrations.
 
 This manifest is documentation only; it does not modify the database.
+
+## Additional recovery checks — 2026-12-04
+
+- Checked the recursive repository trees for `main`, `mobile-foundation`, and `project-completion`. All three contain only the single `20261203173942_add_guest_search_rate_limits.sql` migration body; no alternate branch copy of the other 23 bodies was found.
+- The Supabase development branch inventory reports a branch named `main` with status `MIGRATIONS_FAILED`. It is not a clean rehearsal environment and must not be treated as a successful schema replay.
+- The live migration listing exposes version/name metadata, not original SQL bodies. Do not infer SQL from migration names or from the current live schema and label it historical.
+- Next recovery source should be an authorized schema-only backup or archived migration artifact. If no exact source is available, create a new reviewed baseline from the live schema, clearly mark it as a new baseline, and rehearse it on a disposable project before replacing migration history.
+

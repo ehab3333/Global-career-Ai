@@ -450,7 +450,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 const SUPABASE_URL="https://wnmyermxwujdgfqmlngx.supabase.co";
 const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 let currentUser=null,lastJobs=[],cvText="",confirmedCareerProfile=null;
 const $=id=>document.getElementById(id);

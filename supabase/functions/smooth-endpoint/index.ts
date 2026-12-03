@@ -16,12 +16,21 @@ const json = (body: unknown, status = 200) =>
 const clean = (value: unknown, max = 300): string =>
   String(value ?? "").trim().slice(0, max);
 
-const arr = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.map((v) => clean(v, 100)).filter(Boolean)
+const arr = (value: unknown): string[] => {
+  const label = (item: unknown): string => {
+    if (item == null) return "";
+    if (typeof item === "object") {
+      const obj = item as Record<string, unknown>;
+      return clean(obj.label ?? obj.name ?? obj.value ?? obj.title ?? obj.text ?? "", 100);
+    }
+    return clean(item, 100);
+  };
+  return Array.isArray(value)
+    ? [...new Set(value.map(label).filter(Boolean))]
     : value
-    ? [clean(value, 100)]
+    ? [label(value)].filter(Boolean)
     : [];
+};
 
 const dateOrNull = (value: unknown): string | null => {
   if (!value) return null;

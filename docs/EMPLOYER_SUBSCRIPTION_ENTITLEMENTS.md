@@ -43,6 +43,14 @@ Keep provider event idempotency records in a private schema. Only the verified p
 - A subscription belongs to the organization, not to the individual member who initiated checkout. Owners/admins manage it; ordinary members cannot change billing.
 - Handle webhook replay, out-of-order events, payment failure, cancellation at period end, immediate cancellation, refunds, and subscription replacement.
 
+## Current enforcement gap confirmed by live RLS review
+
+- The browser currently inserts employer job records as `draft`, then directly updates the row to `pending_review` when the employer submits it.
+- The live insert policy checks active membership and verified organization status, but does not check a paid organization entitlement.
+- The live update policy allows a creator's draft to become `pending_review` with active membership, but does not re-check that the organization remains verified and does not check a paid entitlement.
+- Therefore a frontend-only subscription lock would be bypassable through the Data API. Before employer billing launches, block direct browser transitions into paid states and route submission/publishing/contact actions through a server-side entitlement check. Keep draft creation/read-only workspace operations separate if they remain free.
+- Re-check organization verification on every paid operation, not only at initial job insertion.
+
 ## Required tests before release
 
 1. Non-member cannot read or mutate any organization resources.

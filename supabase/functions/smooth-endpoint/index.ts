@@ -518,6 +518,73 @@ function normalizeRemoteOk(data: any): any[] {
   }).filter(Boolean);
 }
 
+
+function normalizeYubHub(data: any): any[] {
+  // The public search API has returned both wrapped and direct collection shapes.
+  // Accept only object rows with a usable title and employer application URL.
+  const rows = Array.isArray(data) ? data :
+    Array.isArray(data?.jobs) ? data.jobs :
+    Array.isArray(data?.results) ? data.results :
+    Array.isArray(data?.data?.jobs) ? data.data.jobs :
+    Array.isArray(data?.data?.results) ? data.data.results :
+    Array.isArray(data?.data) ? data.data : [];
+
+  return rows.map((j: any) => {
+    const rawLocation = j.location ?? j.location_name ?? j.locationName ?? j.city ?? "";
+    const location = typeof rawLocation === "string"
+      ? clean(rawLocation, 200)
+      : clean(rawLocation?.name ?? rawLocation?.display_name ?? rawLocation?.label ?? "", 200);
+    const companyValue = j.company ?? j.employer ?? j.company_name ?? j.companyName ?? "";
+    const company = typeof companyValue === "string"
+      ? clean(companyValue, 200)
+      : clean(companyValue?.name ?? companyValue?.display_name ?? "", 200);
+    const description = clean(
+      String(j.description ?? j.description_text ?? j.descriptionHtml ?? "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&quot;/gi, '"')
+        .replace(/\s+/g, " "),
+      5000,
+    );
+    const url = clean(
+      j.apply_url ?? j.applyUrl ?? j.application_url ?? j.applicationUrl ??
+      j.url ?? j.canonical_url ?? j.canonicalUrl ?? j.source_url ?? "",
+      1000,
+    );
+    const tags = arr(j.skills ?? j.tags ?? j.category ?? j.industry);
+    const type = arr(j.employment_type ?? j.employmentType ?? j.contract_type ?? j.type);
+    const arrangement = clean(
+      j.arrangement ?? j.work_arrangement ?? j.workArrangement ?? j.workplace_type ?? "",
+      80,
+    );
+    const job: any = {
+      source: "YubHub",
+      external_id: String(j.id ?? j.job_id ?? j.slug ?? url),
+      title: clean(j.title ?? j.job_title ?? j.jobTitle, 250),
+      company,
+      location: location || clean(j.country_name ?? j.countryName ?? j.country ?? "", 200),
+      description,
+      url,
+      type,
+      tags,
+      seniority: clean(j.level ?? j.experience_level ?? j.experienceLevel ?? "", 100),
+      posted: j.first_seen ?? j.firstSeen ?? j.published_at ?? j.publishedAt ?? j.date_posted ?? null,
+      salary_min: Number(j.salary_min ?? j.salaryMin) || null,
+      salary_max: Number(j.salary_max ?? j.salaryMax) || null,
+      currency: clean(j.salary_currency ?? j.salaryCurrency ?? j.currency ?? "", 10) || null,
+      remote: /remote|hybrid/i.test(arrangement),
+    };
+    job.country = inferCountry(job.location);
+    job.is_remote = /remote/i.test(arrangement) || isRemoteJob(job);
+    return job;
+  }).filter((job: any) =>
+    job.external_id && job.title && job.company && job.description.length >= 80 &&
+    job.url && /^https?:\/\//i.test(job.url)
+  );
+}
+
 async function saveJob(admin: any, job: any): Promise<string | null> {
   const externalId = clean(job.external_id || job.url, 500);
 
@@ -741,6 +808,21 @@ Deno.serve(async (req) => {
       taskNames.push("Remote OK");
     }
 
+    if (enabled.has("yubhub")) {
+      const roleQueries = keywordRoleAliases(keyword).length &&
+          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword))
+        ? ["recreation", "leisure", "activities", "spa"]
+        : [keyword];
+      for (const roleQuery of [...new Set(roleQueries)].slice(0, 4)) {
+        const url = new URL("https://api.yubhub.co/search");
+        url.searchParams.set("q", roleQuery);
+        url.searchParams.set("page", "1");
+        url.searchParams.set("perPage", "50");
+        tasks.push(fetchJson(url.toString()));
+        taskNames.push("YubHub");
+      }
+    }
+
     const results = await Promise.allSettled(tasks);
 
     const rawJobs: any[] = [];
@@ -764,6 +846,9 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeArbeitnow(result.value));
         } else if (source === "Remote OK") {
           rawJobs.push(...normalizeRemoteOk(result.value));
+        }
+        else if (source === "YubHub") {
+          rawJobs.push(...normalizeYubHub(result.value));
         }
       } catch {
         sourceErrors.push(`${source} returned invalid data`);

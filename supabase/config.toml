@@ -3,3 +3,11 @@
 # signature in its handler before processing any event.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Employer actions require a valid Supabase user JWT at the Edge gateway;
+# handlers additionally resolve the user and enforce organization membership.
+[functions.employer-job-submit]
+verify_jwt = true
+
+[functions.create-employer-checkout-session]
+verify_jwt = true

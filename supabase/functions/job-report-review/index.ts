@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   if (actor.app_metadata?.role !== "admin") return reply({ error: "Administrator access is required." }, 403);
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string } = {};
+  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number } = {};
   try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
 
   if (body.action === "list") {
@@ -77,6 +77,119 @@ Deno.serve(async (req: Request) => {
       })),
       counts,
     });
+  }
+
+  if (body.action === "source_quality") {
+    const { data: sources, error: sourceError } = await admin.from("job_sources")
+      .select("id,name,source_type,source_category,source_url,terms_url,is_enabled,sync_status,last_sync_at,last_sync_count,source_class,source_identity_status,source_review_note,source_reviewed_at")
+      .order("name");
+    if (sourceError) return reply({ error: "Could not load source registry." }, 500);
+    const { data: jobs, error: jobsError } = await admin.from("jobs")
+      .select("source_name,status,apply_link_status,apply_link_checked_at,moderation_status");
+    if (jobsError) return reply({ error: "Could not load source job statistics." }, 500);
+    const stats = new Map<string, any>();
+    for (const row of jobs ?? []) {
+      const key = String(row.source_name ?? "Unknown");
+      const s = stats.get(key) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 };
+      s.total++;
+      if (row.status === "active") s.active++;
+      if (row.moderation_status === "suspended") s.suspended++;
+      if (Object.hasOwn(s, row.apply_link_status)) s[row.apply_link_status]++;
+      stats.set(key, s);
+    }
+    return reply({ sources: (sources ?? []).map(s => ({ ...s, job_stats: stats.get(s.name) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 } })) });
+  }
+
+  if (body.action === "check_links") {
+    const batchSize = Math.min(Math.max(Number(body.batch_size) || 10, 1), 10);
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: jobs, error: queueError } = await admin.from("jobs")
+      .select("id,title,source_name,apply_url,job_url,apply_link_checked_at")
+      .eq("status", "active").eq("moderation_status", "clear")
+      .or(`apply_link_checked_at.is.null,apply_link_checked_at.lt.${cutoff}`)
+      .order("apply_link_checked_at", { ascending: true, nullsFirst: true })
+      .limit(batchSize);
+    if (queueError) return reply({ error: "Could not load link-check queue." }, 500);
+
+    const isSafePublicUrl = (value: string) => {
+      try {
+        const u = new URL(value);
+        if (!["http:", "https:"].includes(u.protocol) || u.username || u.password) return false;
+        if (u.port && !["80", "443"].includes(u.port)) return false;
+        const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+        if (!host.includes(".") || ["localhost"].includes(host) ||
+            /\.(local|localhost|internal|test|invalid|example)$/.test(host) || host.includes(":")) return false;
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+          const parts = host.split(".").map(Number);
+          if (parts.some(n => n < 0 || n > 255)) return false;
+          const [a,b] = parts;
+          if (a === 0 || a === 10 || a === 127 || a >= 224 ||
+              (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+              (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) ||
+              (a === 198 && (b === 18 || b === 19))) return false;
+          return false;
+        }
+        return true;
+      } catch { return false; }
+    };
+
+    const checkOne = async (rawUrl: string) => {
+      if (!isSafePublicUrl(rawUrl)) return { status: "invalid_url", httpStatus: null, finalUrl: null, error: "URL is not an allowed public HTTP(S) address." };
+      let current = rawUrl;
+      let wasRedirected = false;
+      for (let hop = 0; hop < 5; hop++) {
+        if (!isSafePublicUrl(current)) return { status: "invalid_url", httpStatus: null, finalUrl: current, error: "Redirect target is not an allowed public URL." };
+        let response: Response;
+        try {
+          response = await fetch(current, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "GlobalCareerAI-LinkHealth/1.0" } });
+          if (response.status === 405 || response.status === 501) {
+            await response.body?.cancel().catch(() => {});
+            response = await fetch(current, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "GlobalCareerAI-LinkHealth/1.0", "Range": "bytes=0-0" } });
+          }
+        } catch (e) {
+          return { status: "check_error", httpStatus: null, finalUrl: current, error: String(e).slice(0, 500) };
+        }
+        const code = response.status;
+        if ([301,302,303,307,308].includes(code)) {
+          const location = response.headers.get("location");
+          await response.body?.cancel().catch(() => {});
+          if (!location) return { status: "redirected", httpStatus: code, finalUrl: current, error: "Redirect response did not include a Location header." };
+          if (hop === 4) return { status: "redirected", httpStatus: code, finalUrl: current, error: "Redirect limit reached." };
+          try { current = new URL(location, current).toString(); } catch { return { status: "invalid_url", httpStatus: code, finalUrl: current, error: "Invalid redirect target." }; }
+          wasRedirected = true;
+          continue;
+        }
+        await response.body?.cancel().catch(() => {});
+        if (code >= 200 && code < 300) return { status: wasRedirected ? "redirected" : "reachable", httpStatus: code, finalUrl: current, error: null };
+        if (code === 404 || code === 410) return { status: "not_found", httpStatus: code, finalUrl: current, error: "The application page returned a not-found or gone response." };
+        if (code === 401 || code === 403 || code === 429) return { status: "access_blocked", httpStatus: code, finalUrl: current, error: "The host blocked automated checking or rate-limited the request; this does not prove the job is invalid." };
+        if (code >= 500) return { status: "server_error", httpStatus: code, finalUrl: current, error: "The destination server returned a server error." };
+        return { status: "check_error", httpStatus: code, finalUrl: current, error: "Unexpected HTTP response." };
+      }
+      return { status: "redirected", httpStatus: null, finalUrl: current, error: "Redirect limit reached." };
+    };
+
+    const results: any[] = [];
+    for (const job of jobs ?? []) {
+      const target = job.apply_url || job.job_url;
+      const result = await checkOne(String(target ?? ""));
+      const checkedAt = new Date().toISOString();
+      const history = await admin.from("job_link_check_history").insert({
+        job_id: job.id, checked_at: checkedAt, check_status: result.status,
+        http_status: result.httpStatus, final_url: result.finalUrl,
+        error_message: result.error, check_method: "HEAD with bounded GET fallback"
+      });
+      if (history.error) return reply({ error: "Link check ran but could not write audit history." }, 500);
+      const update = await admin.from("jobs").update({
+        apply_link_status: result.status, apply_link_checked_at: checkedAt,
+        apply_link_http_status: result.httpStatus, apply_link_final_url: result.finalUrl,
+        apply_link_error: result.error
+      }).eq("id", job.id);
+      if (update.error) return reply({ error: "Link check history saved but job status update failed." }, 500);
+      results.push({ job_id: job.id, title: job.title, source: job.source_name, ...result, checked_at: checkedAt });
+    }
+    const summary = results.reduce((acc: Record<string, number>, r: any) => { acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, {});
+    return reply({ checked: results.length, summary, results, note: "HTTP reachability is not proof that a vacancy is genuine or still open. Blocked and temporary errors are not treated as broken links. No job is automatically deleted or suspended." });
   }
 
   if (body.action === "review") {

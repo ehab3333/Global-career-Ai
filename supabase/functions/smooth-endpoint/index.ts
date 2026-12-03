@@ -132,6 +132,12 @@ Object.assign(countryAliases, {
   "us": "USA",
   "u.s.": "USA",
   "america": "USA",
+  "united states": "USA",
+  "united states of america": "USA",
+  "us": "USA",
+  "u s": "USA",
+  "uk": "UK",
+  "united kingdom": "UK",
   "great britain": "UK",
   "britain": "UK",
   "england": "UK",
@@ -161,7 +167,28 @@ Object.assign(countryAliases, {
   "russian federation": "Russia",
   "viet nam": "Vietnam",
   "ivory coast": "Côte d'Ivoire",
-  "cote d ivoire": "Côte d'Ivoire"
+  "cote d ivoire": "Côte d'Ivoire",
+  "de": "Germany", "fr": "France", "gb": "UK", "nl": "Netherlands",
+  "ae": "United Arab Emirates", "eg": "Egypt", "sa": "Saudi Arabia",
+  "qa": "Qatar", "kw": "Kuwait", "bh": "Bahrain", "om": "Oman",
+  "jo": "Jordan", "lb": "Lebanon", "iq": "Iraq", "tr": "Turkey",
+  "gr": "Greece", "it": "Italy", "es": "Spain", "pt": "Portugal",
+  "pl": "Poland", "cz": "Czechia", "sk": "Slovakia", "hu": "Hungary",
+  "ro": "Romania", "bg": "Bulgaria", "hr": "Croatia", "si": "Slovenia",
+  "se": "Sweden", "no": "Norway", "dk": "Denmark", "fi": "Finland",
+  "is": "Iceland", "ie": "Ireland", "be": "Belgium", "ch": "Switzerland",
+  "at": "Austria", "lu": "Luxembourg", "ee": "Estonia", "lv": "Latvia",
+  "lt": "Lithuania", "ua": "Ukraine", "il": "Israel", "jp": "Japan",
+  "cn": "China", "kr": "South Korea", "sg": "Singapore", "my": "Malaysia",
+  "id": "Indonesia", "th": "Thailand", "vn": "Vietnam", "ph": "Philippines",
+  "nz": "New Zealand", "za": "South Africa", "ng": "Nigeria", "ke": "Kenya",
+  "ma": "Morocco", "tn": "Tunisia", "br": "Brazil", "ar": "Argentina",
+  "cl": "Chile", "co": "Colombia", "pe": "Peru", "mx": "Mexico",
+  "cr": "Costa Rica", "pa": "Panama", "do": "Dominican Republic",
+  "jm": "Jamaica", "gh": "Ghana", "tz": "Tanzania", "ug": "Uganda",
+  "et": "Ethiopia", "pk": "Pakistan", "bd": "Bangladesh", "lk": "Sri Lanka",
+  "np": "Nepal", "kz": "Kazakhstan", "uz": "Uzbekistan", "az": "Azerbaijan",
+  "am": "Armenia", "af": "Afghanistan"
 });
 
 const cityCountries: Record<string, string> = {
@@ -211,7 +238,6 @@ const cityCountries: Record<string, string> = {
   "genève": "Switzerland",
   "cardiff": "UK",
   "london": "UK",
-  "cambridge": "UK",
   "edinburgh": "UK",
   "glasgow": "UK",
   "oxford": "UK",
@@ -268,6 +294,50 @@ const cityCountries: Record<string, string> = {
   "nairobi": "Kenya",
   "cape town": "South Africa",
   "johannesburg": "South Africa",
+  "alkmaar": "Netherlands",
+  "bielefeld": "Germany",
+  "hockenheim": "Germany",
+  "aschaffenburg": "Germany",
+  "bad oldesloe": "Germany",
+  "darmstadt": "Germany",
+  "dortmund": "Germany",
+  "dresden": "Germany",
+  "erfurt": "Germany",
+  "ettlingen": "Germany",
+  "jena": "Germany",
+  "jülich": "Germany",
+  "juelich": "Germany",
+  "kamp lintfort": "Germany",
+  "kriftel": "Germany",
+  "remlingen": "Germany",
+  "rothenburg": "Germany",
+  "sauerlach": "Germany",
+  "seligenstadt": "Germany",
+  "velbert": "Germany",
+  "wessling": "Germany",
+  "weßling": "Germany",
+  "dübendorf": "Switzerland",
+  "dubendorf": "Switzerland",
+  "kreuzlingen": "Switzerland",
+  "kriens": "Switzerland",
+  "kuesnacht": "Switzerland",
+  "küsnacht": "Switzerland",
+  "rotkreuz": "Switzerland",
+  "saint-sulpice": "Switzerland",
+  "st gallen": "Switzerland",
+  "stallikon": "Switzerland",
+  "wettingen": "Switzerland",
+  "zurich": "Switzerland",
+  "clermont ferrand": "France",
+  "lannion": "France",
+  "vaires sur marne": "France",
+  "edinburgh": "UK",
+  "hendon": "UK",
+  "tipton": "UK",
+  "west yorkshire": "UK",
+  "provo": "USA",
+  "salt lake city": "USA",
+  "san isidro lima province": "Peru",
   "toulouse": "France",
   "lille": "France",
   "nantes": "France",
@@ -309,7 +379,7 @@ function inferCountry(location: string, explicitCountry = ""): string | null {
   if (!value) return null;
 
   const normalizeLocationPart = (part: string) => normalizeSearchText(part)
-    .replace(/\([^)]*\)/g, " ")
+    .replace(/[()]/g, " ")
     .replace(/\b(office|hq|headquarters|hybrid|remote|homeoffice|home office|work from home)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -325,9 +395,14 @@ function inferCountry(location: string, explicitCountry = ""): string | null {
       continue;
     }
 
-    const cityEntry = Object.entries(cityCountries).find(([city]) =>
-      normalizeLocationPart(city) === part
-    );
+    const cityEntry = Object.entries(cityCountries)
+      .sort(([a], [b]) => b.length - a.length)
+      .find(([city]) => {
+        const normalizedCity = normalizeLocationPart(city);
+        return normalizedCity === part ||
+          part.startsWith(normalizedCity + " ") ||
+          part.endsWith(" " + normalizedCity);
+      });
     if (cityEntry) {
       countries.add(cityEntry[1]);
       continue;

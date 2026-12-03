@@ -1,0 +1,208 @@
+# Global Career AI — Source Integration & Reliability Audit
+
+**Date:** 2026-12-03  
+**Repository:** ehab3333/Global-career-Ai  
+**Supabase project:** wnmyermxwujdgfqmlngx  
+**Live site:** https://global-career-ai.vercel.app/  
+**Search function:** `smooth-endpoint` v79 (ACTIVE; JWT required)  
+**Link checker:** `job-report-review` v9 (ACTIVE)
+
+## Current state
+
+- Source registry: **88** entries: 2 active, 6 connected, 6 approval_required, 74 discovery.
+- Active job records: **1,661**.
+- Link-check history: **132** records: 131 reachable, 1 not_found. This is a partial sample, not a claim that all links work.
+- Link checker runs every 10 minutes with batch size 10.
+- 1,491/1,661 active jobs were seen in the last 7 days; none has last_seen_at older than 30 days.
+
+## Critical search fix deployed in v79
+
+The previous search allow-list excluded only `approval_required`. Thus a registry row with `sync_status=discovery` and `is_enabled=true` could still be queried. Eleven Ashby employer rows had that contradictory state, and the Ashby loop iterated the full source list rather than only reviewed sources. This increased outbound fan-out and could send requests to unverified boards.
+
+Version 79 now creates `eligibleSources` from records whose state is exactly `connected` or `active`. The regular provider allow-list and Ashby loop both use this same collection. Discovery and approval-required sources are not queried, even if an enabled flag is accidentally true.
+
+**Verified:** re-fetched the deployed Edge Function; version 79 is ACTIVE and both guards are present. No job, user, saved-job, subscription, or quota records were changed. A full authenticated live search still needs a signed-in session through the website.
+
+## Active/connected registry entries
+
+| Source | State | Active jobs stored under exact same source name |
+|---|---|---:|
+| Sweden Platsbanken | active | 49 |
+| United States USAJOBS | active | 0 |
+| Arbeitnow | connected | 1110 |
+| Himalayas | connected | 22 |
+| Jobicy | connected | 392 |
+| Lever - Spotify | connected | 0 |
+| Remote OK | connected | 5 |
+| YubHub | connected | 44 |
+
+**Reporting mismatch:** registry name `United States USAJOBS` differs from stored job `source_name=USAJOBS`; exact-name join shows 0 even though the jobs table contains 26 USAJOBS rows. Fix reporting/mapping without deleting or reinserting job records.
+
+## Job records by stored source name
+
+| Stored source | Jobs | Empty/short descriptions | Invalid/non-HTTP apply URLs |
+|---|---:|---:|---:|
+| Arbeitnow | 1,110 | 0 | 0 |
+| Jobicy | 392 | 0 | 0 |
+| Sweden Platsbanken | 49 | 0 | 0 |
+| YubHub | 44 | 0 | 0 |
+| USAJOBS | 26 | 0 | 0 |
+| Himalayas | 22 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 |
+| Remote OK | 5 | 0 | 0 |
+| Ashby - Deepgram | 3 | 0 | 0 |
+| Ashby - Vetcove | 2 | 0 | 0 |
+| Ashby - Goodie AI | 1 | 0 | 0 |
+
+A syntactically valid HTTP(S) URL is not proof of current reachability or commercial reuse rights.
+
+## Current registry inventory
+
+| Source | Type | State | Enabled flag | Active jobs |
+|---|---|---|---:|---:|
+| Sweden Platsbanken | government_jobs | active | true | 49 |
+| United States USAJOBS | government_jobs | active | true | 0 |
+| Arbeitnow | api | connected | true | 1110 |
+| Himalayas | remote_job_board | connected | true | 22 |
+| Jobicy | api | connected | true | 392 |
+| Lever - Spotify | employer_ats | connected | true | 0 |
+| Remote OK | api | connected | true | 5 |
+| YubHub | public_job_search_api | connected | true | 44 |
+| Canada Job Bank | government_jobs | approval_required | false | 0 |
+| Finland Job Market Finland | government_jobs | approval_required | false | 0 |
+| France Travail | government_jobs | approval_required | false | 0 |
+| Greenhouse - Stripe | employer_ats | approval_required | true | 7 |
+| Japan Hello Work Internet Service | government_jobs | approval_required | false | 0 |
+| Norway Arbeidsplassen NAV | government_jobs | approval_required | false | 0 |
+| Abu Dhabi Government Jobs | government_jobs | discovery | false | 0 |
+| Accor Careers | company_careers | discovery | false | 0 |
+| Ashby - Constructor | employer_ats | discovery | true | 0 |
+| Ashby - Deepgram | employer_ats | discovery | true | 3 |
+| Ashby - Goodie AI | employer_ats | discovery | true | 1 |
+| Ashby - Hire Hangar | employer_ats | discovery | true | 0 |
+| Ashby - Hostinger | employer_ats | discovery | true | 0 |
+| Ashby - Linear | employer_ats | discovery | true | 0 |
+| Ashby - n8n | employer_ats | discovery | true | 0 |
+| Ashby - Perchwell | employer_ats | discovery | true | 0 |
+| Ashby - Reflow | employer_ats | discovery | true | 0 |
+| Ashby - Take In | employer_ats | discovery | true | 0 |
+| Ashby - Vetcove | employer_ats | discovery | true | 2 |
+| Ashby Public Job Posting API (Employer Boards) | employer_ats | discovery | false | 0 |
+| Australia APS Jobs | government_jobs | discovery | false | 0 |
+| Austria AMS Jobroom | government_jobs | discovery | false | 0 |
+| Belgium Actiris | government_jobs | discovery | false | 0 |
+| Belgium Le Forem | government_jobs | discovery | false | 0 |
+| Belgium VDAB | government_jobs | discovery | false | 0 |
+| Brazil SINE - Emprega Brasil | government_jobs | discovery | false | 0 |
+| Bulgaria Employment Agency | government_jobs | discovery | false | 0 |
+| Chile Bolsa Nacional de Empleo | government_jobs | discovery | false | 0 |
+| Chile Empleos Públicos | government_jobs | discovery | false | 0 |
+| Colombia Servicio Público de Empleo | government_jobs | discovery | false | 0 |
+| Croatia HZZ Burza rada | government_jobs | discovery | false | 0 |
+| Czechia Labour Office | government_jobs | discovery | false | 0 |
+| Denmark Jobnet | government_jobs | discovery | false | 0 |
+| Dubai Careers | government_jobs | discovery | false | 0 |
+| Egypt Government Jobs Portal - CAOA | government_jobs | discovery | false | 0 |
+| Egypt Ministry of Labour - Egyptian Work Platform | government_jobs | discovery | false | 0 |
+| Estonia Töötukassa | government_jobs | discovery | false | 0 |
+| EURES - European Job Mobility Portal | government_jobs | discovery | false | 0 |
+| Germany Bundesagentur für Arbeit Jobsuche | government_jobs | discovery | false | 0 |
+| Greece DYPA | government_jobs | discovery | false | 0 |
+| Hilton Careers | company_careers | discovery | false | 0 |
+| Iceland Directorate of Labour | government_jobs | discovery | false | 0 |
+| India National Career Service | government_jobs | discovery | false | 0 |
+| Indonesia Karirhub SIAPkerja | government_jobs | discovery | false | 0 |
+| Ireland JobsIreland | government_jobs | discovery | false | 0 |
+| Italy Cliclavoro | government_jobs | discovery | false | 0 |
+| Latvia State Employment Agency | government_jobs | discovery | false | 0 |
+| Lithuania Užimtumo tarnyba | government_jobs | discovery | false | 0 |
+| Luxembourg ADEM | government_jobs | discovery | false | 0 |
+| Malaysia MYFutureJobs | government_jobs | discovery | false | 0 |
+| Marriott Careers | company_careers | discovery | false | 0 |
+| Mexico Servicio Nacional de Empleo - Portal del Empleo | government_jobs | discovery | false | 0 |
+| Netherlands Werk.nl | government_jobs | discovery | false | 0 |
+| New Zealand Government Jobs | government_jobs | discovery | false | 0 |
+| New Zealand Work and Income Jobs | government_jobs | discovery | false | 0 |
+| NHS Jobs (England & Wales) | government_jobs | discovery | false | 0 |
+| Pakistan Overseas Employment Corporation | government_jobs | discovery | false | 0 |
+| Peru Empleos Perú | government_jobs | discovery | false | 0 |
+| Philippines PhilJobNet | government_jobs | discovery | false | 0 |
+| Poland ePraca | government_jobs | discovery | false | 0 |
+| Portugal IEFP Online | government_jobs | discovery | false | 0 |
+| Romania ANOFM | government_jobs | discovery | false | 0 |
+| Rwanda Civil Service Recruitment Portal | government_jobs | discovery | false | 0 |
+| Saudi Arabia Jadarat | government_jobs | discovery | false | 0 |
+| Singapore MyCareersFuture | government_jobs | discovery | false | 0 |
+| Slovakia Employment Services | government_jobs | discovery | false | 0 |
+| Slovenia Employment Service | government_jobs | discovery | false | 0 |
+| South Africa Department of Employment and Labour Vacancies | government_jobs | discovery | false | 0 |
+| South Africa DPSA Vacancy Circular | government_jobs | discovery | false | 0 |
+| South Korea Work24 | government_jobs | discovery | false | 0 |
+| Spain Empléate | government_jobs | discovery | false | 0 |
+| Sweden JobAd Links | public_job_search_api | discovery | false | 0 |
+| Switzerland Federal Jobs Portal | government_jobs | discovery | false | 0 |
+| Türkiye İŞKUR | government_jobs | discovery | false | 0 |
+| UAE Federal Government Jobs - iRecruitment | government_jobs | discovery | false | 0 |
+| UK Civil Service Jobs | government_jobs | discovery | false | 0 |
+| UK DfE Teaching Vacancies | government_jobs | discovery | false | 0 |
+| UK Find a Job | government_jobs | discovery | false | 0 |
+| Vietnam National Employment Exchange | government_jobs | discovery | false | 0 |
+| Workforce Australia | government_jobs | discovery | false | 0 |
+
+## Large-payload / reliability safeguards in search code
+
+- Maximum 4 concurrent outbound provider requests.
+- Maximum JSON response size: 8 MB.
+- Provider fetch timeout: 10 seconds.
+- Provider fan-out uses `Promise.allSettled`, isolating individual provider failures.
+- Database writes are batched in groups of 8.
+- Greenhouse Stripe uses `content=false` for the lightweight listing index and fetches descriptions only for up to 24 keyword-relevant postings in batches of 6. It remains approval_required pending reuse permission.
+- NAV adapter is bounded to two feed pages and at most 18 matching detail requests in batches of 6. Production requires a private registered-consumer JWT; do not use a rotating experiment token.
+- Do not use a full JobStream snapshot as a per-search request. Its documentation warns that full snapshot/stream responses can be large. Use a bounded search endpoint for interactive search or a controlled incremental background sync.
+
+## Newly registered candidate: Sweden JobAd Links
+
+- API: https://links.api.jobtechdev.se/
+- Swagger: https://links.api.jobtechdev.se/swagger.json
+- Registry state: `discovery`, disabled.
+- Official JobTech documentation says it is free to use, requires no registration, updates daily, includes around 30% more ads than Platsbanken, and expects links back to original job sites. Descriptions are intentionally truncated.
+- Bounded endpoint: `GET /joblinks?q={keyword}&limit={1..100}&offset={0..2000}`.
+- Not activated: response schema and exact original/application URL mapping still need a direct API test. Never invent an apply URL from a provider homepage.
+
+## Legal gates
+
+- Public API availability does not itself grant commercial republication rights.
+- Ashby documentation describes using its public postings endpoint to populate an organization's own careers page; it does not establish general third-party aggregator rights. Keep employer boards in discovery until API response and reuse terms are verified.
+- Greenhouse Stripe remains approval_required after its payload-size remediation.
+- NAV requires a private production consumer JWT and registered consumer details.
+- Canada Job Bank, Finland Job Market Finland, France Travail, and Japan Hello Work remain approval_required.
+- Germany's Federal Employment Agency terms prohibit robots/spiders and unauthorized interfaces for data extraction. Do not scrape or bypass access controls; pursue only an authorized partner/API route.
+- UK Teaching Vacancies listing data is reusable under OGL, but its terms require a referrer for API data and prohibit charging a fee or commission for contacting/interviewing/hiring a respondent. Its integration policy also limits integrations to qualifying ATS or publicly funded services whose aims align. Obtain written confirmation before activation.
+
+## Next work queue
+
+1. Run a signed-in live smoke test after v79: keyword + country + Any Experience; record result count and successful sources.
+2. Test each eligible provider independently; record HTTP status, latency, fetched/normalized/matched counts, and error.
+3. Add structured per-source diagnostics to the admin dashboard without exposing credentials.
+4. Correct the USAJOBS registry/source-name mismatch in reporting.
+5. Test the Sweden JobAd Links response schema and URL mapping; then implement a bounded adapter and activate only after successful verification.
+6. Investigate the 170 active jobs not seen within 7 days; do not expire them solely on that metric.
+7. Continue 10-minute link-check batches and distinguish reachable, redirected, not_found, access_blocked, server_error, and not_checked.
+8. Review every discovery source for official endpoint, schema, rate limits, expiry/deletion behavior, attribution, and commercial reuse permission before activation.
+
+## Acceptance checklist for each new source
+
+- Official endpoint documented and direct API response tested.
+- Intended commercial display/aggregation use permitted, or written approval recorded.
+- Only currently published/listed jobs ingested.
+- Original source and application URLs preserved; no fabricated or rewritten apply links.
+- Available title, employer, location, country, description, publication date, and work mode normalized.
+- Keyword/country filters tested.
+- Pagination, response size, concurrency, and timeout bounds in place.
+- Deduplication does not merge distinct employers or locations.
+- A provider failure does not fail the whole search.
+- Freshness and withdrawal/removal behavior tested.
+- Live test evidence recorded before state changes from discovery to connected/active.
+
+---
+*Point-in-time engineering record; recheck provider documentation and terms before production activation.*

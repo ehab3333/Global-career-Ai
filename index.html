@@ -1183,6 +1183,11 @@ async function loadEmployerAdminReview(){
   const data=await callEmployerAdminReview({action:"list"}),counts=data.counts||{};
   [["Pending companies",counts.pending_companies],["Verified companies",counts.verified_companies],["Rejected companies",counts.rejected_companies],["Jobs awaiting review",counts.pending_jobs],["Published employer jobs",counts.published_jobs]].forEach(([label,value])=>statsBox.append(employerAdminStat(label,value)));
   const orgs=data.organizations||[];
+  const termsByOrganization=new Map();
+  for(const acceptance of (data.terms_acceptances||[])){
+   if(!termsByOrganization.has(acceptance.organization_id))termsByOrganization.set(acceptance.organization_id,[]);
+   termsByOrganization.get(acceptance.organization_id).push(acceptance);
+  }
   if(!orgs.length)companiesBox.textContent="No company applications yet.";
   for(const org of orgs){
    const card=document.createElement("article");card.className="admin-report-card";
@@ -1193,6 +1198,25 @@ async function loadEmployerAdminReview(){
    card.append(h,meta);
    if(org.website){const link=document.createElement("a");link.href=safeUrl(org.website);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open official website";card.append(link);}
    card.append(owner,details);
+   const acceptedRecords=termsByOrganization.get(org.id)||[];
+   const termsPanel=document.createElement("details");termsPanel.className="notice";termsPanel.style.marginTop="10px";
+   const termsHeading=document.createElement("summary");termsHeading.style.cursor="pointer";termsHeading.style.fontWeight="700";
+   termsHeading.textContent=acceptedRecords.length?"Company declaration acceptance ("+acceptedRecords.length+")":"No recorded declaration acceptance";
+   termsPanel.append(termsHeading);
+   if(acceptedRecords.length){
+    for(const acceptance of acceptedRecords){
+     const record=document.createElement("section");record.style.marginTop="10px";
+     const recordMeta=document.createElement("p");recordMeta.className="admin-report-meta";
+     recordMeta.textContent="Accepted: "+new Date(acceptance.accepted_at).toLocaleString()+" · Version: "+acceptance.terms_version+" · Account: "+acceptance.user_id+" · Method: "+acceptance.acceptance_method;
+     const exactText=document.createElement("pre");exactText.style.whiteSpace="pre-wrap";exactText.style.overflowWrap="anywhere";exactText.textContent=acceptance.terms_text;
+     record.append(recordMeta,exactText);termsPanel.append(record);
+    }
+   }else{
+    const missing=document.createElement("p");missing.className="small";
+    missing.textContent="This company has no acceptance record in the mandatory declaration system. It may predate the requirement; do not treat it as having accepted the current declaration.";
+    termsPanel.append(missing);
+   }
+   card.append(termsPanel);
    if(["pending","rejected"].includes(org.verification_status)){
     const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Required: note the official source or public registry used to verify this company.";
     const controls=document.createElement("div");controls.className="actions";

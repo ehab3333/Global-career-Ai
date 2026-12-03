@@ -10,6 +10,7 @@ on:
       - 'scripts/**'
       - 'supabase/functions/**'
       - 'supabase/config.toml'
+      - 'deno.json'
       - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 

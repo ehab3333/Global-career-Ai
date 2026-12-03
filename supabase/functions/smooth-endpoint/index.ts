@@ -1136,7 +1136,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const matchedJobs = [...unique.values()]
+    let matchedJobs = [...unique.values()]
       .map((job) => ({ ...job, _relevance: keywordRelevance(job, keyword) }))
       // Require a real employer, usable listing details, original application
       // URL, and a meaningful location unless the listing is explicitly remote.
@@ -1148,6 +1148,55 @@ Deno.serve(async (req) => {
         countryMatch(job, country) &&
         experienceMatch(job, experience)
       );
+
+    // If live feeds return no matching vacancies, use recently verified jobs
+    // already stored in our database. This keeps search resilient during
+    // temporary upstream outages without presenting old or expired listings.
+    let usingCachedFallback = false;
+    if (matchedJobs.length === 0) {
+      const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: cachedRows, error: cacheError } = await admin
+        .from("jobs")
+        .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at")
+        .eq("status", "active")
+        .gte("last_seen_at", cacheCutoff)
+        .order("last_seen_at", { ascending: false })
+        .limit(1000);
+
+      if (cacheError) {
+        console.error("Recent job cache lookup failed:", cacheError);
+      } else {
+        const cachedJobs = (cachedRows ?? []).map((row: any) => {
+          const cached: any = {
+            id: row.id,
+            source: clean(row.source_name, 100),
+            external_id: clean(row.source_job_id, 500),
+            title: clean(row.title || row.job_title, 250),
+            company: clean(row.employer || row.company_name, 200),
+            location: clean([row.city, row.country].filter(Boolean).join(", "), 200),
+            country: clean(row.country, 100) || null,
+            description: clean(row.description, 5000),
+            url: clean(row.apply_url || row.job_url || row.source_url, 1000),
+            type: arr(row.employment_type),
+            tags: arr(row.skills),
+            seniority: clean(row.experience_level, 100),
+            is_remote: row.is_remote === true,
+            _cached_id: row.id,
+          };
+          cached._relevance = keywordRelevance(cached, keyword);
+          return cached;
+        });
+        matchedJobs = cachedJobs.filter((job: any) =>
+          Boolean(job.title && job.company && job.description &&
+            job.url && isValidHttpUrl(job.url) &&
+            ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
+          job._relevance > 0 &&
+          countryMatch(job, country) &&
+          experienceMatch(job, experience)
+        );
+        usingCachedFallback = matchedJobs.length > 0;
+      }
+    }
 
     // Merge the same vacancy when it appears under multiple source URLs/domains.
     // Keep distinct jobs when title, employer, or location differs.
@@ -1172,6 +1221,13 @@ Deno.serve(async (req) => {
 
     for (const job of filtered) {
       try {
+        // Cached fallback rows already have database IDs; do not refresh their
+        // verification timestamps because no upstream source confirmed them now.
+        if (job._cached_id) {
+          normalized.push({ ...job, id: job._cached_id });
+          continue;
+        }
+
         const id = await saveJob(admin, job);
 
         if (id) {
@@ -1261,7 +1317,10 @@ Deno.serve(async (req) => {
         ? "Jobs retrieved successfully"
         : "No available opportunities were found for this search. Searching is free; the five-opportunity limit applies only to saving or tracking.",
 
-      warnings: [...new Set(sourceErrors)].slice(0, 3),
+      warnings: [
+        ...new Set(sourceErrors),
+        ...(usingCachedFallback ? ["Showing recently verified saved listings because live sources returned no matching jobs."] : []),
+      ].slice(0, 4),
     });
   } catch (error) {
     console.error("smooth-endpoint error:", error);

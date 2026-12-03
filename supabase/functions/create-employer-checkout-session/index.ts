@@ -87,11 +87,11 @@ Deno.serve(async (req: Request) => {
   if (!priceId) return reply({ error: "employer_price_not_configured" }, 503);
 
   const successUrl = new URL("/", appUrl);
-  successUrl.searchParams.set("section", "employer");
+  successUrl.hash = "employerPortal";
   successUrl.searchParams.set("employer_billing", "success");
   successUrl.searchParams.set("session_id", "{CHECKOUT_SESSION_ID}");
   const cancelUrl = new URL("/", appUrl);
-  cancelUrl.searchParams.set("section", "employer");
+  cancelUrl.hash = "employerPortal";
   cancelUrl.searchParams.set("employer_billing", "canceled");
   const form = new URLSearchParams();
   form.set("mode", "subscription");

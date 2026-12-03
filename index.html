@@ -110,6 +110,14 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 .admin-report-card h3{margin:0 0 6px}.admin-report-card p{overflow-wrap:anywhere}
 .admin-report-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .admin-report-card select{max-width:240px}
+
+/* Employer portal */
+.employer-status{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:20px;font-size:12px;color:#dce8f7}
+.employer-status.verified{border-color:#238b6b;color:#9df0cf;background:#10382f}
+.employer-status.pending{border-color:#946b32;color:#f6d69a;background:#352a19}
+.employer-job-card{background:#0b1726;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.employer-job-card h3{margin:0 0 6px}
+.employer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 </style>
 </head>
 <body>
@@ -120,7 +128,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
-<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#account">Account</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
+<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#account">Account</a><a href="#employerPortal" class="requires-auth-nav">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
 <div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
 </header>
@@ -145,6 +153,48 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
 </section>
 
+
+<section class="panel requires-auth" id="employerPortal">
+ <div class="section-head"><div><h2>Company Portal</h2><p class="muted">Register and manage your employer organisation. Candidate contact details are never shown here without the candidate’s explicit consent.</p></div><span class="pill">Employer workspace</span></div>
+ <div id="employerPortalMessage" class="notice">Loading your employer workspace...</div>
+ <div id="employerOnboarding">
+  <h3>Register your company</h3>
+  <p class="small">Use the company’s real legal identity and official website. Registration does not mean the company is verified.</p>
+  <div class="employer-grid">
+   <div><label for="employerLegalName">Legal company name</label><input id="employerLegalName" maxlength="200" placeholder="Registered legal name"></div>
+   <div><label for="employerDisplayName">Public company name</label><input id="employerDisplayName" maxlength="160" placeholder="Company or brand name"></div>
+   <div><label for="employerCountry">Company country</label><input id="employerCountry" maxlength="100" placeholder="Country of registration"></div>
+   <div><label for="employerWebsite">Official website</label><input id="employerWebsite" type="url" maxlength="500" placeholder="https://company.example"></div>
+   <div><label for="employerIndustry">Industry</label><input id="employerIndustry" maxlength="120" placeholder="e.g. Technology, Hospitality"></div>
+  </div>
+  <button type="button" onclick="createEmployerOrganization()">Submit company for verification</button>
+ </div>
+ <div id="employerWorkspace" class="hidden">
+  <div class="employer-grid">
+   <div><label for="employerOrganizationSelect">Your companies</label><select id="employerOrganizationSelect" onchange="selectEmployerOrganization(this.value)"></select></div>
+   <div><label>Verification status</label><div id="employerVerificationStatus" class="employer-status pending">Pending</div></div>
+  </div>
+  <div id="employerVerificationNote" class="notice">Company verification is required before job publication.</div>
+  <div id="employerJobComposer" class="hidden">
+   <h3>Post a job</h3>
+   <p class="small">New jobs are saved as drafts first. Submitting sends the listing for review; it is not published automatically.</p>
+   <div class="employer-grid">
+    <div><label for="employerJobTitle">Job title</label><input id="employerJobTitle" maxlength="200" placeholder="e.g. Senior Accountant"></div>
+    <div><label for="employerJobCountry">Job country</label><input id="employerJobCountry" maxlength="100" placeholder="Country"></div>
+    <div><label for="employerJobCity">City (optional)</label><input id="employerJobCity" maxlength="100" placeholder="City"></div>
+    <div><label for="employerJobWorkMode">Work mode</label><select id="employerJobWorkMode"><option value="onsite">On-site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option></select></div>
+    <div><label for="employerJobType">Employment type</label><select id="employerJobType"><option value="full_time">Full-time</option><option value="part_time">Part-time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="internship">Internship</option></select></div>
+    <div><label for="employerJobExperience">Experience level</label><input id="employerJobExperience" maxlength="80" placeholder="e.g. Mid-level"></div>
+   </div>
+   <label for="employerJobDescription">Job description and requirements</label><textarea id="employerJobDescription" rows="7" maxlength="20000" placeholder="Responsibilities, qualifications, working conditions and application instructions"></textarea>
+   <label for="employerJobSkills">Required skills (separate with commas)</label><input id="employerJobSkills" maxlength="2000" placeholder="Excel, project management, customer service">
+   <div class="actions"><button type="button" class="secondary" onclick="saveEmployerJob(false)">Save draft</button><button type="button" onclick="saveEmployerJob(true)">Submit job for review</button></div>
+  </div>
+  <h3>Your job listings</h3>
+  <div id="employerJobsList" class="muted">Select a company to view its jobs.</div>
+ </div>
+ <p class="small">Candidate discovery and contact requests will be enabled only after the anonymous matching and consent-controlled disclosure workflow has been completed and security-tested.</p>
+</section>
 
 <section class="panel hidden" id="adminReports">
  <div class="section-head"><div><h2>Report Review Dashboard</h2><p class="muted">Restricted workspace for authorized administrators.</p></div><span class="pill">Admin only</span></div>
@@ -462,7 +512,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSiteAdmin()){await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
@@ -537,6 +587,102 @@ function hideForgotPassword(){$("forgotPasswordArea").classList.add("hidden");}
 async function sendPasswordReset(){const email=$("resetEmail").value.trim();if(!email)return msg("authMessage","Enter your account email first.","error");const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});if(error)return msg("authMessage","Could not send reset email: "+error.message,"error");hideForgotPassword();msg("authMessage","If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.","good");}
 async function saveNewPassword(){const p=$("newPassword").value,c=$("confirmNewPassword").value;if(p.length<6)return msg("authMessage","Your new password must be at least 6 characters.","error");if(p!==c)return msg("authMessage","The two passwords do not match.","error");const {error}=await client.auth.updateUser({password:p});if(error)return msg("authMessage","Could not update password: "+error.message,"error");$("newPasswordArea").classList.add("hidden");$("newPassword").value="";$("confirmNewPassword").value="";msg("authMessage","Your password has been changed successfully.","good");}
 async function signOut(){const {error}=await client.auth.signOut();if(error)return msg("authMessage",error.message,"error");currentUser=null;renderAuth();clearPrivateUI();$("results").textContent="Sign in to search global jobs.";msg("aiOutput","AI results will appear here.");}
+
+
+/* Employer portal — company data only; candidate PII is not queried here. */
+let employerOrganizations=[],activeEmployerOrganizationId=null;
+function employerStatusLabel(status){
+ return ({pending:"Pending verification",verified:"Verified",rejected:"Verification rejected",suspended:"Suspended"})[status]||"Unknown status";
+}
+async function loadEmployerPortal(){
+ if(!currentUser)return;
+ const message=$("employerPortalMessage"),onboarding=$("employerOnboarding"),workspace=$("employerWorkspace");
+ message.textContent="Loading your company memberships...";
+ const memberships=await client.from("employer_members").select("organization_id,member_role,member_status").eq("user_id",currentUser.id).eq("member_status","active");
+ if(memberships.error){message.textContent="Could not load company memberships: "+memberships.error.message;return;}
+ const ids=[...new Set((memberships.data||[]).map(m=>m.organization_id).filter(Boolean))];
+ if(!ids.length){employerOrganizations=[];activeEmployerOrganizationId=null;onboarding.classList.remove("hidden");workspace.classList.add("hidden");message.textContent="You have not registered a company yet. Register your organisation to begin verification.";return;}
+ const result=await client.from("employer_organizations").select("id,legal_name,display_name,country,website,industry,verification_status,verification_notes,created_at").in("id",ids).order("created_at",{ascending:false});
+ if(result.error){message.textContent="Could not load company profiles: "+result.error.message;return;}
+ employerOrganizations=result.data||[];
+ if(!employerOrganizations.length){message.textContent="No company profile is currently accessible for this account.";return;}
+ onboarding.classList.add("hidden");workspace.classList.remove("hidden");
+ const select=$("employerOrganizationSelect");select.innerHTML="";
+ for(const org of employerOrganizations){const option=document.createElement("option");option.value=org.id;option.textContent=org.display_name||org.legal_name;select.append(option);}
+ if(!employerOrganizations.some(o=>o.id===activeEmployerOrganizationId))activeEmployerOrganizationId=employerOrganizations[0].id;
+ select.value=activeEmployerOrganizationId;
+ await renderEmployerOrganization();
+ message.textContent="Company workspace loaded.";
+}
+async function createEmployerOrganization(){
+ if(!requireUser())return;
+ const legal_name=$("employerLegalName").value.trim(),display_name=$("employerDisplayName").value.trim(),country=$("employerCountry").value.trim(),websiteRaw=$("employerWebsite").value.trim(),industry=$("employerIndustry").value.trim();
+ if(!legal_name||!display_name||!country)return msg("employerPortalMessage","Enter the legal name, public company name and registration country.","error");
+ let website=null;
+ if(websiteRaw){try{const u=new URL(websiteRaw);if(!["https:","http:"].includes(u.protocol)||!u.hostname.includes("."))throw new Error();website=u.href;}catch(_){return msg("employerPortalMessage","Enter a valid company website beginning with https:// or http://.","error");}}
+ const button=document.querySelector('#employerOnboarding button[onclick="createEmployerOrganization()"]');if(button)button.disabled=true;
+ msg("employerPortalMessage","Submitting company details...");
+ try{
+  const created=await client.from("employer_organizations").insert({legal_name,display_name,country,website,industry:industry||null,created_by:currentUser.id}).select("id").single();
+  if(created.error)throw created.error;
+  const member=await client.from("employer_members").insert({organization_id:created.data.id,user_id:currentUser.id,member_role:"owner",member_status:"active"});
+  if(member.error)throw new Error("Company record was created, but owner membership could not be completed. Please contact support with this message: "+member.error.message);
+  $("employerLegalName").value="";$("employerDisplayName").value="";$("employerCountry").value="";$("employerWebsite").value="";$("employerIndustry").value="";
+  activeEmployerOrganizationId=created.data.id;
+  await loadEmployerPortal();
+  msg("employerPortalMessage","Company submitted. Verification is pending; job posting will unlock after approval.","good");
+ }catch(error){msg("employerPortalMessage",error.message||"Could not register the company.","error");}
+ finally{if(button)button.disabled=false;}
+}
+async function selectEmployerOrganization(id){
+ if(!employerOrganizations.some(o=>o.id===id))return;
+ activeEmployerOrganizationId=id;await renderEmployerOrganization();
+}
+async function renderEmployerOrganization(){
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);if(!org)return;
+ const verified=org.verification_status==="verified";
+ const badge=$("employerVerificationStatus");badge.textContent=employerStatusLabel(org.verification_status);badge.className="employer-status "+(verified?"verified":"pending");
+ $("employerVerificationNote").textContent=verified?"Your company is verified. You can create job drafts and submit them for review.":"Your company is not verified yet. Our team must review the company identity before job posting is enabled."+(org.verification_notes?" Review note: "+org.verification_notes:"");
+ $("employerJobComposer").classList.toggle("hidden",!verified);
+ await loadEmployerJobs();
+}
+async function loadEmployerJobs(){
+ const box=$("employerJobsList"),orgId=activeEmployerOrganizationId;
+ if(!orgId){box.textContent="Select a company first.";return;}
+ box.textContent="Loading company job listings...";
+ const result=await client.from("employer_jobs").select("id,title,country,city,work_mode,employment_type,status,created_at,published_at").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100);
+ if(result.error){box.textContent="Could not load company jobs: "+result.error.message;return;}
+ box.innerHTML="";
+ if(!result.data?.length){box.textContent="No jobs have been created for this company yet.";return;}
+ for(const job of result.data){
+  const card=document.createElement("article");card.className="employer-job-card";
+  const title=document.createElement("h3");title.textContent=job.title;
+  const meta=document.createElement("p");meta.className="small";meta.textContent=[job.city,job.country,job.work_mode,job.employment_type?.replaceAll("_"," "),job.status?.replaceAll("_"," "),new Date(job.created_at).toLocaleDateString()].filter(Boolean).join(" · ");
+  card.append(title,meta);box.append(card);
+ }
+}
+async function saveEmployerJob(submitForReview){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org||org.verification_status!=="verified")return msg("employerPortalMessage","Only verified companies can submit job listings.","error");
+ const title=$("employerJobTitle").value.trim(),country=$("employerJobCountry").value.trim(),description=$("employerJobDescription").value.trim();
+ if(!title||!country||description.length<80)return msg("employerPortalMessage","Enter the job title, country and a detailed description (at least 80 characters).","error");
+ const skills=[...new Set($("employerJobSkills").value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean))].slice(0,50);
+ const payload={organization_id:org.id,created_by:currentUser.id,title,description,country,city:$("employerJobCity").value.trim()||null,work_mode:$("employerJobWorkMode").value,employment_type:$("employerJobType").value,experience_level:$("employerJobExperience").value.trim()||null,skills,status:"draft"};
+ const buttons=$("employerJobComposer").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+ try{
+  const created=await client.from("employer_jobs").insert(payload).select("id").single();
+  if(created.error)throw created.error;
+  if(submitForReview){
+   const submitted=await client.from("employer_jobs").update({status:"pending_review"}).eq("id",created.data.id).eq("organization_id",org.id);
+   if(submitted.error)throw submitted.error;
+  }
+  ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>$(id).value="");
+  msg("employerPortalMessage",submitForReview?"Job submitted for review. It is not public until approved.":"Job saved as a private draft.","good");
+  await loadEmployerJobs();
+ }catch(error){msg("employerPortalMessage",error.message||"Could not save this job.","error");}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
 
 function parseParagraphs(text){return String(text||"").split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean);}
 function parseExperience(text){
@@ -1141,7 +1287,7 @@ function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"t
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
+ if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();loadEmployerPortal();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
 });
 let adminQualityRefreshTimer=null;
 function startAdminQualityAutoRefresh(){

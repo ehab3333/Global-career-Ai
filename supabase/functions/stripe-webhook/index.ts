@@ -43,6 +43,8 @@ const webhookHandler = withSupabase(
     const signingSecret = Deno.env.get('STRIPE_WEBHOOK_SIGNING_SECRET');
     const monthlyPriceId = Deno.env.get('STRIPE_PRICE_MONTHLY');
     const annualPriceId = Deno.env.get('STRIPE_PRICE_ANNUAL');
+    const employerMonthlyPriceId = Deno.env.get('STRIPE_EMPLOYER_PRICE_MONTHLY');
+    const employerAnnualPriceId = Deno.env.get('STRIPE_EMPLOYER_PRICE_ANNUAL');
     if (!stripeKey || !signingSecret || !monthlyPriceId || !annualPriceId) {
       return jsonResponse({ error: 'billing_not_configured' }, 503);
     }
@@ -95,10 +97,129 @@ const webhookHandler = withSupabase(
         const subscriptionStatus = typeof subscription.status === 'string' ? subscription.status : null;
         const priceId = subscription.items?.data?.[0]?.price?.id;
         const plan = priceId === monthlyPriceId ? 'monthly' : priceId === annualPriceId ? 'annual' : null;
+        const employerPlan = priceId === employerMonthlyPriceId
+          ? { code: 'employer_monthly', interval: 'month' }
+          : priceId === employerAnnualPriceId
+          ? { code: 'employer_annual', interval: 'year' }
+          : null;
 
         if (!subscriptionId || !subscriptionStatus || typeof priceId !== 'string') {
           throw new Error('Incomplete subscription event');
         }
+
+        const currentPeriodStart = unixTimestamp(subscription.current_period_start);
+        const currentPeriodEnd = unixTimestamp(subscription.current_period_end);
+        if ((subscriptionStatus === 'active' || subscriptionStatus === 'trialing') && !currentPeriodEnd) {
+          throw new Error('Active subscription missing current_period_end');
+        }
+
+        const metadataOrganizationId = typeof subscription.metadata?.organization_id === 'string'
+          ? subscription.metadata.organization_id
+          : null;
+        const isOrganizationSubscription = Boolean(metadataOrganizationId || employerPlan);
+
+        if (isOrganizationSubscription) {
+          if (!employerMonthlyPriceId || !employerAnnualPriceId) {
+            throw new Error('Employer billing price mapping is not configured');
+          }
+          if (!employerPlan) {
+            await tx`
+              UPDATE private.stripe_webhook_events
+              SET outcome = 'unmapped_employer_price'
+              WHERE event_id = ${event.id}
+            `;
+            return { unmapped_employer_price: true };
+          }
+
+          let organizationId = metadataOrganizationId;
+          if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
+            const mappedOrganization = await tx`
+              SELECT organization_id
+              FROM private.employer_subscriptions
+              WHERE provider_subscription_id = ${subscriptionId}
+                 OR (${customerId}::text IS NOT NULL AND provider_customer_id = ${customerId})
+              LIMIT 1
+              FOR UPDATE
+            `;
+            organizationId = mappedOrganization.length ? mappedOrganization[0].organization_id : null;
+          }
+          if (!organizationId) {
+            await tx`
+              UPDATE private.stripe_webhook_events
+              SET outcome = 'unmapped_organization'
+              WHERE event_id = ${event.id}
+            `;
+            return { unmapped_organization: true };
+          }
+
+          const previousEmployerEvent = await tx`
+            SELECT last_provider_event_created
+            FROM private.employer_subscriptions
+            WHERE organization_id = ${organizationId}
+            FOR UPDATE
+          `;
+          if (previousEmployerEvent.length && Number(previousEmployerEvent[0].last_provider_event_created ?? 0) > event.created) {
+            await tx`
+              INSERT INTO private.employer_billing_events
+                (provider, provider_event_id, event_type, organization_id, processing_status, failure_code)
+              VALUES ('stripe', ${event.id}, ${event.type}, ${organizationId}, 'ignored', 'out_of_order')
+              ON CONFLICT (provider, provider_event_id) DO NOTHING
+            `;
+            await tx`
+              UPDATE private.stripe_webhook_events
+              SET outcome = 'ignored_employer_out_of_order'
+              WHERE event_id = ${event.id}
+            `;
+            return { ignored_employer_out_of_order: true };
+          }
+
+          await tx`
+            INSERT INTO private.employer_billing_events
+              (provider, provider_event_id, event_type, organization_id, processing_status, processed_at)
+            VALUES ('stripe', ${event.id}, ${event.type}, ${organizationId}, 'processed', now())
+            ON CONFLICT (provider, provider_event_id) DO NOTHING
+          `;
+
+          await tx`
+            INSERT INTO private.employer_subscriptions (
+              organization_id, provider, provider_customer_id, provider_subscription_id,
+              plan_code, billing_interval, status, trial_start, trial_end,
+              current_period_start, current_period_end, cancel_at_period_end,
+              canceled_at, last_provider_event_id, last_provider_event_created, updated_at
+            ) VALUES (
+              ${organizationId}, 'stripe', ${customerId}, ${subscriptionId},
+              ${employerPlan.code}, ${employerPlan.interval}, ${subscriptionStatus},
+              ${unixTimestamp(subscription.trial_start)}, ${unixTimestamp(subscription.trial_end)},
+              ${currentPeriodStart}, ${currentPeriodEnd}, ${subscription.cancel_at_period_end === true},
+              ${unixTimestamp(subscription.canceled_at)}, ${event.id}, ${event.created}, now()
+            )
+            ON CONFLICT (organization_id) DO UPDATE SET
+              provider = EXCLUDED.provider,
+              provider_customer_id = COALESCE(EXCLUDED.provider_customer_id, private.employer_subscriptions.provider_customer_id),
+              provider_subscription_id = EXCLUDED.provider_subscription_id,
+              plan_code = EXCLUDED.plan_code,
+              billing_interval = EXCLUDED.billing_interval,
+              status = EXCLUDED.status,
+              trial_start = EXCLUDED.trial_start,
+              trial_end = EXCLUDED.trial_end,
+              current_period_start = EXCLUDED.current_period_start,
+              current_period_end = EXCLUDED.current_period_end,
+              cancel_at_period_end = EXCLUDED.cancel_at_period_end,
+              canceled_at = EXCLUDED.canceled_at,
+              last_provider_event_id = EXCLUDED.last_provider_event_id,
+              last_provider_event_created = EXCLUDED.last_provider_event_created,
+              updated_at = now()
+            WHERE EXCLUDED.last_provider_event_created >= COALESCE(private.employer_subscriptions.last_provider_event_created, 0)
+          `;
+
+          await tx`
+            UPDATE private.stripe_webhook_events
+            SET outcome = 'processed_employer'
+            WHERE event_id = ${event.id}
+          `;
+          return { employer_processed: true };
+        }
+
         if (!plan) {
           await tx`
             UPDATE private.stripe_webhook_events
@@ -106,12 +227,6 @@ const webhookHandler = withSupabase(
             WHERE event_id = ${event.id}
           `;
           return { unmapped_price: true };
-        }
-
-        const currentPeriodStart = unixTimestamp(subscription.current_period_start);
-        const currentPeriodEnd = unixTimestamp(subscription.current_period_end);
-        if ((subscriptionStatus === 'active' || subscriptionStatus === 'trialing') && !currentPeriodEnd) {
-          throw new Error('Active subscription missing current_period_end');
         }
 
         let userId = typeof subscription.metadata?.user_id === 'string'

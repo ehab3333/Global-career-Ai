@@ -676,6 +676,67 @@ async function fetchJson(url: string): Promise<any> {
   return await response.json();
 }
 
+
+function normalizeUSAJobs(data: any): any[] {
+  const items = data?.SearchResult?.SearchResultItems;
+  if (!Array.isArray(items)) return [];
+  return items.map((item: any) => {
+    const d = item?.MatchedObjectDescriptor ?? {};
+    const remuneration = Array.isArray(d.PositionRemuneration)
+      ? d.PositionRemuneration[0] ?? {}
+      : d.PositionRemuneration ?? {};
+    const min = Number(remuneration.MinimumRange);
+    const max = Number(remuneration.MaximumRange);
+    const applyValues = Array.isArray(d.ApplyURI) ? d.ApplyURI : d.ApplyURI ? [d.ApplyURI] : [];
+    const applyUrl = applyValues.find((v: any) => typeof v === "string" && isValidHttpUrl(v));
+    const positionUrl = clean(d.PositionURI, 1000);
+    const url = clean(applyUrl || positionUrl, 1000);
+    const location = clean(
+      d.PositionLocationDisplay ||
+      (Array.isArray(d.PositionLocation)
+        ? d.PositionLocation.map((x: any) => [x?.LocationName, x?.CountrySubDivision?.ShortName].filter(Boolean).join(", ")).filter(Boolean).join(" / ")
+        : ""),
+      250,
+    );
+    const qualification = clean(d.QualificationSummary, 4000);
+    const details = d.UserArea?.Details ?? {};
+    const summary = clean(
+      [qualification, details?.JobSummary, details?.Duties, details?.Requirements]
+        .filter(Boolean).join(" "),
+      5000,
+    );
+    const schedules = Array.isArray(d.PositionSchedule)
+      ? d.PositionSchedule.map((x: any) => x?.Name).filter(Boolean)
+      : [];
+    const job = {
+      source: "USAJOBS",
+      external_id: clean(d.PositionID || item?.MatchedObjectId || positionUrl, 500),
+      title: clean(d.PositionTitle, 250),
+      company: clean(d.OrganizationName || d.DepartmentName || "U.S. Federal Government", 200),
+      location: location || "United States",
+      raw_country: "USA",
+      country: "USA",
+      description: summary,
+      url,
+      type: schedules,
+      tags: Array.isArray(d.JobCategory)
+        ? d.JobCategory.map((x: any) => x?.Name).filter(Boolean)
+        : [],
+      seniority: clean(d.JobGrade?.[0]?.Code || "", 100),
+      posted: d.PublicationStartDate || d.PositionStartDate || null,
+      salary_min: Number.isFinite(min) && min > 0 ? min : null,
+      salary_max: Number.isFinite(max) && max > 0 ? max : null,
+      currency: "USD",
+      remote: Boolean(d.RemoteIndicator),
+      is_remote: Boolean(d.RemoteIndicator),
+    };
+    return job;
+  }).filter((job: any) =>
+    job.external_id && job.title && job.company && job.description &&
+    job.url && isValidHttpUrl(job.url)
+  );
+}
+
 function normalizeJobicy(data: any): any[] {
   return (data.jobs ?? []).map((j: any) => {
     const job: any = {
@@ -1067,6 +1128,34 @@ Deno.serve(async (req) => {
     const tasks: Promise<any>[] = [];
     const taskNames: string[] = [];
 
+
+    // USAJOBS is a U.S.-only federal vacancy source. Do not query it for
+    // country-specific searches outside the United States.
+    const normalizedRequestedCountry = normalizeSearchText(country);
+    const isUSSearch = !country || ["usa", "us", "united states", "united states of america"].includes(normalizedRequestedCountry);
+    const usaJobsKey = Deno.env.get("USAJOBS_API_KEY") ?? "";
+    const usaJobsUserAgent = Deno.env.get("USAJOBS_USER_AGENT") ?? "";
+    if (isUSSearch && [...enabled].some((name) => name.includes("usajobs"))) {
+      if (!usaJobsKey || !usaJobsUserAgent) {
+        sourceErrors.push("USAJOBS credentials are not configured in Supabase Secrets");
+      } else {
+        const usaUrl = new URL("https://data.usajobs.gov/api/search");
+        usaUrl.searchParams.set("Keyword", keyword);
+        usaUrl.searchParams.set("WhoMayApply", "Public");
+        usaUrl.searchParams.set("Fields", "Full");
+        usaUrl.searchParams.set("ResultsPerPage", "50");
+        usaUrl.searchParams.set("Page", "1");
+        tasks.push(fetchJson(usaUrl.toString(), {
+          headers: {
+            "Host": "data.usajobs.gov",
+            "User-Agent": usaJobsUserAgent,
+            "Authorization-Key": usaJobsKey,
+          },
+        }));
+        taskNames.push("USAJOBS");
+      }
+    }
+
     if (enabled.has("jobicy")) {
       const url = new URL("https://jobicy.com/api/jobs");
       url.searchParams.set("count", "100");
@@ -1129,7 +1218,9 @@ Deno.serve(async (req) => {
       successfulSources.add(source);
 
       try {
-        if (source === "Jobicy") {
+        if (source === "USAJOBS") {
+          rawJobs.push(...normalizeUSAJobs(result.value));
+        } else if (source === "Jobicy") {
           rawJobs.push(...normalizeJobicy(result.value).map((job: any) => ({
             ...job,
             // Jobicy's geo-filtered response is authoritative for country

@@ -93,19 +93,14 @@ Deno.serve(async (req: Request) => {
       .select("id,name,source_type,source_category,source_url,terms_url,is_enabled,sync_status,last_sync_at,last_sync_count,source_class,source_identity_status,source_review_note,source_reviewed_at")
       .order("name");
     if (sourceError) return reply({ error: "Could not load source registry." }, 500);
-    const { data: jobs, error: jobsError } = await admin.from("jobs")
-      .select("source_name,status,apply_link_status,apply_link_checked_at,moderation_status");
-    if (jobsError) return reply({ error: "Could not load source job statistics." }, 500);
-    const stats = new Map<string, any>();
-    for (const row of jobs ?? []) {
-      const key = String(row.source_name ?? "Unknown");
-      const s = stats.get(key) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 };
-      s.total++;
-      if (row.status === "active") s.active++;
-      if (row.moderation_status === "suspended") s.suspended++;
-      if (Object.hasOwn(s, row.apply_link_status)) s[row.apply_link_status]++;
-      stats.set(key, s);
-    }
+    const { data: statsRows, error: statsError } = await admin.rpc("get_job_source_quality_stats");
+    if (statsError) return reply({ error: "Could not load source job statistics." }, 500);
+    const stats = new Map<string, any>((statsRows ?? []).map((row: any) => [row.source_name, {
+      total: Number(row.total_jobs), active: Number(row.active_jobs), suspended: Number(row.suspended_jobs),
+      reachable: Number(row.reachable_jobs), redirected: Number(row.redirected_jobs),
+      not_found: Number(row.not_found_jobs), access_blocked: Number(row.access_blocked_jobs),
+      server_error: Number(row.server_error_jobs), not_checked: Number(row.not_checked_jobs)
+    }]));
     return reply({ sources: (sources ?? []).map(s => ({ ...s, job_stats: stats.get(s.name) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 } })) });
   }
 

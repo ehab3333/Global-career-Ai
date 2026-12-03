@@ -294,6 +294,12 @@ Five candidates have been added to the Supabase source registry in `discovery` /
 - API existence is confirmed, but the catalogue does not itself grant a commercial republication licence or prove open credentials.
 - Status remains `approval_required`; obtain access instructions and written commercial reuse confirmation.
 
+
+### Additional follow-up outreach — 2026-12-03
+- France Travail: sent request from `careeraiglobal@gmail.com` to `contact@francetravail.io` asking whether applications for the restricted job-offers API are currently accepted, eligibility for an independent Egypt-based operator, commercial display terms and the official production-access procedure. This address was found in a public France Travail API-team communication; the official API record still directs applicants to the official contact form at https://francetravail.io/contact. Email is an additional inquiry, not a substitute for the official form. No API access granted.
+- NAV: clarification email sent to `nav.team.arbeidsplassen@nav.no` distinguishing the employer import API from the consumer stilling-feed API. Asked for correct consumer onboarding and private-token process. Do not send explicit agreement acceptance until the operator confirms acceptance of the personal-data, retention and immediate-removal obligations.
+- Let's Employ: no direct email is published; official contact page directs questions to GitHub. An issue creation attempt in `letsemploy/docs` was blocked by GitHub integration HTTP 403, so no public issue was created. Free token requires the owner to self-register, verify email and create a token. No credentials created.
+
 ### Important non-API / restricted findings
 
 - Spain's national Empléate portal currently has no open job dataset or documented reuse API. A data.gov.es request for such a dataset is only a proposal, not an available feed. Its existing registry row was changed to `approval_required`; do not scrape.

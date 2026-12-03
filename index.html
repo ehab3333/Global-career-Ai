@@ -197,6 +197,19 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 </section>
 
 <section class="panel hidden" id="adminReports">
+
+ <div id="employerAdminReviewPanel">
+  <div class="section-head"><div><h2>Employer Verification & Job Review</h2><p class="muted">Review company identity details and employer-submitted vacancies. Only authorized administrators can approve or reject.</p></div><span class="pill">Employer moderation</span></div>
+  <div class="notice">Company approval is a manual administrative decision. Check the legal name, official website and registration details before verifying. Publishing a job requires a verified company. All decisions are written to a server-side audit log.</div>
+  <div id="employerAdminReviewStats" class="admin-report-grid"></div>
+  <div class="actions"><button type="button" class="secondary" onclick="loadEmployerAdminReview()">Refresh company and job queue</button></div>
+  <div id="employerAdminReviewMessage" class="notice">Load employer review queue.</div>
+  <h3>Company applications</h3><div id="employerAdminCompanies"></div>
+  <h3>Employer job submissions</h3><div id="employerAdminJobs"></div>
+  <h3>Recent review history</h3><div id="employerAdminAudit"></div>
+ </div>
+ <div class="divider"></div>
+
  <div class="section-head"><div><h2>Report Review Dashboard</h2><p class="muted">Restricted workspace for authorized administrators.</p></div><span class="pill">Admin only</span></div>
  <div class="notice">Review the source and application link before deciding. A confirmed suspension removes the listing from public search but preserves the job record, report and review history. No job is deleted automatically.</div>
  <div class="admin-report-grid" id="adminReportStats">
@@ -512,7 +525,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadAdminEmployerReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
@@ -1095,6 +1108,99 @@ async function checkNextJobLinks(){
  }catch(error){msg("sourceQualityMessage",error.message||"Link check failed.","error");}
  finally{if(button){button.disabled=false;button.textContent="Check next 10 application links";}}
 }
+
+async function callEmployerAdminReview(payload){
+ if(!isSiteAdmin())throw new Error("Administrator access is required.");
+ const {data,error}=await client.functions.invoke("employer-admin-review",{body:payload});
+ if(error){let message=error.message||"Employer review request failed.";try{const body=await error.context?.json?.();if(body?.error)message=body.error;}catch(_){}throw new Error(message);}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+function employerAdminStat(label,value){
+ const card=document.createElement("div");card.className="admin-report-stat";
+ const small=document.createElement("div");small.className="small";small.textContent=label;
+ const strong=document.createElement("strong");strong.textContent=String(value??0);
+ card.append(small,strong);return card;
+}
+function employerAdminActionButton(label,decision,type,id,noteEl,style=""){
+ const button=document.createElement("button");button.type="button";button.textContent=label;if(style)button.className=style;
+ button.onclick=async()=>{
+  button.disabled=true;
+  const note=noteEl?.value?.trim()||"";
+  if(["reject","suspend"].includes(decision)&&note.length<8){msg("employerAdminReviewMessage","Add a clear reason of at least 8 characters before rejecting or suspending.","error");button.disabled=false;return;}
+  try{
+   msg("employerAdminReviewMessage","Saving administrative decision...");
+   await callEmployerAdminReview({action:"review",entity_type:type,entity_id:id,decision,note});
+   msg("employerAdminReviewMessage","Decision saved and recorded in the review audit log.","good");
+   await loadEmployerAdminReview();
+  }catch(error){msg("employerAdminReviewMessage",error.message||"Review action failed.","error");button.disabled=false;}
+ };
+ return button;
+}
+async function loadEmployerAdminReview(){
+ if(!isSiteAdmin())return;
+ msg("employerAdminReviewMessage","Loading company applications, job submissions and review history...");
+ const companiesBox=$("employerAdminCompanies"),jobsBox=$("employerAdminJobs"),auditBox=$("employerAdminAudit"),statsBox=$("employerAdminReviewStats");
+ companiesBox.textContent="";jobsBox.textContent="";auditBox.textContent="";statsBox.textContent="";
+ try{
+  const data=await callEmployerAdminReview({action:"list"}),counts=data.counts||{};
+  [["Pending companies",counts.pending_companies],["Verified companies",counts.verified_companies],["Rejected companies",counts.rejected_companies],["Jobs awaiting review",counts.pending_jobs],["Published employer jobs",counts.published_jobs]].forEach(([label,value])=>statsBox.append(employerAdminStat(label,value)));
+  const orgs=data.organizations||[];
+  if(!orgs.length)companiesBox.textContent="No company applications yet.";
+  for(const org of orgs){
+   const card=document.createElement("article");card.className="admin-report-card";
+   const h=document.createElement("h3");h.textContent=org.display_name+" ("+org.legal_name+")";
+   const meta=document.createElement("p");meta.className="admin-report-meta";meta.textContent=[org.country,org.industry||"Industry not supplied","Status: "+org.verification_status,"Submitted: "+new Date(org.created_at).toLocaleString()].join(" · ");
+   const owner=document.createElement("p");owner.className="admin-report-meta";owner.textContent="Submitting account ID: "+org.created_by;
+   const details=document.createElement("p");details.textContent=org.verification_notes?"Previous review note: "+org.verification_notes:"No previous review note.";
+   card.append(h,meta);
+   if(org.website){const link=document.createElement("a");link.href=safeUrl(org.website);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open official website";card.append(link);}
+   card.append(owner,details);
+   if(["pending","rejected"].includes(org.verification_status)){
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Optional verification note; required for rejection or suspension.";
+    const controls=document.createElement("div");controls.className="actions";
+    controls.append(employerAdminActionButton("Verify company","verify","organization",org.id,note),employerAdminActionButton("Reject application","reject","organization",org.id,note,"secondary"));
+    card.append(note,controls);
+   }else if(org.verification_status==="verified"){
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Reason for suspension (required).";
+    const controls=document.createElement("div");controls.className="actions";controls.append(employerAdminActionButton("Suspend company","suspend","organization",org.id,note,"secondary"));card.append(note,controls);
+   }
+   companiesBox.append(card);
+  }
+  const jobs=data.jobs||[];
+  const reviewJobs=jobs.filter(j=>["pending_review","published"].includes(j.status));
+  if(!reviewJobs.length)jobsBox.textContent="No employer job submissions awaiting review.";
+  for(const job of reviewJobs){
+   const card=document.createElement("article");card.className="admin-report-card";
+   const h=document.createElement("h3");h.textContent=job.title;
+   const org=job.organization;
+   const meta=document.createElement("p");meta.className="admin-report-meta";meta.textContent=[org?.display_name||"Company unavailable",job.city,job.country,job.work_mode,job.employment_type?.replaceAll("_"," "),"Status: "+job.status,new Date(job.created_at).toLocaleString()].filter(Boolean).join(" · ");
+   const desc=document.createElement("p");desc.textContent=job.description||"No description supplied.";
+   const skills=document.createElement("p");skills.className="admin-report-meta";skills.textContent="Required skills: "+((job.skills||[]).join(", ")||"Not supplied");
+   card.append(h,meta,desc,skills);
+   if(job.status==="pending_review"){
+    const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Reason for rejection (required only if rejecting).";
+    const controls=document.createElement("div");controls.className="actions";
+    const canPublish=org?.verification_status==="verified";
+    const publish=employerAdminActionButton("Approve & publish","publish","job",job.id,note);
+    publish.disabled=!canPublish;
+    if(!canPublish)publish.title="Verify the company before publishing this job.";
+    controls.append(publish,employerAdminActionButton("Reject job","reject","job",job.id,note,"secondary"));
+    card.append(note,controls);
+   }
+   jobsBox.append(card);
+  }
+  const audits=data.audit||[];
+  if(!audits.length)auditBox.textContent="No administrative decisions recorded yet.";
+  for(const item of audits){
+   const row=document.createElement("p");row.className="admin-report-meta";
+   row.textContent=[item.action.replaceAll("_"," "),item.entity_type,item.entity_id,item.previous_status+" → "+item.new_status,item.note||"",new Date(item.created_at).toLocaleString(),"Admin: "+item.actor_user_id].filter(Boolean).join(" · ");
+   auditBox.append(row);
+  }
+  msg("employerAdminReviewMessage","Employer review queue loaded. "+orgs.length+" companies and "+jobs.length+" job records returned.","good");
+ }catch(error){msg("employerAdminReviewMessage",error.message||"Could not load employer review queue.","error");}
+}
+
 async function loadAdminReports(){
  if(!isSiteAdmin())return msg("adminReportMessage","Administrator access is required.","error");
  msg("adminReportMessage","Loading reports and linked job details...");

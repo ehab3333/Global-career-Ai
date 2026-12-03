@@ -625,7 +625,7 @@ function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].inc
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 async function refreshUser(){
- const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
+ const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();initEmployerComplaintForm();
  if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadEmployerAdminReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
@@ -1392,7 +1392,7 @@ async function loadAdminReports(){
   $("reportDismissedCount").textContent=counts.dismissed||0;
   const filter=$("adminReportFilter").value;
   const rows=filter==="all"?adminReportCache:adminReportCache.filter(r=>r.status===filter);
-  if(!rows.length){box.textContent="No reports in this filter.";return msg("adminReportMessage","Reports loaded successfully.","good");}
+  if(!rows.length){box.textContent="No job-listing reports in this filter.";}else{
   const labels={fake_or_scam:"Possible scam or fake job",broken_or_wrong_link:"Broken or incorrect application link",expired_or_filled:"Expired or already filled",misleading_details:"Misleading job details",duplicate_listing:"Duplicate listing",other:"Other concern"};
   for(const r of rows){
    const card=document.createElement("article");card.className="admin-report-card";
@@ -1445,8 +1445,85 @@ async function loadAdminReports(){
    save.onclick=()=>updateAdminReportStatus(r.id,status.value,moderation.value,note.value,save);
    controls.append(statusWrap,actionWrap,noteWrap,save);card.append(controls);box.append(card);
   }
-  msg("adminReportMessage","Loaded "+rows.length+" report(s) from up to 200 recent records. Review actions are logged.","good");
+  }
+  renderEmployerComplaintAdminList(data);
+  msg("adminReportMessage","Loaded "+rows.length+" job reports and "+(data.employer_complaints||[]).length+" company safety complaints.","good");
  }catch(error){msg("adminReportMessage",error.message||"Could not load reports.","error");}
+}
+function renderEmployerComplaintAdminList(data){
+ const box=$("employerComplaintAdminList");if(!box)return;box.textContent="";
+ const counts=data.employer_complaint_counts||{};
+ $("employerComplaintPending").textContent=counts.pending_review||0;
+ $("employerComplaintReview").textContent=counts.under_review||0;
+ $("employerComplaintResolved").textContent=counts.resolved||0;
+ $("employerComplaintDismissed").textContent=counts.dismissed||0;
+ const complaints=data.employer_complaints||[];
+ const filter=$("adminReportFilter")?.value||"pending_review";
+ const rows=filter==="all"?complaints:complaints.filter(c=>c.status===filter);
+ if(!rows.length){box.textContent="No company safety complaints in this filter.";return;}
+ const labels={applicant_fee:"Applicant or recruitment fee requested",fake_job:"Fake job or offer",impersonation:"Company or recruiter impersonation",payment_or_bank_details:"Money transfer or bank details requested",identity_document_misuse:"Identity document misuse",misleading_offer:"Misleading offer or conditions",harassment_or_threats:"Harassment, threats or extortion",other:"Other serious concern"};
+ for(const c of rows){
+  const card=document.createElement("article");card.className="admin-report-card";
+  const heading=document.createElement("h3");heading.textContent=c.company_name+" — "+(labels[c.complaint_type]||c.complaint_type);
+  const meta=document.createElement("p");meta.className="admin-report-meta";
+  meta.textContent=["Complaint "+c.id,new Date(c.created_at).toLocaleString(),"Reporter "+c.reporter_user_id,"Risk: "+c.risk_level,"Status: "+c.status].join(" · ");
+  const details=document.createElement("p");details.textContent=c.details;
+  card.append(heading,meta,details);
+  if(c.organization){
+   const org=document.createElement("p");org.className="admin-report-meta";
+   org.textContent="Linked company record: "+(c.organization.display_name||c.organization.legal_name)+" · "+c.organization.country+" · Verification: "+c.organization.verification_status;
+   card.append(org);
+  }else{
+   const noLink=document.createElement("p");noLink.className="admin-report-meta";
+   noLink.textContent="No verified company record is linked. Do not suspend an unrelated company based only on the typed name.";
+   card.append(noLink);
+  }
+  const jobInfo=document.createElement("p");jobInfo.className="admin-report-meta";
+  jobInfo.textContent=["Job: "+(c.job_title||"Not provided"),"Requested amount: "+(c.requested_amount==null?"Not stated":c.requested_amount+" "+(c.requested_currency||""))].join(" · ");
+  card.append(jobInfo);
+  for(const [label,url] of [["Reported job",c.job_url],["Evidence",c.evidence_url]]){
+   if(!url)continue;const href=safeUrl(url);if(href==="#")continue;
+   const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open "+label;card.append(a);
+  }
+  if(c.resolution_note){const note=document.createElement("p");note.textContent="Last review: "+c.resolution_note;card.append(note);}
+  for(const item of c.audit_history||[]){
+   const history=document.createElement("p");history.className="admin-report-meta";
+   history.textContent=[new Date(item.created_at).toLocaleString(),item.action,item.previous_status+" → "+item.new_status,item.company_previous_status?("Company: "+item.company_previous_status+" → "+item.company_new_status):"",item.note].filter(Boolean).join(" · ");
+   card.append(history);
+  }
+  const controls=document.createElement("div");controls.className="grid";
+  const statusWrap=document.createElement("div"),statusLabel=document.createElement("label");statusLabel.textContent="Complaint decision";
+  const status=document.createElement("select");
+  for(const [value,label] of [["under_review","Under investigation"],["resolved","Resolved — concern substantiated"],["dismissed","Dismissed — not substantiated"]]){
+   const option=document.createElement("option");option.value=value;option.textContent=label;option.selected=value===c.status;status.append(option);
+  }
+  statusLabel.append(status);statusWrap.append(statusLabel);
+  const actionWrap=document.createElement("div"),actionLabel=document.createElement("label");actionLabel.textContent="Company action";
+  const action=document.createElement("select");
+  const actions=[["none","No company status change"]];
+  if(c.organization){
+   if(c.organization.verification_status==="suspended")actions.push(["reinstate_company","Return company to pending reverification"]);
+   else actions.push(["suspend_company","Suspend company and pause published jobs"]);
+  }
+  for(const [value,label] of actions){const option=document.createElement("option");option.value=value;option.textContent=label;action.append(option);}
+  actionLabel.append(action);actionWrap.append(actionLabel);
+  const noteWrap=document.createElement("div");noteWrap.style.gridColumn="1/-1";
+  const noteLabel=document.createElement("label");noteLabel.textContent="Investigation and resolution notes (required)";
+  const note=document.createElement("textarea");note.rows=3;note.maxLength=2000;note.placeholder="Record evidence reviewed, company response if any, findings and reasons for the decision.";note.value=c.resolution_note||"";
+  noteLabel.append(note);noteWrap.append(noteLabel);
+  const save=document.createElement("button");save.type="button";save.className="danger";save.textContent="Save complaint review";
+  save.onclick=async()=>{
+   if(note.value.trim().length<8)return alert("Enter a review note of at least 8 characters.");
+   if(action.value==="suspend_company"&&!confirm("Suspend this company and pause all its currently published employer jobs?"))return;
+   if(action.value==="reinstate_company"&&!confirm("Return this company to pending reverification? Its jobs will remain paused until reviewed and republished."))return;
+   save.disabled=true;
+   try{
+    await callJobReportReview("review_employer_complaint",{complaint_id:c.id,status:status.value,company_action:action.value,resolution_note:note.value.trim()});
+    await loadAdminReports();
+   }catch(error){alert(error.message||"Could not save complaint review.");save.disabled=false;}
+  };
+  controls.append(statusWrap,actionWrap,noteWrap,save);card.append(controls);box.append(card);
+ }
 }
 async function updateAdminReportStatus(reportId,status,moderationAction,note,button){
  if(!isSiteAdmin())return alert("Administrator access is required.");

@@ -683,9 +683,9 @@ async function searchJobs(page=1){
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
   $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
   renderJobsPagination();
-  msg("searchMessage",`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
+  msg("searchMessage",data.access==="guest_preview"?`Found ${data.total??lastJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
- }catch(e){const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");msg("searchMessage","Search error: "+reason,"error");}
+ }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}
 }
 function renderJobsPagination(){

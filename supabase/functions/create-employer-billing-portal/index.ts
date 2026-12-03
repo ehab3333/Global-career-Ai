@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "employer_billing_customer_not_found" }, 404);
   }
 
-  const returnUrl = new URL("/?section=employer", appUrl).toString();
+  const returnUrl = new URL("/#employerPortal", appUrl).toString();
   const form = new URLSearchParams();
   form.set("customer", context.provider_customer_id);
   form.set("return_url", returnUrl);

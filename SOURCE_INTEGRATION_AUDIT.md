@@ -9,7 +9,7 @@
 
 ## Current state
 
-- Source registry: **93** entries: 2 active, 6 connected, 6 approval_required, 79 discovery.
+- Source registry: **96** entries: 2 active, 6 connected, 9 approval_required, 79 discovery.
 - Active job records: **1,661**.
 - Link-check history: **132** records: 131 reachable, 1 not_found. This is a partial sample, not a claim that all links work.
 - Link checker runs every 10 minutes with batch size 10.
@@ -69,11 +69,14 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Remote OK | api | connected | true | 5 |
 | YubHub | public_job_search_api | connected | true | 44 |
 | Canada Job Bank | government_jobs | approval_required | false | 0 |
+| Denmark Jobnet JobannonceService | government_job_aggregation_webservice | approval_required | false | 0 |
+| EURES - European Job Mobility Portal | government_jobs | approval_required | false | 0 |
 | Finland Job Market Finland | government_jobs | approval_required | false | 0 |
 | France Travail | government_jobs | approval_required | false | 0 |
 | Greenhouse - Stripe | employer_ats | approval_required | false | 7 |
 | Japan Hello Work Internet Service | government_jobs | approval_required | false | 0 |
 | Norway Arbeidsplassen NAV | government_jobs | approval_required | false | 0 |
+| Spain Empléate | government_jobs | approval_required | false | 0 |
 | Abu Dhabi Government Jobs | government_jobs | discovery | false | 0 |
 | Accor Careers | company_careers | discovery | false | 0 |
 | Ashby - Constructor | employer_ats | discovery | false | 0 |
@@ -106,7 +109,6 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Egypt Government Jobs Portal - CAOA | government_jobs | discovery | false | 0 |
 | Egypt Ministry of Labour - Egyptian Work Platform | government_jobs | discovery | false | 0 |
 | Estonia Töötukassa | government_jobs | discovery | false | 0 |
-| EURES - European Job Mobility Portal | government_jobs | discovery | false | 0 |
 | Freehire Commercial Jobs API | commercial_job_data_api | discovery | false | 0 |
 | Germany Bundesagentur für Arbeit Jobsuche | government_jobs | discovery | false | 0 |
 | Germany Karriere.NRW Open Data | government_open_data | discovery | false | 0 |
@@ -142,7 +144,8 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | South Africa Department of Employment and Labour Vacancies | government_jobs | discovery | false | 0 |
 | South Africa DPSA Vacancy Circular | government_jobs | discovery | false | 0 |
 | South Korea Work24 | government_jobs | discovery | false | 0 |
-| Spain Empléate | government_jobs | discovery | false | 0 |
+| Spain ECYL Open Vacancies | government_open_data_api | discovery | false | 0 |
+| Spain Feina Activa SOC | government_open_data_feed | discovery | false | 0 |
 | Sweden JobAd Links | public_job_search_api | discovery | false | 0 |
 | Switzerland Federal Jobs Portal | government_jobs | discovery | false | 0 |
 | Türkiye İŞKUR | government_jobs | discovery | false | 0 |
@@ -248,6 +251,55 @@ Five candidates have been added to the Supabase source registry in `discovery` /
 - Adzuna: free API is only for evaluation/trial for commercial products; ongoing revenue-generating use requires a written licence agreement.
 - Careerjet free publisher API cannot be used to build an independent job database/search index; it also does not permit storing job links/data and requires fixed outbound IPs. A separate paid Job Data API may be considered if budget and terms fit.
 - Jooble: official REST API supports job-search display in a webmaster's own site and requires country-specific keys (free tier currently 100 requests/day per country). Confirm partner/commercial terms and display/redirect requirements before production use.
+
+## Sweden JobAd Links-style multi-source feeds — follow-up research
+
+### Confirmed and registered on 2026-12-03
+
+**Norway — NAV / arbeidsplassen.no (existing registry row, legal status updated)**
+- Official terms: https://arbeidsplassen.nav.no/vilkar-api
+- API contains vacancies registered directly with NAV and vacancies received from partner systems.
+- Terms expressly allow any consumer to republish/display returned ads in its own service at no charge.
+- Required: immediately update changed ads, immediately remove inactive/deleted ads, and deep-link the application action to the original application-system provider. Consumer remains responsible for privacy compliance.
+- This source was already implemented in the search function but remains `approval_required` pending production consumer-token/onboarding confirmation. Do not use rotating experiment token.
+
+**Denmark — STAR / Jobnet JobannonceService (new registry row)**
+- Official documentation: https://star.dk/da/digital-service/saadan-arbejder-vi-med-it-i-styrelsen/oversigt-over-digitale-platforme-for-eksterne-brugere/styrelsen-for-arbejdsmarked-og-rekrutterings-webservices-og-wiki/jobnet-webservice
+- Free webservices; event-driven, near-real-time job-ad import/export synchronization.
+- Explicitly intended for companies/organizations that want to import ads for display on their own job portal/website.
+- New consumers must onboard and obtain the technical documentation; contact `spoc@star.dk`.
+- Status: `approval_required` until consumer onboarding, API docs and commercial terms are confirmed.
+
+**Spain — ECYL / Castilla y León (new registry row)**
+- Official dataset/API: https://analisis.datosabiertos.jcyl.es/explore/dataset/ofertas-de-empleo/api/
+- Official national open-data catalogue: https://datos.gob.es/es/catalogo/a07002862-ofertas-de-empleo
+- JSON, CSV, XLSX and XML exports. Dataset describes regional job vacancies and includes original official job links.
+- Licence: CC BY 4.0 ES; attribute Junta de Castilla y León and indicate modifications.
+- Search result displayed 920 records, but official pages show inconsistent refresh cadence (daily vs monthly); verify actual feed freshness and expired status before activating.
+- Status: `discovery`, disabled.
+
+**Spain — Feina Activa / Catalonia SOC (new registry row)**
+- Official XML feed: https://feinaactiva.gencat.cat/api/offers/offers-xml
+- Official dataset: https://analisi.transparenciacatalunya.cat/Treball/Portal-Feina-Activa-Ofertes-de-feina/32kr-h32h
+- Provided by Servei Públic d’Ocupació de Catalunya; official catalogue reports daily updates and XML format.
+- Dataset licence points to Generalitat open-data licence guidance rather than a clearly stated per-dataset licence; verify the exact commercial reuse permission and attribution before activation.
+- Status: `discovery`, disabled.
+
+### Additional public API discovered
+
+**Japan — Hello Work external job-information API (existing registry row, legal note updated)**
+- Official e-Gov API catalogue: https://api-catalog.e-gov.go.jp/info/en/apicatalog/view/57
+- Ministry of Health, Labour and Welfare REST API provides machine-readable job information from valid nationwide Hello Work vacancies where the employer has consented to external provision.
+- API existence is confirmed, but the catalogue does not itself grant a commercial republication licence or prove open credentials.
+- Status remains `approval_required`; obtain access instructions and written commercial reuse confirmation.
+
+### Important non-API / restricted findings
+
+- Spain's national Empléate portal currently has no open job dataset or documented reuse API. A data.gov.es request for such a dataset is only a proposal, not an available feed. Its existing registry row was changed to `approval_required`; do not scrape.
+- Finland Job Market Finland's retrieval API terms permit display in the consumer's own e-services, but prohibit forwarding ads to third parties without separate permission and prohibit using the dataset to advertise/market a service based on it without KEHA Centre permission. It remains `approval_required`.
+- EURES must not be treated as an unrestricted public bulk feed; recognised partner/API access and applicable reuse terms must be confirmed. It remains `approval_required`.
+- Sweden JobStream (https://jobstream.api.jobtechdev.se/) offers CC0 snapshot/stream/feed of current Swedish PES vacancies. It overlaps the existing Sweden Platsbanken feed and is recorded as an alternative bulk/incremental transport in that source's notes, not a separate provider, to avoid duplicate jobs.
+- NewLuxJob's published open dataset provides country-level job counts and visa-mention counts under CC BY 4.0, not individual job records; it is useful for market analytics, not as a job ingestion source.
 
 ## Next work queue
 

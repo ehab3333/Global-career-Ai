@@ -17,7 +17,7 @@
 
 ## Critical search fix deployed in v79
 
-The previous search allow-list excluded only `approval_required`. Thus a registry row with `sync_status=discovery` and `is_enabled=true` could still be queried. Eleven Ashby employer rows had that contradictory state, and the Ashby loop iterated the full source list rather than only reviewed sources. This increased outbound fan-out and could send requests to unverified boards.
+The previous search allow-list excluded only `approval_required`. Twelve registry records that were incorrectly flagged enabled while still in `discovery` or `approval_required` have also been switched to `is_enabled=false`; this aligns the dashboard state with the runtime eligibility gate. No jobs or user data were changed. Thus a registry row with `sync_status=discovery` and `is_enabled=true` could still be queried. Eleven Ashby employer rows had that contradictory state, and the Ashby loop iterated the full source list rather than only reviewed sources. This increased outbound fan-out and could send requests to unverified boards.
 
 Version 79 now creates `eligibleSources` from records whose state is exactly `connected` or `active`. The regular provider allow-list and Ashby loop both use this same collection. Discovery and approval-required sources are not queried, even if an enabled flag is accidentally true.
 
@@ -71,22 +71,22 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Canada Job Bank | government_jobs | approval_required | false | 0 |
 | Finland Job Market Finland | government_jobs | approval_required | false | 0 |
 | France Travail | government_jobs | approval_required | false | 0 |
-| Greenhouse - Stripe | employer_ats | approval_required | true | 7 |
+| Greenhouse - Stripe | employer_ats | approval_required | false | 7 |
 | Japan Hello Work Internet Service | government_jobs | approval_required | false | 0 |
 | Norway Arbeidsplassen NAV | government_jobs | approval_required | false | 0 |
 | Abu Dhabi Government Jobs | government_jobs | discovery | false | 0 |
 | Accor Careers | company_careers | discovery | false | 0 |
-| Ashby - Constructor | employer_ats | discovery | true | 0 |
-| Ashby - Deepgram | employer_ats | discovery | true | 3 |
-| Ashby - Goodie AI | employer_ats | discovery | true | 1 |
-| Ashby - Hire Hangar | employer_ats | discovery | true | 0 |
-| Ashby - Hostinger | employer_ats | discovery | true | 0 |
-| Ashby - Linear | employer_ats | discovery | true | 0 |
-| Ashby - n8n | employer_ats | discovery | true | 0 |
-| Ashby - Perchwell | employer_ats | discovery | true | 0 |
-| Ashby - Reflow | employer_ats | discovery | true | 0 |
-| Ashby - Take In | employer_ats | discovery | true | 0 |
-| Ashby - Vetcove | employer_ats | discovery | true | 2 |
+| Ashby - Constructor | employer_ats | discovery | false | 0 |
+| Ashby - Deepgram | employer_ats | discovery | false | 3 |
+| Ashby - Goodie AI | employer_ats | discovery | false | 1 |
+| Ashby - Hire Hangar | employer_ats | discovery | false | 0 |
+| Ashby - Hostinger | employer_ats | discovery | false | 0 |
+| Ashby - Linear | employer_ats | discovery | false | 0 |
+| Ashby - n8n | employer_ats | discovery | false | 0 |
+| Ashby - Perchwell | employer_ats | discovery | false | 0 |
+| Ashby - Reflow | employer_ats | discovery | false | 0 |
+| Ashby - Take In | employer_ats | discovery | false | 0 |
+| Ashby - Vetcove | employer_ats | discovery | false | 2 |
 | Ashby Public Job Posting API (Employer Boards) | employer_ats | discovery | false | 0 |
 | Australia APS Jobs | government_jobs | discovery | false | 0 |
 | Austria AMS Jobroom | government_jobs | discovery | false | 0 |

@@ -869,7 +869,7 @@ async function loadAdminSourceQuality(){
  try{
   const data=await callJobReportReview("source_quality");
   const box=$("sourceQualityList");box.innerHTML="";
-  const table=document.createElement("table");table.className="admin-source-table";
+  box.style.overflowX="auto";const table=document.createElement("table");table.className="admin-source-table";table.style.minWidth="900px";
   const thead=document.createElement("thead");const tr=document.createElement("tr");
   for(const label of ["Source","Origin type","Identity review","Jobs","Reachable","Redirected","Not found","Blocked","Not checked","Last sync"]){const th=document.createElement("th");th.textContent=label;tr.append(th);}
   thead.append(tr);table.append(thead);

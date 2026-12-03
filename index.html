@@ -196,7 +196,17 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 </div>
 <h3>Verified career information</h3>
 <div class="small">You can enter these details manually or upload a CV below. Use one experience or education item per line. Review and edit the extracted text before confirming.</div>
-<div class="grid"><div><label>Email</label><input id="careerEmail" type="email" placeholder="Professional email"></div><div><label>Phone</label><input id="careerPhone" placeholder="International phone number"></div><div><label>LinkedIn / Portfolio</label><input id="careerLinkedin" placeholder="https://... or LinkedIn URL"></div><div><label>Location</label><input id="careerLocation" placeholder="City, Country"></div></div>
+<div class="grid"><div><label>Email</label><input id="careerEmail" type="email" placeholder="Professional email"></div><div><label>Phone</label><input id="careerPhone" placeholder="International phone number"></div><div><label>Location</label><input id="careerLocation" placeholder="City, Country"></div></div>
+<h3>Professional links (optional)</h3>
+<p class="small">Add only links to accounts or work samples that belong to you. These links remain private in your career profile; they are not automatically shared with employers.</p>
+<div class="grid">
+<div><label>LinkedIn profile</label><input id="careerLinkedin" type="url" placeholder="https://www.linkedin.com/in/your-profile"></div>
+<div><label>Portfolio / Personal website</label><input id="careerPortfolio" type="url" placeholder="https://your-portfolio.example"></div>
+<div><label>GitHub (software & technology)</label><input id="careerGithub" type="url" placeholder="https://github.com/username"></div>
+<div><label>Behance (design & creative work)</label><input id="careerBehance" type="url" placeholder="https://www.behance.net/username"></div>
+<div><label>ORCID (research & academia)</label><input id="careerOrcid" type="url" placeholder="https://orcid.org/0000-0000-0000-0000"></div>
+<div><label>ResearchGate (research)</label><input id="careerResearchgate" type="url" placeholder="https://www.researchgate.net/profile/your-name"></div>
+</div>
 <label>Professional headline</label><input id="careerHeadline" placeholder="A factual professional headline">
 <label>Professional summary</label><textarea id="careerSummary" placeholder="Only describe experience, strengths and achievements that are true and supported by your history."></textarea>
 <label>Skills (separate with commas or new lines)</label><textarea id="careerSkills" placeholder="Customer service&#10;Microsoft Excel&#10;Project coordination"></textarea>
@@ -563,18 +573,26 @@ async function loadProfile(){
  $("careerSkills").value=Array.isArray(c?.skills)?c.skills.join("\n"):"";
  $("careerExperience").value=Array.isArray(c?.experience)?c.experience.map(x=>[x.title||"",x.employer||"",x.dates||"",x.description||""].filter(Boolean).join(" | ")).join("\n\n"):"";
  $("careerEducation").value=Array.isArray(c?.education)?c.education.map(x=>[x.qualification||x.degree||"",x.institution||x.school||"",x.year||"",x.details||""].filter(Boolean).join(" | ")).join("\n"):"";
- $("careerEmail").value=links.email||"";$("careerPhone").value=links.phone||"";$("careerLinkedin").value=links.linkedin||"";$("careerLocation").value=links.location||"";
+ $("careerEmail").value=links.email||"";$("careerPhone").value=links.phone||"";$("careerLocation").value=links.location||"";
+ $("careerLinkedin").value=links.linkedin||"";$("careerPortfolio").value=links.portfolio||"";$("careerGithub").value=links.github||"";$("careerBehance").value=links.behance||"";$("careerOrcid").value=links.orcid||"";$("careerResearchgate").value=links.researchgate||"";
  $("careerCertifications").value=Array.isArray(links.certifications)?links.certifications.join("\n"):"";
  $("careerLanguages").value=Array.isArray(links.languages)?links.languages.join("\n"):"";
  if(c?.data_confirmed_at&&profileSufficientForAI(c)){confirmedCareerProfile=c;$("confirmationBadge").textContent="Confirmed profile";$("confirmCareerData").checked=true;$("profileMessage").textContent="Confirmed career data loaded. Any edits require a new confirmation.";}
  else{invalidateConfirmation();$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent=c?.data_confirmed_at?"Saved data needs more evidence. Add documented work experience or education and skills, then confirm again.":"Profile loaded. Review your career details and confirm them before using AI.";}
+}
+function normalizeOptionalProfileUrl(id){
+ const raw=$(id).value.trim();if(!raw)return null;
+ let url;try{url=new URL(raw);}catch(_){throw new Error("Please enter a complete professional link beginning with https://");}
+ if(!["https:","http:"].includes(url.protocol)||!url.hostname.includes("."))throw new Error("Please enter a valid professional website URL.");
+ return url.href;
 }
 async function confirmAndSaveCareerProfile(){
  if(!requireUser())return;
  if(!$("confirmCareerData").checked)return $("profileMessage").textContent="Please tick the confirmation checkbox after reviewing your details.";
  const experience=parseExperience($("careerExperience").value),education=parseEducation($("careerEducation").value),skills=splitSkills($("careerSkills").value);
  const headline=$("careerHeadline").value.trim(),summary=$("careerSummary").value.trim();
- const links={email:$("careerEmail").value.trim()||null,phone:$("careerPhone").value.trim()||null,linkedin:$("careerLinkedin").value.trim()||null,location:$("careerLocation").value.trim()||null,certifications:parseParagraphs($("careerCertifications").value),languages:parseParagraphs($("careerLanguages").value)};
+ let links;try{links={email:$("careerEmail").value.trim()||null,phone:$("careerPhone").value.trim()||null,location:$("careerLocation").value.trim()||null,linkedin:normalizeOptionalProfileUrl("careerLinkedin"),portfolio:normalizeOptionalProfileUrl("careerPortfolio"),github:normalizeOptionalProfileUrl("careerGithub"),behance:normalizeOptionalProfileUrl("careerBehance"),orcid:normalizeOptionalProfileUrl("careerOrcid"),researchgate:normalizeOptionalProfileUrl("careerResearchgate"),certifications:parseParagraphs($("careerCertifications").value),languages:parseParagraphs($("careerLanguages").value)};}catch(e){return $("profileMessage").textContent=e.message;}
+
  const career={user_id:currentUser.id,headline:headline||null,summary:summary||null,skills,experience,education,links,data_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
  if(!profileSufficientForAI(career)){invalidateConfirmation();return $("profileMessage").textContent="Cannot confirm an AI-ready profile yet. Add a documented job title and employer, or a detailed summary with at least two skills, or education plus at least two skills.";}
  const basic={id:currentUser.id,full_name:$("fullName").value.trim()||null,country:$("profileCountry").value.trim()||null,preferred_language:$("preferredLanguage").value||"en",industry:$("industry").value.trim()||null,specialty:$("specialty").value.trim()||null,target_role:$("targetRole").value.trim()||null};

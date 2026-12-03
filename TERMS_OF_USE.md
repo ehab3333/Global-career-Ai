@@ -120,3 +120,22 @@ This email is for support, privacy requests, corrections, complaints, and rights
 6. Implement source-specific withdrawal/expiry processing and a takedown channel.
 7. Do not activate paid subscriptions, direct marketing, or personalised ads until their legal and consent requirements are met.
 8. Obtain jurisdiction-specific review before deliberately targeting users in the EEA, UK, Switzerland, or other regulated markets.
+
+
+## 16. Purpose-limited use of career information and external AI
+
+Career information supplied by a user is requested to provide the features the user chooses, such as matching job opportunities to skills and experience, filtering search results, and preparing AI-assisted career materials. It is not collected for sale, unrelated profiling, or disclosure to employers for recruitment marketing.
+
+Where an AI provider is used to fulfil a user-requested feature, only the information reasonably necessary for that request should be sent, subject to the separate Privacy Notice and applicable law. Search integrations should, where technically feasible, use non-identifying search criteria rather than transmitting a user's name, email, full CV, or account identifier. Job sources and employers do not receive a user's profile or CV merely because the Service searches or displays their vacancies. A user's information is sent to an employer or external application system only when the user chooses to follow an application process or expressly requests a transfer, and the destination's privacy terms then apply.
+
+The Service may use external infrastructure and AI providers as processors or service providers. Their identity or categories, purposes, processing locations, retention and applicable safeguards must be disclosed in the Privacy Notice. The operator will use written contractual safeguards and reasonable security measures where required by law.
+
+## 17. Security incidents and non-waiver of rights
+
+We apply technical and organisational safeguards appropriate to the nature of the data and the risks, and we maintain procedures for investigating, containing, documenting, and reporting security incidents within the time limits required by applicable law. If a personal-data incident requires notification to a regulator or affected individuals, we will make the notifications required by law.
+
+No user consent, acceptance checkbox, or provision of these Terms waives or excludes any non-waivable statutory right or releases the operator from liability for its own unlawful processing, negligence, wilful misconduct, or failure to meet mandatory security and notification duties. Any limitation of liability applies only to the extent permitted by applicable law.
+
+## 18. Registration acknowledgement
+
+During registration, the user should be shown a concise notice explaining the specific data categories, purposes, recipients or recipient categories, processing locations where known, retention approach, and privacy rights. The user must actively accept the Terms of Use. Any consent required for personal-data processing, AI-provider transfer, optional analytics, marketing, or personalised advertising must be collected separately and must not be bundled into one compulsory checkbox. Refusal of optional processing must not block basic account access unless the processing is objectively necessary for the feature requested.

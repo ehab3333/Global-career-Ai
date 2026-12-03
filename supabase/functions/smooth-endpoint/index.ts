@@ -741,6 +741,55 @@ function normalizeUSAJobs(data: any): any[] {
   );
 }
 
+function normalizeSwedenJobTech(data: any): any[] {
+  const hits = Array.isArray(data?.hits) ? data.hits : [];
+  return hits.map((j: any) => {
+    const address = j.workplace_address ?? {};
+    const employer = j.employer ?? {};
+    const description = j.description ?? {};
+    const application = j.application_details ?? {};
+    const url = clean(
+      application.url || application.application_url || j.webpage_url ||
+      j.url || j.source_url || "",
+      1000,
+    );
+    const location = clean([
+      address.municipality,
+      address.region,
+      address.country || "Sweden",
+    ].filter(Boolean).join(", "), 250);
+    const descriptionText = clean(
+      typeof description === "string"
+        ? description
+        : description.text || description.text_formatted || description.html || "",
+      5000,
+    );
+    return {
+      source: "Sweden Platsbanken",
+      external_id: clean(j.id || j.external_id || url, 300),
+      title: clean(j.headline || j.title || "", 250),
+      company: clean(employer.name || j.employer_name || j.company || "Employer not specified", 200),
+      location: location || "Sweden",
+      raw_country: "Sweden",
+      country: "Sweden",
+      description: descriptionText,
+      url,
+      type: arr(j.employment_type || j.employmentType || j.occupation?.label),
+      tags: arr(j.occupation?.label || j.occupation_field?.label),
+      seniority: "",
+      posted: j.publication_date || j.published_at || j.publishedAt || null,
+      salary_min: null,
+      salary_max: null,
+      currency: "SEK",
+      remote: Boolean(j.remote_work || j.remote),
+      is_remote: Boolean(j.remote_work || j.remote),
+    };
+  }).filter((job: any) =>
+    job.external_id && job.title && job.description &&
+    job.url && isValidHttpUrl(job.url)
+  );
+}
+
 function normalizeJobicy(data: any): any[] {
   return (data.jobs ?? []).map((j: any) => {
     const job: any = {
@@ -1161,6 +1210,20 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Sweden's Public Employment Service publishes a public JobSearch API.
+    // Its job ads are CC0; query only on a user-initiated Sweden search.
+    const isSwedenSearch = ["sweden", "sverige", "se"].includes(normalizedRequestedCountry);
+    if (isSwedenSearch && enabled.has("sweden platsbanken")) {
+      const swedenUrl = new URL("https://jobsearch.api.jobtechdev.se/search");
+      swedenUrl.searchParams.set("q", keyword);
+      swedenUrl.searchParams.set("limit", "50");
+      swedenUrl.searchParams.set("offset", "0");
+      tasks.push(fetchJson(swedenUrl.toString(), {
+        headers: { Accept: "application/json" },
+      }));
+      taskNames.push("Sweden Platsbanken");
+    }
+
     if (enabled.has("jobicy")) {
       const url = new URL("https://jobicy.com/api/jobs");
       url.searchParams.set("count", "100");
@@ -1222,7 +1285,9 @@ Deno.serve(async (req) => {
       successfulSources.add(source);
 
       try {
-        if (source === "USAJOBS") {
+        if (source === "Sweden Platsbanken") {
+          rawJobs.push(...normalizeSwedenJobTech(result.value));
+        } else if (source === "USAJOBS") {
           rawJobs.push(...normalizeUSAJobs(result.value));
         } else if (source === "Jobicy") {
           rawJobs.push(...normalizeJobicy(result.value).map((job: any) => ({

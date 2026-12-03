@@ -79,6 +79,8 @@ const authenticatedHandler = withSupabase(
     form.set('metadata[plan]', body.plan);
     form.set('subscription_data[metadata][user_id]', user.id);
     form.set('subscription_data[metadata][plan]', body.plan);
+    // The agreed 30-day introductory trial applies to the lowest paid tier (monthly).
+    if (body.plan === 'monthly') form.set('subscription_data[trial_period_days]', '30');
     if (user.email) form.set('customer_email', user.email);
 
     const requestId = body.idempotency_key && /^[0-9a-f-]{36}$/i.test(body.idempotency_key)

@@ -72,9 +72,11 @@ const authenticatedHandler = withSupabase(
       }
     }
 
-    const successUrl = new URL('/billing/success', appUrl);
+    const successUrl = new URL('/', appUrl);
+    successUrl.searchParams.set('billing', 'success');
     successUrl.searchParams.set('session_id', '{CHECKOUT_SESSION_ID}');
-    const cancelUrl = new URL('/pricing?checkout=canceled', appUrl);
+    const cancelUrl = new URL('/', appUrl);
+    cancelUrl.searchParams.set('checkout', 'canceled');
 
     const form = new URLSearchParams();
     form.set('mode', 'subscription');

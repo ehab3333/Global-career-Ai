@@ -18,19 +18,28 @@ Deno.serve(async (req: Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const token = authHeader.replace(/^Bearer\\s+/i, "");
   if (!url || !anon || !service) return reply({ error: "Review service is not configured." }, 500);
-  if (!token || token === authHeader) return reply({ error: "Sign in is required." }, 401);
-
-  const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user) return reply({ error: "Your session is invalid. Sign in again." }, 401);
-  const actor = authData.user;
-  if (actor.app_metadata?.role !== "admin") return reply({ error: "Administrator access is required." }, 403);
-
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  let isCronRequest = false;
+  let actor: any = null;
+  const cronToken = req.headers.get("x-cron-token");
+  if (cronToken) {
+    const { data: validCronToken, error: cronAuthError } = await admin.rpc("verify_job_link_cron_token", { p_token: cronToken });
+    if (cronAuthError || validCronToken !== true) return reply({ error: "Invalid scheduled-check authorization." }, 401);
+    isCronRequest = true;
+  } else {
+    if (!token || token === authHeader) return reply({ error: "Sign in is required." }, 401);
+    const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !authData.user) return reply({ error: "Your session is invalid. Sign in again." }, 401);
+    actor = authData.user;
+    if (actor.app_metadata?.role !== "admin") return reply({ error: "Administrator access is required." }, 403);
+  }
+
   let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number } = {};
   try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
+  if (isCronRequest && body.action !== "check_links") return reply({ error: "Scheduled credentials may only run link checks." }, 403);
 
   if (body.action === "list") {
     const { data: reports, error } = await admin.from("job_listing_reports")

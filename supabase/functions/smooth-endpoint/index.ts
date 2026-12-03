@@ -630,6 +630,16 @@ function experienceMatch(job: any, experience: string): boolean {
   return true;
 }
 
+function isValidHttpUrl(value: unknown): boolean {
+  try {
+    const url = new URL(String(value ?? ""));
+    return (url.protocol === "https:" || url.protocol === "http:") &&
+      Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchJson(url: string): Promise<any> {
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
@@ -832,7 +842,7 @@ function normalizeYubHub(data: any): any[] {
     return job;
   }).filter((job: any) =>
     job.external_id && job.title && job.company && job.description &&
-    job.url && /^https?:\/\//i.test(job.url)
+    job.url && isValidHttpUrl(job.url)
   );
 }
 
@@ -1109,8 +1119,7 @@ Deno.serve(async (req) => {
     const unique = new Map<string, any>();
 
     for (const job of rawJobs) {
-      if (!job.title || !job.url ||
-          !/^https?:\/\//i.test(job.url)) {
+      if (!job.title || !isValidHttpUrl(job.url)) {
         continue;
       }
 
@@ -1130,7 +1139,7 @@ Deno.serve(async (req) => {
       // URL, and a meaningful location unless the listing is explicitly remote.
       .filter((job) =>
         Boolean(job.title && job.company && job.description &&
-          job.url && /^https?:\/\//i.test(job.url) &&
+          job.url && isValidHttpUrl(job.url) &&
           ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
         job._relevance > 0 &&
         countryMatch(job, country) &&

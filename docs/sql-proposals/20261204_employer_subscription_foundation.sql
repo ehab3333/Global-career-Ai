@@ -117,6 +117,12 @@ begin
   from private.employer_subscriptions
   where organization_id = p_organization_id;
 
+  if found
+     and v_subscription.status in ('active','trialing')
+     and v_subscription.current_period_end is null then
+    raise exception 'Employer subscription period verification failed' using errcode = '55000';
+  end if;
+
   return pg_catalog.jsonb_build_object(
     'ok', true,
     'has_previous_subscription', found,

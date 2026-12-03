@@ -9,14 +9,6 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/**'
       - '.github/workflows/mobile-build.yml'
-  push:
-    branches: [mobile-foundation]
-    paths:
-      - 'index.html'
-      - 'package.json'
-      - 'capacitor.config.ts'
-      - 'scripts/**'
-      - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 
 permissions:

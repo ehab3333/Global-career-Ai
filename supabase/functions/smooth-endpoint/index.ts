@@ -590,7 +590,7 @@ function normalizeYubHub(data: any): any[] {
       type,
       tags,
       seniority: level,
-      posted: j.first_seen ?? j.firstSeen ?? j.published_at ?? j.publishedAt ?? j.date_posted ?? j.enriched_at ?? null,
+      posted: j.first_seen ?? j.firstSeen ?? j.published_at ?? j.publishedAt ?? j.date_posted ?? null,
       salary_min: Number(j.salary_min ?? j.salaryMin) || null,
       salary_max: Number(j.salary_max ?? j.salaryMax) || null,
       currency: clean(j.salary_currency ?? j.salaryCurrency ?? j.currency ?? "", 10) || null,
@@ -895,7 +895,7 @@ Deno.serve(async (req) => {
 
     const matchedJobs = [...unique.values()]
       .map((job) => ({ ...job, _relevance: keywordRelevance(job, keyword) }))
-      // Require a real employer, substantive description, original application
+      // Require a real employer, usable listing details, original application
       // URL, and a meaningful location unless the listing is explicitly remote.
       .filter((job) =>
         Boolean(job.title && job.company && job.description &&

@@ -80,6 +80,80 @@ $function$;
 revoke all on function private.has_active_employer_entitlement(uuid) from public, anon, authenticated;
 grant execute on function private.has_active_employer_entitlement(uuid) to service_role;
 
+-- Internal submission RPC. The Edge Function authenticates the user token,
+-- then calls this RPC with the service-role client. Never grant it to anon or
+-- authenticated; the function independently rechecks every entitlement.
+create or replace function public.submit_employer_job_for_review(
+  p_job_id uuid,
+  p_actor_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_job public.employer_jobs%rowtype;
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_job_id is null or p_actor_user_id is null then
+    raise exception 'Job and actor are required' using errcode = '22023';
+  end if;
+
+  select * into v_job
+  from public.employer_jobs
+  where id = p_job_id
+  for update;
+
+  if not found or v_job.status <> 'draft' or v_job.created_by <> p_actor_user_id then
+    raise exception 'Draft job not found or not owned by this user' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.employer_members m
+    where m.organization_id = v_job.organization_id
+      and m.user_id = p_actor_user_id
+      and m.member_status = 'active'
+      and m.member_role in ('owner','admin')
+  ) then
+    raise exception 'Active employer owner/admin membership required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.employer_organizations o
+    where o.id = v_job.organization_id
+      and o.verification_status = 'verified'
+  ) then
+    raise exception 'Verified employer organization required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.employer_terms_acceptances t
+    where t.organization_id = v_job.organization_id
+      and t.user_id = p_actor_user_id
+      and t.terms_version = '2026-12-03-v1'
+  ) then
+    raise exception 'Current employer declaration acceptance required' using errcode = '42501';
+  end if;
+
+  if not private.has_active_employer_entitlement(v_job.organization_id) then
+    raise exception 'Active employer subscription required' using errcode = '42501';
+  end if;
+
+  update public.employer_jobs
+  set status = 'pending_review', updated_at = pg_catalog.now()
+  where id = p_job_id;
+
+  return pg_catalog.jsonb_build_object('ok',true,'status','pending_review');
+end;
+$function$;
+
+revoke all on function public.submit_employer_job_for_review(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.submit_employer_job_for_review(uuid,uuid) to service_role;
+
 -- Browser users must not be able to transition a draft into a paid workflow
 -- state. Keep direct edits limited to drafts; a server-side endpoint must
 -- authenticate the user, verify active membership/role, current declaration,

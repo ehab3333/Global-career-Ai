@@ -1848,7 +1848,11 @@ Deno.serve(async (req) => {
           cached._relevance = keywordRelevance(cached, keyword);
           return cached;
         });
+        const approvalBlockedSourceNames = new Set(
+          approvalBlockedSources.map((s: any) => normalizeSearchText(s.name)),
+        );
         matchedJobs = cachedJobs.filter((job: any) =>
+          !approvalBlockedSourceNames.has(normalizeSearchText(job.source)) &&
           Boolean(job.title && job.company && job.description &&
             job.url && isValidHttpUrl(job.url) &&
             ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&

@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.create-employer-checkout-session]
 verify_jwt = true
+
+[functions.create-employer-billing-portal]
+verify_jwt = true

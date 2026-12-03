@@ -14,7 +14,7 @@ create table if not exists private.employer_subscriptions (
   plan_code text not null,
   billing_interval text not null check (billing_interval in ('month','year')),
   status text not null check (status in (
-    'incomplete','trialing','active','past_due','canceled','unpaid','incomplete_expired'
+    'incomplete','trialing','active','past_due','canceled','unpaid','incomplete_expired','paused'
   )),
   trial_start timestamptz,
   trial_end timestamptz,

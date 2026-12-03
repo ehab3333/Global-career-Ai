@@ -440,7 +440,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSiteAdmin())await loadAdminReports();if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
@@ -840,51 +840,87 @@ async function revokeAdminAccess(email,button){
   await loadAdminAccounts();
  }catch(error){msg("adminManagementMessage",error.message||"Could not revoke administrator access.","error");button.disabled=false;}
 }
+async function callJobReportReview(action,payload={}){
+ if(!isSiteAdmin())throw new Error("Administrator access is required.");
+ const {data,error}=await client.functions.invoke("job-report-review",{body:{action,...payload}});
+ if(error){let message=error.message||"Report review request failed.";try{const body=await error.context?.json?.();if(body?.error)message=body.error;}catch(_){}throw new Error(message);}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+let adminReportCache=[];
 async function loadAdminReports(){
  if(!isSiteAdmin())return msg("adminReportMessage","Administrator access is required.","error");
- msg("adminReportMessage","Loading reports...");
- const {data:all,error:statsError}=await client.from("job_listing_reports").select("status");
- if(statsError)return msg("adminReportMessage","Access check failed: "+statsError.message,"error");
- const counts={pending_review:0,under_review:0,resolved:0,dismissed:0};
- (all||[]).forEach(r=>{if(Object.prototype.hasOwnProperty.call(counts,r.status))counts[r.status]++;});
- $("reportPendingCount").textContent=counts.pending_review;
- $("reportReviewCount").textContent=counts.under_review;
- $("reportResolvedCount").textContent=counts.resolved;
- $("reportDismissedCount").textContent=counts.dismissed;
- const filter=$("adminReportFilter").value;
- let query=client.from("job_listing_reports").select("id,job_id,reporter_user_id,reason,details,reported_job_title,reported_company,reported_url,status,created_at").order("created_at",{ascending:false}).limit(100);
- if(filter!=="all")query=query.eq("status",filter);
- const {data,error}=await query;
- if(error)return msg("adminReportMessage","Could not load reports: "+error.message,"error");
- const box=$("adminReportList");box.innerHTML="";
- if(!data?.length){box.textContent="No reports in this filter.";return msg("adminReportMessage","Reports loaded successfully.","good");}
- const labels={fake_or_scam:"Possible scam or fake job",broken_or_wrong_link:"Broken or incorrect application link",expired_or_filled:"Expired or already filled",misleading_details:"Misleading job details",duplicate_listing:"Duplicate listing",other:"Other concern"};
- for(const r of data){
-  const card=document.createElement("article");card.className="admin-report-card";
-  const h=document.createElement("h3");h.textContent=r.reported_job_title||"Untitled reported job";
-  const meta=document.createElement("div");meta.className="admin-report-meta";meta.textContent=[r.reported_company||"Company not provided",new Date(r.created_at).toLocaleString(),"Report ID: "+r.id].join(" · ");
-  const reason=document.createElement("p");reason.textContent="Reason: "+(labels[r.reason]||r.reason);
-  const details=document.createElement("p");details.textContent="Details: "+(r.details||"No additional details provided.");
-  const reporter=document.createElement("p");reporter.className="admin-report-meta";reporter.textContent="Reporter user ID: "+r.reporter_user_id;
-  card.append(h,meta,reason,details,reporter);
-  if(r.reported_url){const a=document.createElement("a");a.href=safeUrl(r.reported_url);a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open reported application URL";card.append(a);}
-  if(r.job_id){const job=document.createElement("p");job.className="admin-report-meta";job.textContent="Linked job record: "+r.job_id;card.append(job);}
-  const controls=document.createElement("div");controls.className="actions";
-  const status=document.createElement("select");
-  for(const [value,label] of [["pending_review","Pending review"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]]){const o=document.createElement("option");o.value=value;o.textContent=label;o.selected=value===r.status;status.append(o);}
-  const save=document.createElement("button");save.className="green";save.textContent="Save status";save.onclick=()=>updateAdminReportStatus(r.id,status.value,save);
-  controls.append(status,save);card.append(controls);box.append(card);
- }
- msg("adminReportMessage","Loaded "+data.length+" report(s). Showing up to 100 most recent records.","good");
+ msg("adminReportMessage","Loading reports and linked job details...");
+ const box=$("adminReportList");box.textContent="";
+ try{
+  const data=await callJobReportReview("list");
+  adminReportCache=data.reports||[];
+  const counts=data.counts||{pending_review:0,under_review:0,resolved:0,dismissed:0};
+  $("reportPendingCount").textContent=counts.pending_review||0;
+  $("reportReviewCount").textContent=counts.under_review||0;
+  $("reportResolvedCount").textContent=counts.resolved||0;
+  $("reportDismissedCount").textContent=counts.dismissed||0;
+  const filter=$("adminReportFilter").value;
+  const rows=filter==="all"?adminReportCache:adminReportCache.filter(r=>r.status===filter);
+  if(!rows.length){box.textContent="No reports in this filter.";return msg("adminReportMessage","Reports loaded successfully.","good");}
+  const labels={fake_or_scam:"Possible scam or fake job",broken_or_wrong_link:"Broken or incorrect application link",expired_or_filled:"Expired or already filled",misleading_details:"Misleading job details",duplicate_listing:"Duplicate listing",other:"Other concern"};
+  for(const r of rows){
+   const card=document.createElement("article");card.className="admin-report-card";
+   const h=document.createElement("h3");h.textContent=r.reported_job_title||"Untitled reported job";
+   const meta=document.createElement("div");meta.className="admin-report-meta";meta.textContent=[r.reported_company||"Company not provided",new Date(r.created_at).toLocaleString(),"Report ID: "+r.id].join(" · ");
+   const reason=document.createElement("p");reason.textContent="Reason: "+(labels[r.reason]||r.reason);
+   const details=document.createElement("p");details.textContent="Details: "+(r.details||"No additional details provided.");
+   const reporter=document.createElement("p");reporter.className="admin-report-meta";reporter.textContent="Reporter user ID: "+r.reporter_user_id;
+   card.append(h,meta,reason,details,reporter);
+   const links=[["Reported URL",r.reported_url]];
+   if(r.job){
+    const jobTitle=r.job.title||r.job.job_title||r.reported_job_title;
+    const jobCompany=r.job.company_name||r.job.employer||r.reported_company||"Company not provided";
+    const jobInfo=document.createElement("p");jobInfo.className="admin-report-meta";
+    jobInfo.textContent="Stored listing: "+jobTitle+" · "+jobCompany+" · "+(r.job.country||"Country not specified")+" · Source: "+(r.job.source_name||"Unknown")+" · Listing: "+r.job.status+" · Moderation: "+(r.job.moderation_status||"clear");
+    card.append(jobInfo);
+    links.push(["Source page",r.job.source_url],["Application page",r.job.apply_url||r.job.job_url]);
+   }else{
+    const unlinked=document.createElement("p");unlinked.className="admin-report-meta";unlinked.textContent="No linked database job record. This report can be reviewed, but it cannot change a stored listing.";card.append(unlinked);
+   }
+   for(const [label,url] of links){if(!url)continue;const href=safeUrl(url);if(href==="#")continue;const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open "+label;card.append(a);card.append(document.createTextNode(" "));}
+   if(r.reviewed_at){const reviewed=document.createElement("p");reviewed.className="admin-report-meta";reviewed.textContent="Last reviewed: "+new Date(r.reviewed_at).toLocaleString()+" · Reviewer ID: "+(r.reviewed_by||"Unavailable");card.append(reviewed);}
+   if(r.resolution_note){const note=document.createElement("p");note.textContent="Review note: "+r.resolution_note;card.append(note);}
+   const controls=document.createElement("div");controls.className="grid";
+   const statusWrap=document.createElement("div");const statusLabel=document.createElement("label");statusLabel.textContent="Report decision";
+   const status=document.createElement("select");
+   for(const [value,label] of [["under_review","Under review"],["resolved","Resolved — violation confirmed"],["dismissed","Dismissed — not substantiated"]]){const o=document.createElement("option");o.value=value;o.textContent=label;o.selected=value===r.status;status.append(o);}
+   statusLabel.append(status);statusWrap.append(statusLabel);
+   const actionWrap=document.createElement("div");const actionLabel=document.createElement("label");actionLabel.textContent="Job listing action";
+   const moderation=document.createElement("select");
+   const actionOptions=[["none","No listing change"]];
+   if(r.job?.moderation_status==="suspended")actionOptions.push(["restore","Restore listing"]);
+   else if(r.job)actionOptions.push(["suspend","Suspend listing from public search"]);
+   for(const [value,label] of actionOptions){const o=document.createElement("option");o.value=value;o.textContent=label;moderation.append(o);}
+   actionLabel.append(moderation);actionWrap.append(actionLabel);
+   const noteWrap=document.createElement("div");noteWrap.style.gridColumn="1 / -1";
+   const noteLabel=document.createElement("label");noteLabel.textContent="Review / resolution note";
+   const note=document.createElement("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Document what was checked, the source evidence, and why this decision was made.";note.value=r.resolution_note||"";
+   noteLabel.append(note);noteWrap.append(noteLabel);
+   const save=document.createElement("button");save.type="button";save.className="green";save.textContent="Save review";
+   save.onclick=()=>updateAdminReportStatus(r.id,status.value,moderation.value,note.value,save);
+   controls.append(statusWrap,actionWrap,noteWrap,save);card.append(controls);box.append(card);
+  }
+  msg("adminReportMessage","Loaded "+rows.length+" report(s) from up to 200 recent records. Review actions are logged.","good");
+ }catch(error){msg("adminReportMessage",error.message||"Could not load reports.","error");}
 }
-async function updateAdminReportStatus(reportId,status,button){
+async function updateAdminReportStatus(reportId,status,moderationAction,note,button){
  if(!isSiteAdmin())return alert("Administrator access is required.");
- if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["pending_review","under_review","resolved","dismissed"].includes(status))return alert("Invalid report update.");
+ if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["under_review","resolved","dismissed"].includes(status)||!["none","suspend","restore"].includes(moderationAction))return alert("Invalid report update.");
+ if(["resolved","dismissed"].includes(status)&&String(note||"").trim().length<8)return alert("Add a clear resolution note of at least 8 characters.");
+ if(moderationAction==="suspend"&&status!=="resolved")return alert("Confirm the report as resolved before suspending the listing.");
+ if(moderationAction==="restore"&&status!=="dismissed")return alert("Dismiss the report as unsubstantiated before restoring the listing.");
+ if(moderationAction!=="none"&&!confirm(moderationAction==="suspend"?"Suspend this job from public search? Its record and report will be retained.":"Restore this job to public search? Confirm that the issue is no longer valid."))return;
  button.disabled=true;
- const {error}=await client.from("job_listing_reports").update({status}).eq("id",reportId);
- button.disabled=false;
- if(error){alert("Could not update report: "+error.message);return;}
- await loadAdminReports();
+ try{
+  await callJobReportReview("review",{report_id:reportId,status,resolution_note:String(note||"").trim(),moderation_action:moderationAction});
+  await loadAdminReports();
+ }catch(error){alert("Could not save review: "+(error.message||"Unknown error."));button.disabled=false;}
 }
 
 async function callAITool(action,jobId=null,extra={}){
@@ -995,7 +1031,7 @@ function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"t
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
+ if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSiteAdmin())loadAdminReports();if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
 });
 setupServicePanels();
 refreshUser();

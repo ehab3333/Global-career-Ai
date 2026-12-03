@@ -579,9 +579,12 @@ function countryMatch(job: any, country: string): boolean {
   const requested = normalizeSearchText(country);
   if (["remote", "remote work", "work from anywhere"].includes(requested)) return job.is_remote === true;
   if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
-  const target = normalizeCountry(country) || country.trim().toLowerCase();
-  const actual = job.country ? job.country.toLowerCase() : "";
-  if (actual === target.toLowerCase()) return true;
+  const target = normalizeCountry(country) || country.trim();
+  const targetNormalized = normalizeSearchText(target);
+  const actual = job.country
+    ? normalizeCountry(String(job.country)) || String(job.country)
+    : "";
+  if (normalizeSearchText(actual) === targetNormalized) return true;
   // Multi-country listings can legitimately be eligible in several countries.
   // Match only explicit country names in the source location; never infer from
   // broad regions such as Europe, EMEA, or Worldwide.
@@ -592,14 +595,14 @@ function countryMatch(job: any, country: string): boolean {
 
   return locationParts.some((part: string) => {
     const explicitCountry = normalizeCountry(part) || part;
-    if (explicitCountry === normalizeSearchText(target)) return true;
+    if (normalizeSearchText(explicitCountry) === targetNormalized) return true;
 
     // Recognize an explicitly listed city even when the source omits its country,
     // e.g. "Munich, Bavaria", "Berlin Office", or "Frankfurt".
     const knownCityCountry = Object.entries(cityCountries).find(([city]) =>
       normalizeSearchText(city) === part
     )?.[1];
-    return knownCityCountry === target;
+    return normalizeSearchText(knownCityCountry) === targetNormalized;
   });
 }
 

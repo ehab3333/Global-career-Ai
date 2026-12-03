@@ -1,7 +1,7 @@
 # Global Career AI — Job Source Audit & Integration Register
 
 **Audit date:** 2026-12-03  
-**Production function:** `smooth-endpoint` v77 (ACTIVE, `verify_jwt=true`)  
+**Production function:** `smooth-endpoint` v78 (ACTIVE, `verify_jwt=true`)  
 **Repository:** `ehab3333/Global-career-Ai`  
 **Supabase project:** `wnmyermxwujdgfqmlngx`
 
@@ -15,8 +15,8 @@ A source may be enabled in the registry while still being in `discovery`; this d
 
 - Supabase reports `smooth-endpoint` version 77 as `ACTIVE`.
 - `verify_jwt=true` remains enabled.
-- The complete deployed `index.ts` matched the default-branch GitHub file byte-for-byte at audit time (79,967 characters).
-- The deployed code includes bounded source-fetch concurrency, an 8 MiB per-source response limit, streaming JSON reads, per-source failure isolation, explicit commercial-approval blocking, and exclusion of known broken application URLs.
+- The complete deployed `index.ts` matched the default-branch GitHub file byte-for-byte after v78 deployment (81,239 characters).
+- The deployed code includes bounded source-fetch concurrency, an 8 MiB per-source response limit, streaming JSON reads, per-source failure isolation, explicit commercial-approval blocking, exclusion of known broken application URLs, and a backward-compatible `source_diagnostics` response field reporting `jobs_found`, `no_usable_jobs`, `request_failed`, `invalid_response`, and `approval_required` with fetched/normalized counts.
 - No authenticated end-to-end search invocation was available to this audit session. Do not claim a live website search passed after v77 until one is recorded.
 
 ## Source registry snapshot
@@ -170,7 +170,7 @@ The following ATS vendors are useful discovery targets because they may expose e
 
 ## Known code and data quality follow-ups
 
-1. Add per-source diagnostics: request status, HTTP status, fetched count, normalized count, rejected count, duration and concise error code. A successful HTTP response with zero valid jobs must not be presented as a productive source.
+1. Extend `source_diagnostics` with HTTP status, duration, rejected count and concise error codes. A successful HTTP response with zero valid jobs is now explicitly labeled `no_usable_jobs`.
 2. Keep the current `sources` field backward-compatible; add diagnostics separately so existing frontend code is not broken.
 3. Verify the reason Spotify's live public Lever response did not appear in the previous database source-count snapshot; endpoint response was available during this audit, but app end-to-end ingestion was not verified.
 4. Check all 11 Ashby boards individually; do not infer success from the Linear board test.
@@ -197,5 +197,7 @@ The following ATS vendors are useful discovery targets because they may expose e
 - [ ] No quota, subscription, account, or user data was changed.
 
 ## Current status
+
+The v78 additive diagnostics patch is deployed and verified byte-for-byte against GitHub. Authenticated end-to-end website testing is still pending.
 
 This is an auditable inventory and an initial validation record, **not a claim that all 87 registered sources have been integrated or tested**. Production-ready sources remain a much smaller subset. The next work is to implement the diagnostics, test the existing candidate feeds one by one, obtain credentials/approvals where required, and add new adapters only after their legal and technical acceptance checks pass.

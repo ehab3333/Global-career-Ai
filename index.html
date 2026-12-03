@@ -209,6 +209,43 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
    <div><label>Verification status</label><div id="employerVerificationStatus" class="employer-status pending">Pending</div></div>
   </div>
   <div id="employerVerificationNote" class="notice">Company verification is required before job publication.</div>
+  <div id="employerTermsReaccept" class="notice hidden">
+   <h3>Required company declaration / إقرار الشركة الإلزامي</h3>
+   <details>
+    <summary style="cursor:pointer;font-weight:700">Read the full company declaration / اقرأ التعهد كاملًا</summary>
+    <ol>
+     <li>The company confirms that its identity, details, vacancies and advertisements are accurate, complete and not misleading.</li>
+     <li>The company accepts responsibility, as provided by applicable law, for fraud, manipulation, impersonation or misleading conduct by the company and its representatives or recruiters.</li>
+     <li>The company must never request or collect money, fees, commissions, gifts or any benefit from an applicant in exchange for applying, interviewing, being accepted, receiving a job or speeding up recruitment.</li>
+     <li>Fake vacancies, impersonation, unauthorized use of another entity’s name or logo, and concealment of material job conditions are prohibited.</li>
+     <li>The company must not request passwords, verification codes, bank details or unnecessary documents, or misuse, sell or share candidate data without a lawful basis.</li>
+     <li>The company must respect privacy, employment, recruitment, anti-fraud and data-protection laws applicable to its activities.</li>
+     <li>Unlawful discrimination, harassment, threats and extortion are prohibited.</li>
+     <li>The company must promptly report account compromise, fraud or misuse connected with its account.</li>
+     <li>Global Career AI may review reports, investigate suspected violations, restrict, suspend or terminate access, and refer matters to competent authorities where legally appropriate.</li>
+     <li>Use of the platform does not release the company from legal obligations. The company remains responsible for violations legally attributable to it.</li>
+    </ol>
+    <h4 dir="rtl">الإقرار والتعهد باللغة العربية</h4>
+    <ol dir="rtl">
+     <li>تقر الشركة بصحة واكتمال بياناتها والوظائف والإعلانات، وعدم تضليل المتقدمين.</li>
+     <li>تتحمل الشركة، وفق القانون، مسؤولية الاحتيال أو التلاعب أو انتحال الصفة أو التضليل الصادر عنها أو عن ممثليها ومسؤولي التوظيف التابعين لها.</li>
+     <li>يُحظر طلب أو تحصيل أي أموال أو رسوم أو عمولات أو هدايا أو منفعة من المتقدم، مباشرة أو بالواسطة، مقابل التقديم أو المقابلة أو القبول أو التوظيف أو تسريع إجراءاته.</li>
+     <li>يُحظر نشر وظائف وهمية أو انتحال صفة جهة أو استخدام اسم أو شعار دون تصريح أو إخفاء شروط جوهرية للوظيفة.</li>
+     <li>يُحظر طلب كلمات المرور أو رموز التحقق أو البيانات البنكية أو المستندات غير الضرورية، كما يُحظر إساءة استخدام بيانات المرشحين أو بيعها أو مشاركتها دون سند قانوني.</li>
+     <li>تلتزم الشركة باحترام الخصوصية وقوانين العمل والتوظيف ومكافحة الاحتيال وحماية البيانات ذات الصلة.</li>
+     <li>يُحظر التمييز غير المشروع أو التحرش أو التهديد أو الابتزاز.</li>
+     <li>تلتزم الشركة بالإبلاغ فورًا عن اختراق الحساب أو الاحتيال أو إساءة الاستخدام المرتبطة به.</li>
+     <li>يجوز للمنصة مراجعة البلاغات والتحقيق واتخاذ إجراءات التقييد أو التعليق أو إنهاء الوصول، وإحالة الوقائع للجهات المختصة عند الاقتضاء القانوني.</li>
+     <li>لا يعفي استخدام المنصة الشركة من مسؤولياتها القانونية، وتظل مسؤولة عن المخالفات التي تثبت نسبتها إليها وفق القانون.</li>
+    </ol>
+    <p dir="rtl" class="small">توافق الشركة على احتفاظ Global Career AI بسجل إلكتروني يتضمن هوية الحساب والشركة ووقت الموافقة ونص التعهد وإصداره، لاستخدامه في مراجعة الشكاوى أو النزاعات أو الإجراءات القانونية وفق القانون. ويقر الشخص الموافق بأن لديه صلاحية الموافقة نيابة عن الشركة.</p>
+   </details>
+   <label class="checkline" style="margin:12px 0;align-items:flex-start">
+    <input id="employerTermsReacceptCheck" type="checkbox">
+    <span>I accept these company rules on behalf of the company and confirm I am authorized to do so.<br><span dir="rtl">أوافق على ضوابط الشركة نيابةً عنها وأؤكد أن لدي صلاحية الموافقة.</span></span>
+   </label>
+   <button type="button" onclick="acceptExistingEmployerTerms()">Accept declaration / أوافق على التعهد</button>
+  </div>
   <div id="employerJobComposer" class="hidden">
    <h3>Post a job</h3>
    <p class="small">New jobs are saved as drafts first. Submitting sends the listing for review; it is not published automatically.</p>
@@ -692,9 +729,28 @@ async function renderEmployerOrganization(){
  const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);if(!org)return;
  const verified=org.verification_status==="verified";
  const badge=$("employerVerificationStatus");badge.textContent=employerStatusLabel(org.verification_status);badge.className="employer-status "+(verified?"verified":"pending");
- $("employerVerificationNote").textContent=verified?"Your company is verified. You can create job drafts and submit them for review.":"Your company is not verified yet. Our team must review the company identity before job posting is enabled."+(org.verification_notes?" Review note: "+org.verification_notes:"");
- $("employerJobComposer").classList.toggle("hidden",!verified);
+ const acceptance=await client.from("employer_terms_acceptances").select("id").eq("organization_id",org.id).eq("user_id",currentUser.id).eq("terms_version","2026-12-03-v1").maybeSingle();
+ if(acceptance.error){msg("employerPortalMessage","Could not check company declaration status: "+acceptance.error.message,"error");return;}
+ const termsAccepted=!!acceptance.data;
+ $("employerTermsReaccept").classList.toggle("hidden",termsAccepted);
+ $("employerTermsReacceptCheck").checked=false;
+ $("employerVerificationNote").textContent=!termsAccepted?"Please accept the current company declaration before using company job tools.":(verified?"Your company is verified. You can create job drafts and submit them for review.":"Your company is not verified yet. Our team must review the company identity before job posting is enabled.")+(org.verification_notes?" Review note: "+org.verification_notes:"");
+ $("employerJobComposer").classList.toggle("hidden",!verified||!termsAccepted);
  await loadEmployerJobs();
+}
+async function acceptExistingEmployerTerms(){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);if(!org)return;
+ if(!$("employerTermsReacceptCheck")?.checked)return msg("employerPortalMessage","Please read and accept the company declaration before continuing.","error");
+ const button=$("employerTermsReaccept").querySelector("button");if(button)button.disabled=true;
+ try{
+  const {data,error}=await client.rpc("accept_employer_terms",{p_organization_id:org.id,p_terms_accepted:true});
+  if(error)throw error;
+  if(!data)throw new Error("The declaration acceptance could not be recorded.");
+  msg("employerPortalMessage","Company declaration accepted and recorded. / تم تسجيل الموافقة على تعهد الشركة.","good");
+  await renderEmployerOrganization();
+ }catch(error){msg("employerPortalMessage",error.message||"Could not record company declaration acceptance.","error");}
+ finally{if(button)button.disabled=false;}
 }
 async function loadEmployerJobs(){
  const box=$("employerJobsList"),orgId=activeEmployerOrganizationId;

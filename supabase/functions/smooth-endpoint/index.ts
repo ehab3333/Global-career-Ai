@@ -1044,6 +1044,37 @@ function normalizeLeverSpotify(data: any): any[] {
 }
 
 
+async function fetchGreenhouseStripeJobs(keyword: string): Promise<any> {
+  // Fetch lightweight public metadata first. Greenhouse's content=true list
+  // response can be very large; retrieve full descriptions only for relevant
+  // titles, in small bounded batches, to protect Edge Function CPU and memory.
+  const listing = await fetchJson(
+    "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=false",
+  );
+  const rows = Array.isArray(listing) ? listing : Array.isArray(listing?.jobs) ? listing.jobs : [];
+  const words = normalizeSearchText(keyword)
+    .split(/\\s+/)
+    .filter((word: string) => word.length >= 3 && !["the", "and", "for", "with", "senior", "junior"].includes(word));
+  const candidates = rows
+    .filter((job: any) => job?.id && clean(job.title, 250) &&
+      words.some((word: string) => normalizeSearchText(job.title).includes(word)))
+    .slice(0, 24);
+  const details: any[] = [];
+  for (let start = 0; start < candidates.length; start += 6) {
+    const batch = candidates.slice(start, start + 6);
+    const settled = await Promise.allSettled(batch.map((job: any) =>
+      fetchJson(`https://boards-api.greenhouse.io/v1/boards/stripe/jobs/${encodeURIComponent(String(job.id))}`)
+    ));
+    for (const result of settled) {
+      if (result.status === "fulfilled" && result.value && typeof result.value === "object") {
+        details.push(result.value);
+      }
+    }
+  }
+  return { jobs: details };
+}
+
+
 function normalizeGreenhouseStripe(data: any): any[] {
   const rows = Array.isArray(data?.jobs) ? data.jobs : [];
   return rows.map((j: any) => {
@@ -1413,7 +1444,7 @@ Deno.serve(async (req) => {
 
     // Stripe publishes public vacancies through Greenhouse's Job Board API.
     if (enabled.has("greenhouse - stripe")) {
-      tasks.push(fetchJson("https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"));
+      tasks.push(fetchGreenhouseStripeJobs(keyword));
       taskNames.push("Greenhouse - Stripe");
     }
 

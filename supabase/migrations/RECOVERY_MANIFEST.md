@@ -36,7 +36,7 @@ The live project reports 24 applied migrations. The migration SQL was recovered 
 ## Recovery acceptance checklist
 
 - [x] Obtain the original SQL for every migration from the database's stored statement arrays.
-- [ ] Verify every repository file is byte-for-byte identical to the stored statement body.
+- [x] Verify all 24 repository migration files are byte-for-byte identical to the stored statement bodies.
 - [ ] Compare each migration with the current live schema and function dependencies.
 - [ ] Verify migration order and dependencies.
 - [ ] Rehearse the complete migration sequence on a clean disposable Supabase project.
@@ -51,4 +51,13 @@ This manifest is documentation only; it does not modify the database.
 - The Supabase development branch inventory reports a branch named `main` with status `MIGRATIONS_FAILED`. It is not a clean rehearsal environment and must not be treated as a successful schema replay.
 - The live migration listing exposes version/name metadata, not original SQL bodies. Do not infer SQL from migration names or from the current live schema and label it historical.
 - Next recovery source should be an authorized schema-only backup or archived migration artifact. If no exact source is available, create a new reviewed baseline from the live schema, clearly mark it as a new baseline, and rehearse it on a disposable project before replacing migration history.
+
+
+## Exact recovery verification — 2026-12-04
+
+- Retrieved the complete 24-row migration history including the `statements` arrays from `supabase_migrations.schema_migrations`.
+- Restored all 23 missing migration files and replaced the existing guest-search migration with the stored SQL.
+- Compared all 24 GitHub migration files against their database-stored statement arrays in five batches. **24/24 exact matches.**
+- Scanned stored migration SQL for common live Stripe secret, Supabase secret-key, and PEM private-key patterns; no matches were found.
+- This confirms source recovery. It does not yet prove clean replay, migration dependency correctness, or production readiness. The development branch currently marked `MIGRATIONS_FAILED` remains unsuitable as a replay test environment.
 

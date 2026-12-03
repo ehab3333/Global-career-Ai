@@ -315,4 +315,14 @@ revoke all on function public.claim_free_opportunity(uuid) from public, anon, au
 revoke truncate, references, trigger, maintain
 on all tables in schema public from anon, authenticated;
 
+-- Prevent the same excess grants from being inherited by future public tables
+-- created by postgres. Existing public tables are currently postgres-owned.
+alter default privileges for role postgres in schema public
+  revoke truncate, references, trigger, maintain on tables from anon, authenticated;
+
+-- The live catalog also contains a default ACL owned by supabase_admin.
+-- postgres is not a member of supabase_admin, so do not attempt to change that
+-- owner's defaults from this migration. Review using an appropriately authorized
+-- owner session if/when any public objects are created by supabase_admin.
+
 commit;

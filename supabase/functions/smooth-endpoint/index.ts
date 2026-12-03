@@ -121,6 +121,49 @@ const countryAliases: Record<string, string> = {
   "gb": "UK",
 };
 
+// Extend the canonical country map so filters and inferred locations work across
+// the full country list, not only the countries previously hard-coded here.
+const canonicalCountryNames = ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cabo Verde","Cambodia","Cameroon","Canada","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe"];
+for (const name of canonicalCountryNames) {
+  countryAliases[normalizeSearchText(name)] = name;
+}
+Object.assign(countryAliases, {
+  "united states of america": "USA",
+  "us": "USA",
+  "u.s.": "USA",
+  "america": "USA",
+  "great britain": "UK",
+  "britain": "UK",
+  "england": "UK",
+  "scotland": "UK",
+  "wales": "UK",
+  "northern ireland": "UK",
+  "uae": "United Arab Emirates",
+  "emirates": "United Arab Emirates",
+  "deutschland": "Germany",
+  "nederland": "Netherlands",
+  "the netherlands": "Netherlands",
+  "schweiz": "Switzerland",
+  "suisse": "Switzerland",
+  "österreich": "Austria",
+  "osterreich": "Austria",
+  "españa": "Spain",
+  "espana": "Spain",
+  "日本": "Japan",
+  "中国": "China",
+  "대한민국": "South Korea",
+  "한국": "South Korea",
+  " مصر": "Egypt",
+  "turkiye": "Turkey",
+  "türkiye": "Turkey",
+  "czech republic": "Czechia",
+  "republic of korea": "South Korea",
+  "russian federation": "Russia",
+  "viet nam": "Vietnam",
+  "ivory coast": "Côte d'Ivoire",
+  "cote d ivoire": "Côte d'Ivoire"
+});
+
 const cityCountries: Record<string, string> = {
   "paris": "France",
   "amsterdam": "Netherlands",
@@ -141,6 +184,90 @@ const cityCountries: Record<string, string> = {
   "karlsruhe": "Germany",
   "bordeaux": "France",
   "rennes": "France",
+  "groningen": "Netherlands",
+  "best": "Netherlands",
+  "bremen": "Germany",
+  "frankfurt": "Germany",
+  "essen": "Germany",
+  "aachen": "Germany",
+  "rostock": "Germany",
+  "norderstedt": "Germany",
+  "giessen": "Germany",
+  "memmingen": "Germany",
+  "magdeburg": "Germany",
+  "luenen": "Germany",
+  "lünen": "Germany",
+  "bad salzuflen": "Germany",
+  "strasbourg": "France",
+  "niort": "France",
+  "anglet": "France",
+  "zug": "Switzerland",
+  "nyon": "Switzerland",
+  "chur": "Switzerland",
+  "oensingen": "Switzerland",
+  "fehraltorf": "Switzerland",
+  "basel": "Switzerland",
+  "geneva": "Switzerland",
+  "genève": "Switzerland",
+  "cardiff": "UK",
+  "london": "UK",
+  "cambridge": "UK",
+  "edinburgh": "UK",
+  "glasgow": "UK",
+  "oxford": "UK",
+  "leeds": "UK",
+  "birmingham": "UK",
+  "liverpool": "UK",
+  "brussels": "Belgium",
+  "antwerp": "Belgium",
+  "vienna": "Austria",
+  "copenhagen": "Denmark",
+  "stockholm": "Sweden",
+  "oslo": "Norway",
+  "helsinki": "Finland",
+  "dublin": "Ireland",
+  "madrid": "Spain",
+  "barcelona": "Spain",
+  "rome": "Italy",
+  "milan": "Italy",
+  "lisbon": "Portugal",
+  "warsaw": "Poland",
+  "prague": "Czechia",
+  "budapest": "Hungary",
+  "bucharest": "Romania",
+  "athens": "Greece",
+  "istanbul": "Turkey",
+  "dubai": "United Arab Emirates",
+  "abu dhabi": "United Arab Emirates",
+  "doha": "Qatar",
+  "riyadh": "Saudi Arabia",
+  "jeddah": "Saudi Arabia",
+  "cairo": "Egypt",
+  "alexandria": "Egypt",
+  "toronto": "Canada",
+  "vancouver": "Canada",
+  "montreal": "Canada",
+  "new york": "USA",
+  "san francisco": "USA",
+  "seattle": "USA",
+  "chicago": "USA",
+  "austin": "USA",
+  "boston": "USA",
+  "los angeles": "USA",
+  "sydney": "Australia",
+  "melbourne": "Australia",
+  "auckland": "New Zealand",
+  "tokyo": "Japan",
+  "singapore": "Singapore",
+  "hong kong": "Hong Kong",
+  "bangalore": "India",
+  "bengaluru": "India",
+  "mumbai": "India",
+  "delhi": "India",
+  "lagos": "Nigeria",
+  "nairobi": "Kenya",
+  "cape town": "South Africa",
+  "johannesburg": "South Africa",
   "toulouse": "France",
   "lille": "France",
   "nantes": "France",
@@ -172,37 +299,48 @@ const cityCountries: Record<string, string> = {
 };
 
 function normalizeCountry(value: string): string {
-  return countryAliases[value.trim().toLowerCase()] ?? "";
+  const normalized = normalizeSearchText(value);
+  return countryAliases[normalized] ?? "";
 }
 
-function inferCountry(location: string): string | null {
-  const value = clean(location, 200);
+function inferCountry(location: string, explicitCountry = ""): string | null {
+  const value = [clean(location, 250), clean(explicitCountry, 100)]
+    .filter(Boolean).join(", ");
   if (!value) return null;
 
   const normalizeLocationPart = (part: string) => normalizeSearchText(part)
     .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(office|hq|headquarters|hybrid|remote|homeoffice|home office)\b/g, " ")
+    .replace(/\b(office|hq|headquarters|hybrid|remote|homeoffice|home office|work from home)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
   const countries = new Set<string>();
   const parts = value.split(/[,;|/]/).map(normalizeLocationPart).filter(Boolean);
+  const aliases = Object.keys(countryAliases).sort((a, b) => b.length - a.length);
 
   for (const part of parts) {
-    const explicitCountry = normalizeCountry(part);
-    if (explicitCountry) {
-      countries.add(explicitCountry);
+    const exact = normalizeCountry(part);
+    if (exact) {
+      countries.add(exact);
       continue;
     }
 
     const cityEntry = Object.entries(cityCountries).find(([city]) =>
       normalizeLocationPart(city) === part
     );
-    if (cityEntry) countries.add(cityEntry[1]);
+    if (cityEntry) {
+      countries.add(cityEntry[1]);
+      continue;
+    }
+
+    // Recognize a full country name embedded in a location such as "Hybrid London, GB".
+    const embedded = aliases.find(alias =>
+      part === alias || part.startsWith(alias + " ") || part.endsWith(" " + alias)
+    );
+    if (embedded) countries.add(countryAliases[embedded]);
   }
 
-  // Repeated city/region tokens are one country, not an ambiguous multi-country listing.
-  // If a listing explicitly spans different countries, leave country unset.
+  // Never guess a single country from regional or multi-country remote listings.
   return countries.size === 1 ? [...countries][0] : null;
 }
 
@@ -424,7 +562,8 @@ function normalizeJobicy(data: any): any[] {
       external_id: String(j.id ?? j.url ?? ""),
       title: clean(j.jobTitle, 250),
       company: clean(j.companyName, 200),
-      location: clean(j.jobGeo || "Remote", 200),
+      location: clean(j.jobGeo || j.location || "Remote", 200),
+      raw_country: clean(j.country || j.countryName || j.country_name || "", 100),
       description: clean(j.jobDescription || j.jobExcerpt, 5000),
       url: clean(j.url, 1000),
       type: arr(j.jobType),
@@ -437,7 +576,7 @@ function normalizeJobicy(data: any): any[] {
       remote: true,
     };
 
-    job.country = inferCountry(job.location);
+    job.country = inferCountry(job.location, job.raw_country);
     job.is_remote = isRemoteJob(job);
 
     return job;
@@ -455,6 +594,7 @@ function normalizeArbeitnow(data: any): any[] {
         j.location || (j.remote ? "Remote" : "Not specified"),
         200,
       ),
+      raw_country: clean(j.country || j.country_name || j.countryName || "", 100),
       description: clean(j.description, 5000),
       url: clean(j.url, 1000),
       type: arr(j.job_types),
@@ -467,7 +607,7 @@ function normalizeArbeitnow(data: any): any[] {
       remote: j.remote === true,
     };
 
-    job.country = inferCountry(job.location);
+    job.country = inferCountry(job.location, job.raw_country);
     job.is_remote = isRemoteJob(job);
 
     return job;
@@ -496,6 +636,7 @@ function normalizeRemoteOk(data: any): any[] {
       title: clean(j.position, 250),
       company: clean(j.company, 200),
       location: clean(j.location || "Remote", 200),
+      raw_country: clean(j.country || j.country_name || j.countryName || "", 100),
       description,
       url: clean(j.url, 1000),
       type: arr(j.type),
@@ -507,7 +648,7 @@ function normalizeRemoteOk(data: any): any[] {
       currency: null,
       remote: false,
     };
-    job.country = inferCountry(job.location);
+    job.country = inferCountry(job.location, job.raw_country);
     job.is_remote = isRemoteJob(job);
     let validHost = false;
     try { validHost = new URL(job.url).hostname.toLowerCase() === "remoteok.com" || new URL(job.url).hostname.toLowerCase() === "www.remoteok.com"; } catch { validHost = false; }
@@ -535,7 +676,8 @@ function normalizeYubHub(data: any): any[] {
     Array.isArray(data?.data) ? data.data : [];
 
   return rows.map((j: any) => {
-    const rawLocation = j.location ?? j.location_name ?? j.locationName ?? j.city ?? "";
+    const rawLocation = j.location ?? j.location_name ?? j.locationName ?? j.city ?? ""; 
+    const rawCountry = j.country_name ?? j.countryName ?? j.country ?? j.country_code ?? j.countryCode ?? "";
     const location = typeof rawLocation === "string"
       ? clean(rawLocation, 200)
       : clean(rawLocation?.name ?? rawLocation?.display_name ?? rawLocation?.label ?? "", 200);
@@ -584,7 +726,8 @@ function normalizeYubHub(data: any): any[] {
       external_id: String(j.id ?? j.job_id ?? j.slug ?? url),
       title: clean(j.title ?? j.job_title ?? j.jobTitle, 250),
       company,
-      location: location || clean(j.country_name ?? j.countryName ?? j.country ?? "", 200),
+      location: location || clean(rawCountry, 200),
+      raw_country: clean(j.country_name ?? j.countryName ?? j.country ?? "", 100),
       description: description || metadataSummary,
       url,
       type,
@@ -596,7 +739,7 @@ function normalizeYubHub(data: any): any[] {
       currency: clean(j.salary_currency ?? j.salaryCurrency ?? j.currency ?? "", 10) || null,
       remote: /remote|hybrid/i.test(arrangement),
     };
-    job.country = inferCountry(job.location);
+    job.country = inferCountry(job.location, job.raw_country);
     job.is_remote = /remote/i.test(arrangement) || isRemoteJob(job);
     return job;
   }).filter((job: any) =>
@@ -974,6 +1117,8 @@ Deno.serve(async (req) => {
       location: job.location,
       country: job.country,
       is_remote: job.is_remote,
+      apply_url: job.url,
+      source_url: job.url,
       description: job.description,
       url: job.url,
       type: job.type,

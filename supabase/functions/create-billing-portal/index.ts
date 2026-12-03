@@ -51,7 +51,7 @@ const authenticatedHandler = withSupabase(
 
     const form = new URLSearchParams();
     form.set('customer', customerId);
-    form.set('return_url', new URL('/?section=account', appUrl).toString());
+    form.set('return_url', new URL('/#account', appUrl).toString());
 
     let stripeResponse: Response;
     try {

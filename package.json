@@ -16,7 +16,8 @@
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
     "@capacitor/android": "^9.0.0",
-    "@capacitor/ios": "^9.0.0"
+    "@capacitor/ios": "^9.0.0",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": ">=24.0.0"

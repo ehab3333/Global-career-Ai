@@ -1702,6 +1702,12 @@ Deno.serve(async (req) => {
 
     const rawJobs: any[] = [];
     const successfulSources = new Set<string>();
+    const sourceDiagnostics: any[] = approvalBlockedSources.map((source: any) => ({
+      source: clean(source.name, 200),
+      status: "approval_required",
+      fetched_count: 0,
+      normalized_count: 0,
+    }));
 
     results.forEach((result, index) => {
       const source = taskNames[index];
@@ -1710,27 +1716,46 @@ Deno.serve(async (req) => {
         const reason = result.reason instanceof Error
           ? clean(result.reason.message, 160)
           : "request failed";
-        sourceErrors.push(`${source} feed unavailable: ${reason}`);
+        sourceErrors.push(\`\${source} feed unavailable: \${reason}\`);
+        sourceDiagnostics.push({
+          source,
+          status: "request_failed",
+          fetched_count: 0,
+          normalized_count: 0,
+          error: reason,
+        });
         return;
       }
 
       successfulSources.add(source);
 
+      const value = result.value;
+      const fetchedCount = Array.isArray(value)
+        ? value.length
+        : Array.isArray(value?.jobs)
+        ? value.jobs.length
+        : Array.isArray(value?.data)
+        ? value.data.length
+        : Array.isArray(value?.results)
+        ? value.results.length
+        : null;
+      const beforeNormalize = rawJobs.length;
+
       try {
         if (source === "Sweden Platsbanken") {
-          rawJobs.push(...normalizeSwedenJobTech(result.value));
+          rawJobs.push(...normalizeSwedenJobTech(value));
         } else if (source === "USAJOBS") {
-          rawJobs.push(...normalizeUSAJobs(result.value));
+          rawJobs.push(...normalizeUSAJobs(value));
         } else if (source === "Greenhouse - Stripe") {
-          rawJobs.push(...normalizeGreenhouseStripe(result.value));
+          rawJobs.push(...normalizeGreenhouseStripe(value));
         } else if (source === "Norway Arbeidsplassen NAV") {
-          rawJobs.push(...normalizeNAVFeed(result.value));
+          rawJobs.push(...normalizeNAVFeed(value));
         } else if (source === "Lever - Spotify") {
-          rawJobs.push(...normalizeLeverSpotify(result.value));
+          rawJobs.push(...normalizeLeverSpotify(value));
         } else if (source === "Himalayas") {
-          rawJobs.push(...normalizeHimalayas(result.value, country));
+          rawJobs.push(...normalizeHimalayas(value, country));
         } else if (source === "Jobicy") {
-          rawJobs.push(...normalizeJobicy(result.value).map((job: any) => ({
+          rawJobs.push(...normalizeJobicy(value).map((job: any) => ({
             ...job,
             // Jobicy's geo-filtered response is authoritative for country
             // eligibility and includes unrestricted "Anywhere" vacancies.
@@ -1738,17 +1763,30 @@ Deno.serve(async (req) => {
               !["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country)),
           })));
         } else if (source === "Arbeitnow") {
-          rawJobs.push(...normalizeArbeitnow(result.value));
+          rawJobs.push(...normalizeArbeitnow(value));
         } else if (source === "Remote OK") {
-          rawJobs.push(...normalizeRemoteOk(result.value));
-        }
-        else if (source === "YubHub") {
-          rawJobs.push(...normalizeYubHub(result.value));
+          rawJobs.push(...normalizeRemoteOk(value));
+        } else if (source === "YubHub") {
+          rawJobs.push(...normalizeYubHub(value));
         } else if (source.toLowerCase().startsWith("ashby - ")) {
-          rawJobs.push(...normalizeAshby(result.value, source));
+          rawJobs.push(...normalizeAshby(value, source));
         }
+
+        const normalizedCount = rawJobs.length - beforeNormalize;
+        sourceDiagnostics.push({
+          source,
+          status: normalizedCount > 0 ? "jobs_found" : "no_usable_jobs",
+          fetched_count: fetchedCount,
+          normalized_count: normalizedCount,
+        });
       } catch {
-        sourceErrors.push(`${source} returned invalid data`);
+        sourceErrors.push(\`\${source} returned invalid data\`);
+        sourceDiagnostics.push({
+          source,
+          status: "invalid_response",
+          fetched_count: fetchedCount,
+          normalized_count: 0,
+        });
       }
     });
 
@@ -1991,8 +2029,11 @@ Deno.serve(async (req) => {
       to: total ? from + visible.length : 0,
       jobs: visible,
 
-      // المصادر التي نجح الاتصال بها، حتى لو انتهت الفرص المجانية.
+      // Backward-compatible list of feeds that returned an HTTP response.
       sources: sourceList,
+
+      // Distinguish successful HTTP responses from feeds with usable jobs.
+      source_diagnostics: sourceDiagnostics,
 
       remaining_free: remaining,
       access: accessReason,

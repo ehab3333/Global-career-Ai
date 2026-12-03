@@ -46,6 +46,14 @@ Status: test plan only. No production tests that mutate user data, no payment te
 - [ ] Concurrent save/track calls cannot exceed the cap.
 
 ## C. Employer organization billing and authorization
+- [ ] Employer job submission UI calls the `employer-job-submit` Edge Function; it never directly updates a job to `pending_review`.
+- [ ] The Edge Function rejects missing/invalid JWTs, wrong origins, malformed job IDs, and unconfigured secrets.
+- [ ] The Edge Function verifies the user token independently, then calls the server-only `submit_employer_job_for_review` RPC.
+- [ ] The RPC rejects non-service-role calls, non-owner/admin members, inactive memberships, non-owned/non-draft jobs, unverified organizations, stale declaration acceptance, and missing/expired organization subscriptions.
+- [ ] A successful submit changes exactly one owned draft to `pending_review`; duplicate submits are safely rejected.
+- [ ] Direct authenticated REST updates from `draft` to `pending_review` are rejected by RLS.
+- [ ] A free company can still register and save/edit drafts; payment is required only when using paid recruitment actions.
+
 
 - [ ] Company registration and acceptance of the single bilingual declaration work without forcing payment during registration.
 - [ ] Draft creation/editing remains available only to active organization members with appropriate role and verified organization state.

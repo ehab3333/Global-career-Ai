@@ -245,3 +245,16 @@ After migration history is recovered, add a reviewed migration that:
 
 No live RPC definition, quota, subscription row, or database migration was changed during this review.
 
+
+
+## Correction — migration source recovery completed (2026-12-04)
+
+This addendum supersedes the earlier statements in this audit that migration SQL bodies were missing.
+
+- The live `supabase_migrations.schema_migrations` table contains each applied migration's original `statements` array.
+- All 24 original migration files have now been restored under `supabase/migrations/`.
+- Each of the 24 repository files was compared against its corresponding stored database statement array. All **24/24 are byte-for-byte exact matches**.
+- The stored SQL was scanned for common Stripe live-secret, Supabase secret-key, and PEM private-key patterns; no matches were found.
+- This closes the source-recovery gap. It does not yet prove that a clean database can replay all migrations successfully. The existing Supabase preview branch reports `MIGRATIONS_FAILED`, and no clean disposable project has been created or replayed.
+- The employer billing and entitlement hardening SQL proposals remain outside `supabase/migrations/`; they are not part of the recovered historical migration sequence and have not been applied.
+

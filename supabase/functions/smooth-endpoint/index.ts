@@ -1532,18 +1532,27 @@ Deno.serve(async (req) => {
   try {
     const { data: sources, error: sourceError } = await admin
       .from("job_sources")
-      .select("name,source_url")
+      .select("name,source_url,sync_status")
       .eq("is_enabled", true);
 
     if (sourceError) throw sourceError;
 
+    // A public endpoint does not automatically grant commercial republication rights.
+    // Never ingest a source whose registry explicitly requires written approval.
+    const approvalBlockedSources = (sources ?? []).filter(
+      (s: any) => String(s.sync_status ?? "").toLowerCase() === "approval_required",
+    );
     const enabled = new Set(
-      (sources ?? []).map((s: any) => String(s.name).toLowerCase()),
+      (sources ?? [])
+        .filter((s: any) => String(s.sync_status ?? "").toLowerCase() !== "approval_required")
+        .map((s: any) => String(s.name).toLowerCase()),
     );
 
     const tasks: Promise<any>[] = [];
     const taskNames: string[] = [];
-    const sourceErrors: string[] = [];
+    const sourceErrors: string[] = approvalBlockedSources.map(
+      (s: any) => `${clean(s.name, 200)} skipped: written approval for commercial republication is required`,
+    );
 
 
     // USAJOBS is a U.S.-only federal vacancy source. Do not query it for

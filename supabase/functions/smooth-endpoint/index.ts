@@ -338,6 +338,8 @@ const cityCountries: Record<string, string> = {
   "provo": "USA",
   "salt lake city": "USA",
   "san isidro lima province": "Peru",
+  "lima province": "Peru",
+  "kriftel": "Germany",
   "toulouse": "France",
   "lille": "France",
   "nantes": "France",

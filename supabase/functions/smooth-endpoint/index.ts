@@ -943,6 +943,63 @@ function normalizeHimalayas(data: any, requestedCountry: string): any[] {
   }).filter(Boolean);
 }
 
+function normalizeLeverSpotify(data: any): any[] {
+  const rows = Array.isArray(data) ? data : [];
+  const countryNames: Record<string, string> = {
+    US: "USA", GB: "UK", IN: "India", SE: "Sweden", CA: "Canada",
+    AU: "Australia", DE: "Germany", FR: "France", NL: "Netherlands",
+    IE: "Ireland", ES: "Spain", IT: "Italy", PL: "Poland", SG: "Singapore",
+    BR: "Brazil", MX: "Mexico", JP: "Japan", KR: "South Korea",
+    AE: "United Arab Emirates", ZA: "South Africa",
+  };
+  return rows.map((j: any) => {
+    const category = j.categories ?? {};
+    const countryCode = clean(j.country, 4).toUpperCase();
+    const countryName = countryNames[countryCode] ?? "";
+    const city = clean(category.location, 180);
+    const allLocations = arr(category.allLocations);
+    const location = [...new Set([city, ...allLocations, countryName].filter(Boolean))].join(", ");
+    const hostedUrl = clean(j.hostedUrl, 1000);
+    const applyUrl = clean(j.applyUrl, 1000);
+    const description = clean(
+      String(j.descriptionPlain || j.descriptionBodyPlain || j.description || "")
+        .replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&").replace(/&#39;|&apos;/gi, "'")
+        .replace(/&quot;/gi, '"').replace(/\\s+/g, " "),
+      5000,
+    );
+    const workplace = clean(j.workplaceType, 40).toLowerCase();
+    const postedMs = Number(j.createdAt);
+    const posted = postedMs > 0
+      ? new Date(postedMs < 1e12 ? postedMs * 1000 : postedMs).toISOString()
+      : null;
+    const job: any = {
+      source: "Lever - Spotify",
+      external_id: clean(j.id || hostedUrl, 500),
+      title: clean(j.text, 250),
+      company: "Spotify",
+      location: location || "Location not specified",
+      raw_country: countryName,
+      country: countryName || null,
+      description,
+      url: hostedUrl,
+      source_listing_url: hostedUrl,
+      type: arr(category.commitment),
+      tags: [...arr(category.department), ...arr(category.team)],
+      seniority: "",
+      posted,
+      salary_min: null,
+      salary_max: null,
+      currency: null,
+      remote: workplace === "remote",
+      is_remote: workplace === "remote",
+    };
+    return job.external_id && job.title && description.length >= 100 &&
+      isValidHttpUrl(hostedUrl) && isValidHttpUrl(applyUrl) &&
+      new URL(hostedUrl).hostname === "jobs.lever.co" ? job : null;
+  }).filter(Boolean);
+}
+
 function normalizeYubHub(data: any): any[] {
   // The public search API has returned both wrapped and direct collection shapes.
   // Accept only object rows with a usable title and employer application URL.
@@ -1267,6 +1324,13 @@ Deno.serve(async (req) => {
       taskNames.push("Sweden Platsbanken");
     }
 
+    // Spotify publishes its own open postings through Lever's public postings API.
+    // Use the employer's canonical hosted listing URL; never rewrite the application link.
+    if (enabled.has("lever - spotify")) {
+      tasks.push(fetchJson("https://api.lever.co/v0/postings/spotify?mode=json"));
+      taskNames.push("Lever - Spotify");
+    }
+
     if (enabled.has("himalayas")) {
       const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
       himalayasUrl.searchParams.set("q", keyword);
@@ -1346,6 +1410,8 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeSwedenJobTech(result.value));
         } else if (source === "USAJOBS") {
           rawJobs.push(...normalizeUSAJobs(result.value));
+        } else if (source === "Lever - Spotify") {
+          rawJobs.push(...normalizeLeverSpotify(result.value));
         } else if (source === "Himalayas") {
           rawJobs.push(...normalizeHimalayas(result.value, country));
         } else if (source === "Jobicy") {

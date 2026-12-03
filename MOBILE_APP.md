@@ -14,7 +14,7 @@ second copy of the product UI.
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 24 or newer (required by the current Capacitor 9 setup)
 - Android Studio for Android builds
 - macOS with Xcode for iOS builds and App Store submission
 

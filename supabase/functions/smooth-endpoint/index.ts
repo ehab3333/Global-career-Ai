@@ -859,6 +859,49 @@ function normalizeArbeitnow(data: any): any[] {
 }
 
 
+function normalizeAshby(data: any, sourceName: string): any[] {
+  const rows = Array.isArray(data?.jobs) ? data.jobs : [];
+  const employer = clean(sourceName.replace(/^Ashby\\s*-\\s*/i, ""), 200);
+  return rows.filter((j: any) => j?.isListed === true).slice(0, 100).map((j: any) => {
+    const address = j?.address?.postalAddress ?? {};
+    const country = clean(address.addressCountry, 100);
+    const location = clean([
+      j.location,
+      address.addressLocality,
+      address.addressRegion,
+      country,
+    ].filter(Boolean).join(", "), 250);
+    const jobUrl = clean(j.jobUrl, 1000);
+    const applyUrl = clean(j.applyUrl, 1000);
+    const description = clean(
+      String(j.descriptionPlain || j.descriptionHtml || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&quot;/gi, '"')
+        .replace(/\\s+/g, " "),
+      5000,
+    );
+    return {
+      source: sourceName,
+      external_id: jobUrl || applyUrl,
+      title: clean(j.title, 250),
+      company: employer,
+      location: location || (j.workplaceType === "Remote" ? "Remote" : ""),
+      raw_country: country,
+      description,
+      url: isValidHttpUrl(applyUrl) ? applyUrl : jobUrl,
+      source_listing_url: isValidHttpUrl(jobUrl) ? jobUrl : applyUrl,
+      type: arr(j.employmentType),
+      tags: [clean(j.department, 100), clean(j.team, 100)].filter(Boolean),
+      seniority: "",
+      posted: j.publishedAt,
+      is_remote: j.workplaceType === "Remote",
+    };
+  });
+}
+
 function normalizeRemoteOk(data: any): any[] {
   const listings = Array.isArray(data) ? data.slice(1, 301) : [];
   const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
@@ -1313,7 +1356,7 @@ Deno.serve(async (req) => {
   try {
     const { data: sources, error: sourceError } = await admin
       .from("job_sources")
-      .select("name")
+      .select("name,source_url")
       .eq("is_enabled", true);
 
     if (sourceError) throw sourceError;
@@ -1440,6 +1483,30 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Ashby public posting feeds are employer-specific. Only query a board
+    // after its individual registry row has been explicitly enabled/reviewed.
+    for (const row of sources ?? []) {
+      const sourceName = clean(row.name, 200);
+      if (!sourceName.toLowerCase().startsWith("ashby - ")) continue;
+      try {
+        const boardUrl = new URL(String(row.source_url ?? ""));
+        if (boardUrl.hostname.toLowerCase() !== "jobs.ashbyhq.com") {
+          sourceErrors.push(`${sourceName} has an invalid board URL`);
+          continue;
+        }
+        const boardSlug = boardUrl.pathname.split("/").filter(Boolean).pop();
+        if (!boardSlug) {
+          sourceErrors.push(`${sourceName} has no board identifier`);
+          continue;
+        }
+        const apiUrl = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(boardSlug)}`;
+        tasks.push(fetchJson(apiUrl));
+        taskNames.push(sourceName);
+      } catch {
+        sourceErrors.push(`${sourceName} has an invalid board URL`);
+      }
+    }
+
     const results = await Promise.allSettled(tasks);
 
     const rawJobs: any[] = [];
@@ -1481,6 +1548,8 @@ Deno.serve(async (req) => {
         }
         else if (source === "YubHub") {
           rawJobs.push(...normalizeYubHub(result.value));
+        } else if (source.toLowerCase().startsWith("ashby - ")) {
+          rawJobs.push(...normalizeAshby(result.value, source));
         }
       } catch {
         sourceErrors.push(`${source} returned invalid data`);

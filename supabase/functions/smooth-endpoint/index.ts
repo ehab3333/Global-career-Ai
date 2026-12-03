@@ -1716,7 +1716,7 @@ Deno.serve(async (req) => {
         const reason = result.reason instanceof Error
           ? clean(result.reason.message, 160)
           : "request failed";
-        sourceErrors.push(\`\${source} feed unavailable: \${reason}\`);
+        sourceErrors.push(`${source} feed unavailable: ${reason}`);
         sourceDiagnostics.push({
           source,
           status: "request_failed",
@@ -1780,7 +1780,7 @@ Deno.serve(async (req) => {
           normalized_count: normalizedCount,
         });
       } catch {
-        sourceErrors.push(\`\${source} returned invalid data\`);
+        sourceErrors.push(`${source} returned invalid data`);
         sourceDiagnostics.push({
           source,
           status: "invalid_response",

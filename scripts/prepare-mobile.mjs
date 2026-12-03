@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const source = resolve(root, 'index.html');
 const rootFiles = await readdir(root);
-const duplicateIndexFiles = rootFiles.filter(name => /^index.*\\.html$/i.test(name) && name !== 'index.html');
+const duplicateIndexFiles = rootFiles.filter(name => /^index.*[.]html$/i.test(name) && name !== 'index.html');
 if (duplicateIndexFiles.length) {
   throw new Error(`Remove duplicate root index files; only index.html is allowed: ${duplicateIndexFiles.join(', ')}`);
 }

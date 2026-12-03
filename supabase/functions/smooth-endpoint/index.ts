@@ -859,6 +859,71 @@ function normalizeArbeitnow(data: any): any[] {
 }
 
 
+
+async function fetchNAVJobs(keyword: string): Promise<any> {
+  const token = Deno.env.get("NAV_FEED_TOKEN") ?? "";
+  if (!token) throw new Error("NAV_FEED_TOKEN is not configured");
+  const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+  const feedPages: any[] = [];
+  let nextUrl = "https://pam-stilling-feed.nav.no/api/v1/feed";
+  for (let page = 0; page < 2 && nextUrl; page++) {
+    const parsedUrl = new URL(nextUrl);
+    if (parsedUrl.hostname !== "pam-stilling-feed.nav.no" || parsedUrl.protocol !== "https:") throw new Error("NAV feed returned an unexpected page URL");
+    const feed = await fetchJson(parsedUrl.toString(), { headers });
+    feedPages.push(feed);
+    const next = String(feed?.next_url ?? "");
+    nextUrl = next ? new URL(next, "https://pam-stilling-feed.nav.no").toString() : "";
+  }
+  const words = normalizeSearchText(keyword).split(/\s+/).filter((word: string) => word.length >= 3 && !["the", "and", "for", "with"].includes(word));
+  const candidates = feedPages.flatMap((page: any) => Array.isArray(page?.items) ? page.items : [])
+    .filter((item: any) => String(item?._feed_entry?.status ?? "").toUpperCase() === "ACTIVE")
+    .filter((item: any) => {
+      const haystack = normalizeSearchText(String(item?.title ?? "") + " " + String(item?.content_text ?? ""));
+      return words.some((word: string) => haystack.includes(word));
+    }).slice(0, 18);
+  const details: any[] = [];
+  for (let start = 0; start < candidates.length; start += 6) {
+    const settled = await Promise.allSettled(candidates.slice(start, start + 6).map((item: any) => {
+      const detailUrl = new URL(String(item.url ?? ""), "https://pam-stilling-feed.nav.no");
+      if (detailUrl.hostname !== "pam-stilling-feed.nav.no" || detailUrl.protocol !== "https:") throw new Error("NAV feed item returned an unexpected detail URL");
+      return fetchJson(detailUrl.toString(), { headers });
+    }));
+    for (const result of settled) if (result.status === "fulfilled" && result.value && typeof result.value === "object") details.push(result.value);
+  }
+  return { items: details };
+}
+
+function normalizeNAVFeed(data: any): any[] {
+  const rows = Array.isArray(data?.items) ? data.items : [];
+  return rows.map((entry: any) => {
+    const ad = entry?.ad_content ?? entry?.json ?? entry;
+    const location = Array.isArray(ad?.workLocations) ? ad.workLocations[0] ?? {} : {};
+    const employer = ad?.employer?.name ?? entry?._feed_entry?.businessName ?? "";
+    const sourceUrl = clean(ad?.sourceurl ?? ad?.link ?? entry?.url, 1000);
+    const applyUrl = clean(ad?.applicationUrl ?? ad?.link ?? sourceUrl, 1000);
+    const description = clean(String(ad?.description ?? entry?.content_text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " "), 5000);
+    const active = String(entry?.status ?? entry?._feed_entry?.status ?? "").toUpperCase() === "ACTIVE";
+    const job = {
+      source: "Norway Arbeidsplassen NAV",
+      external_id: clean(ad?.uuid ?? entry?.uuid ?? entry?._feed_entry?.uuid, 200),
+      title: clean(ad?.title ?? ad?.jobtitle ?? entry?.title ?? entry?._feed_entry?.title, 250),
+      company: clean(employer, 200),
+      location: clean([location.city, location.municipal, location.county, location.country || "Norway"].filter(Boolean).join(", "), 250),
+      raw_country: clean(location.country || "Norway", 100),
+      description,
+      url: applyUrl,
+      source_listing_url: sourceUrl,
+      type: [clean(ad?.engagementtype, 100), clean(ad?.extent, 100)].filter(Boolean),
+      tags: arr(ad?.occupationCategories).flatMap((x: any) => [x?.level1, x?.level2]).filter(Boolean),
+      seniority: "",
+      posted: ad?.published ?? ad?.updated ?? entry?.sistEndret ?? null,
+      salary_min: null, salary_max: null, currency: null, remote: false, is_remote: false,
+    };
+    return active && job.external_id && job.title && description.length >= 80 && isValidHttpUrl(applyUrl) && isValidHttpUrl(sourceUrl) && new URL(applyUrl).hostname !== "pam-stilling-feed.nav.no" ? job : null;
+  }).filter(Boolean);
+}
+
+
 function normalizeAshby(data: any, sourceName: string): any[] {
   const rows = Array.isArray(data?.jobs) ? data.jobs : [];
   const employer = clean(sourceName.replace(/^Ashby\\s*-\\s*/i, ""), 200);
@@ -1442,6 +1507,12 @@ Deno.serve(async (req) => {
       taskNames.push("Sweden Platsbanken");
     }
 
+    // NAV permits republication under its API terms; production requires a registered consumer's private JWT.
+    if (enabled.has("norway arbeidsplassen nav")) {
+      tasks.push(fetchNAVJobs(keyword));
+      taskNames.push("Norway Arbeidsplassen NAV");
+    }
+
     // Stripe publishes public vacancies through Greenhouse's Job Board API.
     if (enabled.has("greenhouse - stripe")) {
       tasks.push(fetchGreenhouseStripeJobs(keyword));
@@ -1560,6 +1631,8 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeUSAJobs(result.value));
         } else if (source === "Greenhouse - Stripe") {
           rawJobs.push(...normalizeGreenhouseStripe(result.value));
+        } else if (source === "Norway Arbeidsplassen NAV") {
+          rawJobs.push(...normalizeNAVFeed(result.value));
         } else if (source === "Lever - Spotify") {
           rawJobs.push(...normalizeLeverSpotify(result.value));
         } else if (source === "Himalayas") {

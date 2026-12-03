@@ -53,23 +53,23 @@ const authenticatedHandler = withSupabase(
     if (authError || !authData.user) return jsonResponse({ error: 'unauthorized' }, 401);
     const user = authData.user;
 
-    const { data: currentSubscriptions, error: subscriptionError } = await supabase
+    const { data: subscriptionHistory, error: subscriptionError } = await supabase
       .from('subscriptions')
       .select('status,current_period_end')
       .eq('user_id', user.id)
-      .in('status', ['active', 'trialing'])
-      .limit(10);
+      .limit(1);
     if (subscriptionError) return jsonResponse({ error: 'subscription_lookup_failed' }, 503);
-    const subscriptionPeriods = (currentSubscriptions ?? []).map((subscription: any) =>
-      typeof subscription.current_period_end === 'string'
-        ? Date.parse(subscription.current_period_end)
-        : Number.NaN
-    );
-    if (subscriptionPeriods.some((periodEnd: number) => !Number.isFinite(periodEnd))) {
-      return jsonResponse({ error: 'subscription_period_verification_failed' }, 503);
-    }
-    if (subscriptionPeriods.some((periodEnd: number) => periodEnd > Date.now())) {
-      return jsonResponse({ error: 'subscription_already_active' }, 409);
+    const previousSubscription = subscriptionHistory?.[0] ?? null;
+    if (previousSubscription && ['active', 'trialing'].includes(previousSubscription.status)) {
+      const periodEnd = typeof previousSubscription.current_period_end === 'string'
+        ? Date.parse(previousSubscription.current_period_end)
+        : Number.NaN;
+      if (!Number.isFinite(periodEnd)) {
+        return jsonResponse({ error: 'subscription_period_verification_failed' }, 503);
+      }
+      if (periodEnd > Date.now()) {
+        return jsonResponse({ error: 'subscription_already_active' }, 409);
+      }
     }
 
     const successUrl = new URL('/billing/success', appUrl);
@@ -88,7 +88,9 @@ const authenticatedHandler = withSupabase(
     form.set('subscription_data[metadata][user_id]', user.id);
     form.set('subscription_data[metadata][plan]', body.plan);
     // The agreed 30-day introductory trial applies to the lowest paid tier (monthly).
-    if (body.plan === 'monthly') form.set('subscription_data[trial_period_days]', '30');
+    if (body.plan === 'monthly' && !previousSubscription) {
+      form.set('subscription_data[trial_period_days]', '30');
+    }
     if (user.email) form.set('customer_email', user.email);
 
     const requestId = body.idempotency_key && /^[0-9a-f-]{36}$/i.test(body.idempotency_key)

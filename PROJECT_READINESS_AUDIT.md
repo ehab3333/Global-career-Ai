@@ -217,3 +217,31 @@ REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon, authenticate
 
 Then verify `has_table_privilege` for all public tables, inspect default ACLs again, and run the full application/RLS regression suite. This SQL is a proposal only; no production ACL or default-privilege change was executed.
 
+
+
+## Supplemental entitlement review — 2026-12-04
+
+A direct database-function review found two additional entitlement inconsistencies:
+
+1. **Advanced AI job-match RPC bypass.** The live public.search_jobs_ai(...) function is SECURITY DEFINER, and the authenticated role has EXECUTE permission. It checks only that auth.uid() is non-null; it does not check public.subscriptions. The Edge Function ai-job-match now checks subscription status, but a signed-in user can call the RPC directly through the Data API and bypass that Edge Function gate. This bypasses the premium semantic/AI matching entitlement (ordinary keyword job search remains free by product design). The anon role cannot execute this RPC.
+2. **Null-period subscription bypass in free-opportunity claims.** The live public.claim_free_opportunity(uuid) function treats an active or trialing subscription with current_period_end IS NULL as paid. This can bypass the five-save/track free-opportunity cap if such a row exists. Current live public.subscriptions has zero rows, but the rule should still fail closed.
+
+### Required database-side corrections — not applied
+
+After migration history is recovered, add a reviewed migration that:
+
+- Updates public.search_jobs_ai so its query predicate also requires an authenticated user's subscription to have status active or trialing, a non-null current_period_end, and current_period_end > now(). Keep the Edge Function subscription check as defense in depth.
+- Updates public.claim_free_opportunity to require a non-null future current_period_end; remove the current IS NULL OR ... allowance.
+- Changes public.reserve_ai_generation_quota_v1 from 8 to the agreed 4 daily AI requests for regular accounts, preserving the explicitly approved test-account behavior.
+- Updates the AI Edge Function's daily_limit error metadata from 8 to 4 only in the same release as the database quota migration.
+
+### Required entitlement regression tests
+
+- Free authenticated account calling search_jobs_ai directly is denied.
+- Active/trialing subscriber with a non-null future period end can call the RPC.
+- Expired, canceled, missing-period, and database-verification-failure cases fail closed.
+- Free save/track actions stop at five distinct claimed opportunities; a paid subscription with missing/expired period end does not bypass that cap.
+- Regular AI account is limited to four successful generations per day, including concurrent reservations; failed generations release reservations; approved test accounts retain their explicit test policy.
+
+No live RPC definition, quota, subscription row, or database migration was changed during this review.
+

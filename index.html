@@ -525,7 +525,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadAdminEmployerReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadEmployerAdminReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){

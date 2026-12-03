@@ -658,7 +658,18 @@ async function generateStandaloneJobAI(action){
  finally{if(button)button.disabled=false;}
 }
 function renderJobs(jobs){
- const box=$("results");box.innerHTML="";if(!jobs.length){box.textContent="No available opportunities were returned. Try a broader keyword or country.";return;}
+ const box=$("results");box.innerHTML="";if(!jobs.length){
+  const note=document.createElement("p");note.textContent="No matching listings were found in the connected feeds. You can also search these platforms directly; their results open on the original platform.";
+  const links=document.createElement("div");links.className="actions";
+  const keyword=jobsSearchParams?.keyword||$("keyword").value.trim();
+  const country=jobsSearchParams?.country||$("country").value.trim();
+  const li=new URL("https://www.linkedin.com/jobs/search/");li.searchParams.set("keywords",keyword);if(country&&!/^(remote|worldwide|anywhere|global)$/i.test(country))li.searchParams.set("location",country);
+  const indeed=new URL("https://www.indeed.com/jobs");indeed.searchParams.set("q",keyword);if(country&&!/^(remote|worldwide|anywhere|global)$/i.test(country))indeed.searchParams.set("l",country);
+  for(const [label,url] of [["Search LinkedIn Jobs",li.toString()],["Search Indeed Jobs",indeed.toString()]]){
+   const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="button secondary";a.textContent=label;links.append(a);
+  }
+  box.append(note,links);return;
+}
  for(const j of jobs){
   if(!j.url||safeUrl(j.url)==="#")continue;
   const card=document.createElement("article");card.className="job";

@@ -55,12 +55,20 @@ const authenticatedHandler = withSupabase(
 
     const { data: currentSubscriptions, error: subscriptionError } = await supabase
       .from('subscriptions')
-      .select('status')
+      .select('status,current_period_end')
       .eq('user_id', user.id)
       .in('status', ['active', 'trialing'])
-      .limit(1);
+      .limit(10);
     if (subscriptionError) return jsonResponse({ error: 'subscription_lookup_failed' }, 503);
-    if (currentSubscriptions && currentSubscriptions.length > 0) {
+    const subscriptionPeriods = (currentSubscriptions ?? []).map((subscription: any) =>
+      typeof subscription.current_period_end === 'string'
+        ? Date.parse(subscription.current_period_end)
+        : Number.NaN
+    );
+    if (subscriptionPeriods.some((periodEnd: number) => !Number.isFinite(periodEnd))) {
+      return jsonResponse({ error: 'subscription_period_verification_failed' }, 503);
+    }
+    if (subscriptionPeriods.some((periodEnd: number) => periodEnd > Date.now())) {
       return jsonResponse({ error: 'subscription_already_active' }, 409);
     }
 

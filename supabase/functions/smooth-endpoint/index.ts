@@ -663,9 +663,13 @@ function isValidHttpUrl(value: unknown): boolean {
   }
 }
 
-async function fetchJson(url: string): Promise<any> {
+async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...((init.headers ?? {}) as Record<string, string>),
+    },
     signal: AbortSignal.timeout(15000),
   });
 
@@ -1127,6 +1131,7 @@ Deno.serve(async (req) => {
 
     const tasks: Promise<any>[] = [];
     const taskNames: string[] = [];
+    const sourceErrors: string[] = [];
 
 
     // USAJOBS is a U.S.-only federal vacancy source. Do not query it for
@@ -1204,7 +1209,6 @@ Deno.serve(async (req) => {
     const results = await Promise.allSettled(tasks);
 
     const rawJobs: any[] = [];
-    const sourceErrors: string[] = [];
     const successfulSources = new Set<string>();
 
     results.forEach((result, index) => {

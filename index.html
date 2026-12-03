@@ -872,7 +872,8 @@ async function loadAdminSourceQuality(){
   const p=data.progress||{eligible:0,checked:0,pending:0,reachable:0,redirected:0,not_found:0,access_blocked:0,server_error:0,invalid_url:0,check_error:0,last_checked_at:null};
   const pct=p.eligible?Math.round((p.checked/p.eligible)*100):0;
   const summary=document.createElement("div");summary.className="admin-report-grid";
-  const cards=[["Eligible active jobs",p.eligible],["Links checked",p.checked],["Waiting",p.pending],["Completion",pct+"%"],["Reachable",p.reachable],["Redirected",p.redirected],["Not found",p.not_found],["Blocked",p.access_blocked],["Invalid URL",p.invalid_url],["Check errors",p.check_error]];
+  const enabledCount=(data.sources||[]).filter(s=>s.is_enabled===true).length;
+  const cards=[["Registered sources",(data.sources||[]).length],["Enabled integrations",enabledCount],["Eligible active jobs",p.eligible],["Links checked",p.checked],["Waiting",p.pending],["Completion",pct+"%"],["Reachable",p.reachable],["Redirected",p.redirected],["Not found",p.not_found],["Blocked",p.access_blocked],["Invalid URL",p.invalid_url],["Check errors",p.check_error]];
   cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="admin-report-stat";const small=document.createElement("div");small.className="small";small.textContent=label;const strong=document.createElement("strong");strong.textContent=String(value);card.append(small,strong);summary.append(card);});
   box.append(summary);
   const progressWrap=document.createElement("div");progressWrap.style.cssText="margin:14px 0 20px";
@@ -881,9 +882,9 @@ async function loadAdminSourceQuality(){
   const last=document.createElement("div");last.className="small";last.style.marginTop="6px";last.textContent="Latest link check: "+(p.last_checked_at?new Date(p.last_checked_at).toLocaleString():"Not checked yet");
   progressWrap.append(progressLabel,progress,last);box.append(progressWrap);
   const tableWrap=document.createElement("div");tableWrap.style.overflowX="auto";
-  const table=document.createElement("table");table.className="admin-source-table";table.style.minWidth="1120px";
+  const table=document.createElement("table");table.className="admin-source-table";table.style.minWidth="1260px";
   const thead=document.createElement("thead");const tr=document.createElement("tr");
-  for(const label of ["Source","Origin type","Identity review","Eligible jobs","Checked","Progress","Reachable","Redirected","Not found","Blocked","Invalid / errors","Waiting","Last checked"]){const th=document.createElement("th");th.textContent=label;tr.append(th);}
+  for(const label of ["Source","Connection","Origin type","Identity review","Eligible jobs","Checked","Progress","Reachable","Redirected","Not found","Blocked","Invalid / errors","Waiting","Last checked"]){const th=document.createElement("th");th.textContent=label;tr.append(th);}
   thead.append(tr);table.append(thead);
   const tbody=document.createElement("tbody");
   const labels={official_government_portal:"Government employment portal",public_job_api:"Public job API/feed",third_party_aggregator:"Third-party aggregator",employer_career_site:"Employer careers site",unknown:"Unclassified source"};
@@ -891,12 +892,12 @@ async function loadAdminSourceQuality(){
   const sorted=[...(data.sources||[])].sort((a,b)=>(b.link_progress?.eligible||0)-(a.link_progress?.eligible||0)||a.name.localeCompare(b.name));
   for(const source of sorted){
    const s=source.link_progress||{};const row=document.createElement("tr");const percent=s.eligible?Math.round((s.checked/s.eligible)*100):0;
-   const values=[source.name,labels[source.source_class]||labels.unknown,identity[source.source_identity_status]||identity.not_reviewed,s.eligible||0,s.checked||0,percent+"%",s.reachable||0,s.redirected||0,s.not_found||0,s.access_blocked||0,(s.invalid_url||0)+" / "+(s.check_error||0),s.pending||0,s.last_checked_at?new Date(s.last_checked_at).toLocaleString():"—"];
+   const values=[source.name,source.is_enabled?"Enabled · live search":"Disabled · connector pending",labels[source.source_class]||labels.unknown,identity[source.source_identity_status]||identity.not_reviewed,s.eligible||0,s.checked||0,percent+"%",s.reachable||0,s.redirected||0,s.not_found||0,s.access_blocked||0,(s.invalid_url||0)+" / "+(s.check_error||0),s.pending||0,s.last_checked_at?new Date(s.last_checked_at).toLocaleString():"—"];
    values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);row.append(td);});
    tbody.append(row);
   }
   table.append(tbody);tableWrap.append(table);box.append(tableWrap);
-  msg("sourceQualityMessage","Loaded "+(data.sources||[]).length+" registered sources. Progress is calculated from active, non-suspended jobs; link reachability does not verify vacancy authenticity or employer identity.","good");
+  msg("sourceQualityMessage","Loaded "+(data.sources||[]).length+" registered sources; "+enabledCount+" are enabled for live search. Disabled entries are not active feeds. Progress is calculated from active, non-suspended jobs; link reachability does not verify vacancy authenticity or employer identity.","good");
  }catch(error){msg("sourceQualityMessage",error.message||"Could not load source quality.","error");}
 }
 async function checkNextJobLinks(){

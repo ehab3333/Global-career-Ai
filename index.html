@@ -148,7 +148,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 
 <section class="panel hidden" id="adminReports">
  <div class="section-head"><div><h2>Report Review Dashboard</h2><p class="muted">Restricted workspace for authorized administrators.</p></div><span class="pill">Admin only</span></div>
- <div class="notice">Review each report before taking action. Changing a report status does not automatically delete or hide the job listing.</div>
+ <div class="notice">Review the source and application link before deciding. A confirmed suspension removes the listing from public search but preserves the job record, report and review history. No job is deleted automatically.</div>
  <div class="admin-report-grid" id="adminReportStats">
   <div class="admin-report-stat"><div class="small">Pending review</div><strong id="reportPendingCount">—</strong></div>
   <div class="admin-report-stat"><div class="small">Under review</div><strong id="reportReviewCount">—</strong></div>
@@ -886,6 +886,15 @@ async function loadAdminReports(){
    for(const [label,url] of links){if(!url)continue;const href=safeUrl(url);if(href==="#")continue;const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open "+label;card.append(a);card.append(document.createTextNode(" "));}
    if(r.reviewed_at){const reviewed=document.createElement("p");reviewed.className="admin-report-meta";reviewed.textContent="Last reviewed: "+new Date(r.reviewed_at).toLocaleString()+" · Reviewer ID: "+(r.reviewed_by||"Unavailable");card.append(reviewed);}
    if(r.resolution_note){const note=document.createElement("p");note.textContent="Review note: "+r.resolution_note;card.append(note);}
+   if(r.audit_history?.length){
+    const historyTitle=document.createElement("p");historyTitle.className="admin-report-meta";historyTitle.textContent="Moderation history";card.append(historyTitle);
+    for(const item of r.audit_history){
+     const entry=document.createElement("p");entry.className="admin-report-meta";
+     const actionLabel={report_reviewed:"Report reviewed",job_suspended:"Listing suspended from public search",job_restored:"Listing restored to public search"}[item.action]||item.action;
+     entry.textContent=[new Date(item.created_at).toLocaleString(),actionLabel,(item.previous_moderation_status||"—")+" → "+(item.new_moderation_status||"—"),item.reason||""].filter(Boolean).join(" · ");
+     card.append(entry);
+    }
+   }
    const controls=document.createElement("div");controls.className="grid";
    const statusWrap=document.createElement("div");const statusLabel=document.createElement("label");statusLabel.textContent="Report decision";
    const status=document.createElement("select");

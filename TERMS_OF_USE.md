@@ -1,125 +1,122 @@
-# Global Career AI — Terms of Use
+# Global Career AI — Terms of Use (Legal Review Draft)
 
-**Draft version:** 1.0  
-**Last updated:** 3 December 2026  
-**Website:** https://global-career-ai.vercel.app/  
-**Operator:** Global Career AI, an independently operated digital project currently operated from Egypt. It is not represented as an incorporated company or as an agent of any employer, government, job board, or data provider.
+**Version:** 1.1 — draft for Egyptian and cross-border legal review  
+**Prepared:** 3 December 2026  
+**Service:** https://global-career-ai.vercel.app/  
+**Contact:** careeraiglobal@gmail.com
 
-> **Publication notice:** This is an operational draft for the website. Before treating it as legally final, have it reviewed for the laws of the countries where the service is offered, especially consumer protection, privacy, electronic communications, advertising, subscriptions, and employment/recruitment rules. Do not describe Global Career AI as a licensed recruitment agency unless it obtains the required licences.
+> **IMPORTANT — NOT YET APPROVED FOR PUBLICATION.** This draft is not a legal opinion, regulatory approval, licence, or guarantee against liability. The operator must obtain advice from an Egyptian lawyer qualified in data protection, e-commerce/consumer protection, and employment/recruitment regulation, and must obtain any required permits before processing personal data or conducting regulated activity. Do not publish this draft as “legally compliant” until the checklist in LEGAL_COMPLIANCE_ACTION_PLAN.md is completed.
 
-## 1. Agreement and eligibility
+## 1. Operator identity and acceptance
 
-By accessing or using Global Career AI (the “Service”), you agree to these Terms. If you do not agree, do not use the Service. You must be legally able to use online services in your jurisdiction. If you use the Service for an organisation, you confirm that you are authorised to accept these Terms on its behalf.
+Global Career AI is currently an independently operated digital project. It is not represented as an incorporated company, licensed recruitment agency, government service, employer, or agent of any job provider. The person or legal entity that will be the contracting operator, its legal address, registration details (if any), and applicable contact details must be accurately disclosed on the Service before paid transactions or other legally regulated activity. No business registration, recruitment licence, or regulatory approval is claimed by this document.
 
-## 2. What the Service provides
+By using the Service, you agree to these Terms to the extent they are enforceable under mandatory law. If you do not agree, do not use the Service. If you use the Service for an organisation, you confirm that you are authorised to do so.
 
-Global Career AI is a job-discovery and career-support platform. It may:
-- search, index, organise, and display job advertisements from employers, public employment services, authorised APIs, open-data feeds, and other sources whose terms permit the relevant use;
-- provide filters, saved opportunities, application tracking, and links to original vacancy or application pages;
-- offer optional AI-assisted career guidance, CV drafting, cover-letter drafting, and interview preparation;
-- provide free and paid features, subject to the plan and limits displayed at the time of use.
+## 2. Nature and limits of the Service
 
-The Service is an information and technology platform. Unless expressly stated otherwise, it is not the employer, recruiter, staffing agency, immigration adviser, or representative of a listed organisation.
+The Service is designed as a job-discovery and career-information technology platform. It may index and display vacancy information, provide search and filters, save opportunities, track applications at the user's direction, and offer optional AI-assisted drafting and career-support tools.
 
-## 3. Job listing sources, accuracy, and freshness
+Unless a separate written agreement and all required licences expressly provide otherwise, the Service does **not**:
+- recruit, select, shortlist, recommend, employ, place, or supply workers to employers;
+- negotiate employment terms or represent either an applicant or employer;
+- guarantee a vacancy, interview, offer, hiring, salary, visa, work permit, or immigration outcome;
+- collect application fees or recruitment fees on behalf of employers;
+- provide legal, immigration, financial, or professional employment advice.
 
-Job information may be supplied by third parties and may change without notice. We aim to identify the source and provide a direct link to the original advertisement or application system where available. We may normalise, translate, categorise, summarise, or otherwise format listing information for search and accessibility.
+The Service must not be described or marketed as a recruitment agency, employment office, staffing company, or licensed intermediary unless the operator first obtains all approvals required in the relevant jurisdiction.
 
-We take reasonable operational steps to monitor freshness and remove or update listings when source feeds report that they have expired, been withdrawn, deleted, or changed. However, we cannot guarantee that every listing is current, complete, accurate, available, or suitable at the moment you view it. An employer may close a vacancy before a feed is updated.
+## 3. Job advertisements and source permissions
 
-Always verify the requirements, salary, location, work authorisation, visa conditions, closing date, and application instructions on the employer's or original provider's website before applying. Where the original application link is provided, submit your application through that original system. Never pay an individual or unofficial intermediary merely to apply for a job.
+Vacancy information may originate from employers, public employment services, authorised APIs, open-data portals, and third-party feeds. A source may be used only after its licence, terms, API conditions, attribution rules, commercial-use permission, and any required written approval have been checked and recorded. Public accessibility, an API endpoint, an open-data label, or a technical ability to retrieve information does not by itself establish permission for commercial republication.
 
-## 4. Third-party sources and attribution
+We will identify the source where required, preserve required attribution, and provide a direct link to the original vacancy or application page where permitted. We will not knowingly bypass authentication, access controls, rate limits, paywalls, robots restrictions, or contractual restrictions. We will not scrape a source where its terms prohibit that use.
 
-A listing may be governed by the source provider's own terms, licence, attribution requirements, and removal rules. We will preserve required source attribution and links and will not knowingly use a feed or API in a way that exceeds the permission granted by its provider. A source's appearance on the Service does not imply endorsement, partnership, or affiliation unless we expressly say so.
+A source's appearance on the Service does not imply endorsement, partnership, or affiliation. We may disable a source immediately if permission is unclear, withdrawn, or breached.
 
-We may temporarily disable a source or remove its listings if access permission is withdrawn, a provider's terms change, a technical or legal issue arises, or we cannot reliably maintain listing status.
+## 4. Accuracy, expiry, and reporting
 
-## 5. Accounts and security
+Third-party vacancies can change or close without notice. We will use reasonable, documented procedures to process provider updates, withdrawals, expiry dates, and removal requests. We do not guarantee that every listing is current, complete, accurate, available, or suitable at the moment it is viewed.
 
-You are responsible for keeping your login credentials confidential, providing accurate account information, and activity conducted through your account. Notify us promptly if you suspect unauthorised access. We may suspend or restrict accounts used for fraud, abuse, security attacks, scraping outside permitted access, or violations of these Terms.
+Users must verify all details on the employer's or original provider's page, including employer identity, job requirements, salary, location, closing date, work authorisation, visa conditions, and application instructions. Apply through the original application system where available. Do not pay an unofficial person or intermediary to obtain an interview or job.
 
-## 6. Acceptable use
+To report a false, expired, misleading, infringing, or potentially fraudulent listing, contact careeraiglobal@gmail.com and include the listing URL, source, and reason. We will review reports promptly and may hide a listing while checking it. This reporting channel is not a substitute for any statutory complaint right.
 
-You must not:
-- use the Service for unlawful, fraudulent, deceptive, discriminatory, or harmful purposes;
-- publish fake vacancies, impersonate employers or applicants, or misrepresent the origin of a listing;
-- harvest personal data, scrape the Service, reverse engineer it, bypass rate limits, or interfere with its operation without written permission;
-- use job advertisements or contact details to spam, harass, stalk, or unlawfully profile people;
-- attempt to bypass subscription limits, access controls, or security measures;
-- upload content that infringes another person's rights or contains malware;
-- use AI outputs as the sole basis for an employment, immigration, legal, or other high-impact decision.
+## 5. Accounts and user responsibilities
 
-## 7. AI-assisted features
+Users must provide accurate information, keep credentials secure, and notify us of suspected unauthorised access. Users must not impersonate another person, submit false credentials, upload unlawful content, or use the Service to harass, discriminate, spam, or unlawfully profile others.
 
-AI-generated content is provided as a drafting and decision-support aid, not as a guarantee of correctness or professional advice. AI may produce incomplete or inaccurate text. You must review and correct all CVs, cover letters, interview answers, and career suggestions before relying on or submitting them.
+Users remain responsible for the accuracy of their CVs, profiles, applications, and other submissions. Do not upload another person's personal or confidential information unless you have the required authority and lawful basis.
 
-You are responsible for confirming that any personal details, qualifications, experience, language skills, dates, and achievements in generated materials are true. The Service should not knowingly invent credentials or employment history. Do not submit confidential information about another person unless you have a lawful basis and permission to do so.
+## 6. AI-assisted features
 
-## 8. Applications and employment outcomes
+AI-generated material is an assistive draft, not verified fact or professional advice. AI may be inaccurate, incomplete, biased, or unsuitable. Users must review all AI-generated CVs, cover letters, interview answers, and recommendations before use. Users must not rely on AI output as the sole basis for employment, immigration, legal, or other high-impact decisions.
 
-Global Career AI does not guarantee that an employer will review an application, contact you, interview you, make an offer, sponsor a visa, or hire you. Hiring decisions are made by employers and their authorised representatives. We do not control employer conduct, working conditions, recruitment fees, visa decisions, or the accuracy of third-party websites.
+The Service must not knowingly invent a user's qualifications, employment history, achievements, language ability, or contact details. The user is responsible for confirming the truth of all information submitted to an employer.
 
-You are responsible for assessing employers and opportunities, checking local employment and immigration requirements, and deciding whether to apply.
+AI processing may involve third-party technology providers. The applicable Privacy Notice must identify the relevant providers/categories, data sent, purposes, locations, safeguards, and legal permissions before such processing is enabled.
 
-## 9. Free features, subscriptions, and payments
+## 7. Privacy and personal data
 
-Some features may be free, while others may require a paid subscription or be subject to usage limits. The applicable plan, price, billing period, renewal, cancellation method, and included limits must be shown to you before purchase.
+Personal data will be collected and processed only after the operator has completed the required legal and regulatory steps, including any applicable controller/processor licence or permit, approved consent mechanisms, and cross-border transfer authorisations. The separate Privacy Notice must be presented before data collection and must accurately describe actual processing.
 
-If subscriptions or payments are enabled, payment processing may be handled by a third-party payment provider under its own terms. Unless mandatory law or the displayed purchase terms provide otherwise, cancelling a subscription stops future renewal but does not automatically refund a period already paid. Nothing in these Terms limits non-waivable consumer rights.
+Nothing in these Terms is intended to obtain a blanket consent to unrelated processing, direct marketing, sensitive-data processing, or international transfers. Consent must be specific, informed, recorded, and withdrawable where required by law.
 
-We may change plan features or prices prospectively. We will provide any notice required by applicable law and will not retroactively charge a different price for a completed purchase.
+## 8. Third-party websites and employers
 
-## 10. Advertising and affiliate links
+The Service does not control third-party websites, employers, recruiters, advertisers, payment providers, or government services. Their terms and privacy notices apply to their own services. Users should independently verify the identity and legitimacy of any employer or external website before sharing information or making payments.
 
-The Service may display clearly identified advertising, sponsored placements, or affiliate links. Paid placement does not mean that a job, employer, product, or service is independently verified or endorsed by us. Advertising will not change the factual status of a vacancy. Users should make their own assessment before clicking, purchasing, or applying.
+## 9. Fees, subscriptions, and cancellation
 
-## 11. Intellectual property
+No paid feature may be offered until the operator identity, tax/consumer disclosures, payment provider terms, price, billing interval, automatic renewal (if any), cancellation process, refund rules, and customer support process have been reviewed and displayed clearly before purchase.
 
-The Service's software, design, branding, and original materials are owned by or licensed to its operator, except for third-party materials. Job advertisements, employer names, logos, and source content remain subject to the rights and licences of their respective owners. You receive a limited, personal, revocable, non-transferable right to use the Service for lawful job-search and career purposes.
+If subscriptions are later enabled, the exact plan and price shown at checkout will govern, subject to mandatory consumer law. Nothing in these Terms waives a non-excludable right to cancel, refund, compensation, or other consumer remedy. A cancellation must be as accessible as the applicable law requires.
 
-## 12. Privacy and personal data
+## 10. Advertising and affiliate relationships
 
-Our Privacy Policy explains what personal data we collect, why we use it, our lawful bases where applicable, retention, service providers, international transfers, cookies, and how to exercise privacy rights. The Privacy Policy is separate from these Terms and should be published at a clearly accessible URL before account registration or collection of personal data.
+Advertising, sponsored results, and affiliate links (if used) must be clearly labelled and distinguishable from organic job results. Payment or sponsorship must not be represented as independent verification or endorsement. Ads must not be presented as vacancies unless they are genuine job advertisements with valid source and application information.
 
-Where third-party job feeds contain personal information, we will use it only for the permitted job-discovery purpose, provide appropriate information, limit retention, and handle applicable access or deletion requests in accordance with relevant law and source-provider obligations.
+Cookies, local storage, advertising identifiers, and personalised advertising must be handled under the separate Cookie/Consent Notice and applicable laws and platform policies. Where consent is required, non-essential tracking and personalised advertising must not run before valid consent.
 
-## 13. Availability, suspension, and changes
+## 11. Intellectual property and takedown requests
 
-We aim to keep the Service available but do not promise uninterrupted or error-free operation. We may change, suspend, or discontinue features, sources, or parts of the Service for maintenance, security, legal compliance, provider restrictions, or business reasons. Where reasonably practicable, we will provide notice of material changes.
+Software, design, and original materials are owned by or licensed to the operator. Third-party job content, marks, and logos remain the property of their respective owners and are displayed only to the extent permitted by applicable licences and law.
 
-## 14. Disclaimers and limitation of liability
+Rights holders and source providers may send a notice to careeraiglobal@gmail.com identifying the material, its URL, their rights, and the requested action. We may temporarily disable disputed material while assessing a sufficiently detailed notice. We do not waive any legal defence or statutory process.
 
-To the extent permitted by applicable law, the Service is provided on an “as available” basis. We do not warrant that listings or AI outputs will be error-free, uninterrupted, or suitable for a particular purpose.
+## 12. Security, availability, and suspension
 
-To the extent permitted by law, Global Career AI is not liable for indirect or consequential loss, lost opportunities, lost profits, decisions made in reliance on third-party listings or AI output, employer actions, or external website content. Nothing in these Terms excludes liability that cannot lawfully be excluded, including liability for fraud, wilful misconduct, or mandatory consumer rights.
+We will maintain proportionate technical and organisational safeguards appropriate to the data and risks, subject to applicable law and the permissions granted by regulators. No internet service can guarantee absolute security or uninterrupted availability.
 
-## 15. Indemnity
+We may suspend accounts, AI features, sources, or the entire Service where reasonably necessary for security, legal compliance, provider restrictions, or risk containment. We may remove data when required by law, source-provider terms, or a valid rights request, subject to lawful retention duties.
 
-To the extent permitted by applicable law, you agree to be responsible for losses and reasonable costs arising from your unlawful use of the Service, your material breach of these Terms, or your infringement of another person's rights.
+## 13. Disclaimers and liability
 
-## 16. Governing law and disputes
+To the maximum extent permitted by applicable law, the Service is provided on an “as available” basis and we do not warrant uninterrupted operation or that third-party listings or AI outputs will be error-free.
 
-These Terms are intended to be interpreted consistently with applicable mandatory laws. Any governing-law and dispute-resolution clause must be reviewed and completed by qualified counsel before publication, taking account of the operator's location and the countries in which consumers are targeted. Nothing here removes mandatory rights available to consumers under their local law.
+Nothing in these Terms excludes or limits liability that cannot lawfully be excluded, including mandatory consumer rights, liability for fraud, or liability for intentional misconduct. Any limitation for other categories of loss applies only to the extent permitted by the law governing the relevant user and transaction. No clause transfers to users duties that the law places on the operator.
 
-## 17. Contact
+## 14. Changes and governing law
 
-For questions, listing corrections, source attribution, privacy requests, or complaints:
+We may revise these Terms to reflect changes in the Service, law, or provider conditions. Material changes will be notified where required. The governing law, competent courts, and dispute procedure must be completed by qualified Egyptian counsel before publication and must not deprive users of mandatory protections in their country of residence.
 
-- **Project:** Global Career AI
-- **Website:** https://global-career-ai.vercel.app/
-- **Email:** careeraiglobal@gmail.com
+## 15. Contact
 
-Please include the listing URL and source name when reporting a job that is expired, inaccurate, misleading, or potentially fraudulent.
+Global Career AI  
+Website: https://global-career-ai.vercel.app/  
+Email: careeraiglobal@gmail.com
+
+This email is for support, privacy requests, corrections, complaints, and rights-holder notices. It is not an emergency or government reporting service.
 
 ---
 
-## Implementation checklist before publishing
+## Mandatory pre-publication controls
 
-- Publish this document at a stable public URL and link it in the website footer, account registration, and subscription checkout.
-- Publish a separate Privacy Policy and Cookie/Tracking notice; do not treat these Terms as a substitute.
-- Add a clear source label and original listing/application link to every job card and detail page.
-- Implement source-specific expiry, update, withdrawal, and deletion handling before enabling each feed.
-- Show plan limits, renewal terms, cancellation instructions, and total price before payment.
-- Add a reporting route for expired, fraudulent, or inaccurate listings.
-- Have local counsel review the final documents for Egypt and the target markets before launch.
+1. Complete the legal operator identity and confirm the correct business/legal form.
+2. Obtain Egyptian legal advice on whether the actual job-board model requires employment/recruitment activity approval under current law.
+3. Obtain required PDPC controller/processor permission and cross-border data transfer permission before collecting or transferring personal data.
+4. Publish and implement a separate Privacy Notice and Cookie/Consent Notice based on verified data flows.
+5. Verify every job source's commercial display/republication rights and maintain evidence.
+6. Implement source-specific withdrawal/expiry processing and a takedown channel.
+7. Do not activate paid subscriptions, direct marketing, or personalised ads until their legal and consent requirements are met.
+8. Obtain jurisdiction-specific review before deliberately targeting users in the EEA, UK, Switzerland, or other regulated markets.

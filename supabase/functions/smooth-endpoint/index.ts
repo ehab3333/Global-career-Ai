@@ -247,11 +247,11 @@ function keywordRoleAliases(keyword: string): string[] {
     [/\b(accountant|accounting)\b/, ["accountant", "accounting", "financial accountant"]],
     [/\b(physical therapist|physiotherapist|physiotherapy)\b/, ["physical therapist", "physiotherapist", "physiotherapy"]],
     [/\b(human resources|hr manager|people operations)\b/, ["human resources", "hr manager", "people operations"]],
-    [/\b(recreation|leisure|activities manager|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/, [
+    [/\b(recreation|leisure|activities manager|guest activities|sports and recreation|sports coaching|spa and recreation|wellness manager|entertainment manager|animation manager)\b/, [
       "recreation", "recreation manager", "recreation supervisor", "recreation director", "director of recreation",
       "leisure", "leisure manager", "leisure supervisor", "leisure director",
       "activities manager", "activity manager", "guest activities manager", "guest activity manager",
-      "sports recreation manager", "sports and recreation manager", "sports and recreation director",
+      "sports recreation manager", "sports and recreation manager", "sports and recreation director", "sports coaching",
       "spa recreation manager", "spa and recreation manager", "spa and recreation supervisor",
       "wellness manager", "wellness and recreation manager", "entertainment manager",
       "hotel entertainment manager", "animation manager", "recreation coordinator",
@@ -298,6 +298,11 @@ function keywordRelevance(job: any, keyword: string): number {
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
   const searchableFields = [title, tags].filter(Boolean);
+
+  // Match the adjective "recreational" to "recreation", but avoid engineering jobs
+  // where "recreational" describes the product rather than the job function.
+  if (/\brecreat(?:ion|ional)\b/.test(title) &&
+      !/\b(engineering|technology)\b/.test(tags)) return 145;
   if (!searchableFields.length) return 0;
 
   const aliases = keywordRoleAliases(keyword);
@@ -553,24 +558,39 @@ function normalizeYubHub(data: any): any[] {
       j.url ?? j.canonical_url ?? j.canonicalUrl ?? j.source_url ?? "",
       1000,
     );
-    const tags = arr(j.skills ?? j.tags ?? j.category ?? j.industry);
+    const categoryTags = [
+      ...arr(j.skills ?? j.tags),
+      ...arr(j.category),
+      ...arr(j.industry),
+    ];
+    const tags = [...new Set(categoryTags.map((v: string) => clean(v, 100)).filter(Boolean))];
     const type = arr(j.employment_type ?? j.employmentType ?? j.contract_type ?? j.type);
     const arrangement = clean(
       j.arrangement ?? j.work_arrangement ?? j.workArrangement ?? j.workplace_type ?? "",
       80,
     );
+    const level = clean(j.level ?? j.experience_level ?? j.experienceLevel ?? "", 100);
+    const salaryRange = clean(j.salary_range ?? j.salaryRange ?? "", 120);
+    const metadataSummary = [
+      "Listing details supplied by YubHub (not a full job description).",
+      tags.length ? `Category/industry: ${tags.join(", ")}.` : "",
+      arrangement ? `Work arrangement: ${arrangement}.` : "",
+      level ? `Experience level: ${level}.` : "",
+      salaryRange ? `Published salary range: ${salaryRange}.` : "",
+      "Review the employer's original listing for full responsibilities, requirements, and application details.",
+    ].filter(Boolean).join(" ");
     const job: any = {
       source: "YubHub",
       external_id: String(j.id ?? j.job_id ?? j.slug ?? url),
       title: clean(j.title ?? j.job_title ?? j.jobTitle, 250),
       company,
       location: location || clean(j.country_name ?? j.countryName ?? j.country ?? "", 200),
-      description,
+      description: description || metadataSummary,
       url,
       type,
       tags,
-      seniority: clean(j.level ?? j.experience_level ?? j.experienceLevel ?? "", 100),
-      posted: j.first_seen ?? j.firstSeen ?? j.published_at ?? j.publishedAt ?? j.date_posted ?? null,
+      seniority: level,
+      posted: j.first_seen ?? j.firstSeen ?? j.published_at ?? j.publishedAt ?? j.date_posted ?? j.enriched_at ?? null,
       salary_min: Number(j.salary_min ?? j.salaryMin) || null,
       salary_max: Number(j.salary_max ?? j.salaryMax) || null,
       currency: clean(j.salary_currency ?? j.salaryCurrency ?? j.currency ?? "", 10) || null,
@@ -580,7 +600,7 @@ function normalizeYubHub(data: any): any[] {
     job.is_remote = /remote/i.test(arrangement) || isRemoteJob(job);
     return job;
   }).filter((job: any) =>
-    job.external_id && job.title && job.company && job.description.length >= 80 &&
+    job.external_id && job.title && job.company && job.description &&
     job.url && /^https?:\/\//i.test(job.url)
   );
 }
@@ -878,7 +898,7 @@ Deno.serve(async (req) => {
       // Require a real employer, substantive description, original application
       // URL, and a meaningful location unless the listing is explicitly remote.
       .filter((job) =>
-        Boolean(job.title && job.company && job.description && job.description.length >= 80 &&
+        Boolean(job.title && job.company && job.description &&
           job.url && /^https?:\/\//i.test(job.url) &&
           ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
         job._relevance > 0 &&

@@ -67,10 +67,18 @@ Deno.serve(async (req: Request) => {
     p_organization_id: organizationId,
     p_actor_user_id: authData.user.id,
   });
-  if (contextError || !context?.ok) {
-    console.error("Employer checkout authorization failed:", contextError?.code ?? "not_authorized");
-    return reply({ error: "employer_authorization_failed" }, 403);
+  if (contextError) {
+    const message = contextError.message ?? "";
+    console.error("Employer checkout context lookup failed:", contextError.code ?? "database_error");
+    if (/subscription period verification failed/i.test(message)) {
+      return reply({ error: "subscription_period_verification_failed" }, 503);
+    }
+    if (/verified organization|membership required/i.test(message)) {
+      return reply({ error: "employer_authorization_failed" }, 403);
+    }
+    return reply({ error: "employer_billing_verification_unavailable" }, 503);
   }
+  if (!context?.ok) return reply({ error: "employer_authorization_failed" }, 403);
   if (context.active === true) return reply({ error: "employer_subscription_already_active" }, 409);
 
   const priceId = plan === "monthly"

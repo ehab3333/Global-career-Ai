@@ -674,7 +674,7 @@ async function searchJobs(page=1){
  msg("searchMessage",jobsCurrentPage===1?"Searching all available matching jobs...":"Loading the selected results page...");
  $("results").innerHTML="";$("jobsPagination").classList.add("hidden");
  try{
-  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize},fetch:(input,init={})=>fetch(input,{...init,signal:searchController.signal})});
+  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize},signal:searchController.signal});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
   lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
   renderJobs(lastJobs);fillAIJobOptions();
@@ -683,7 +683,7 @@ async function searchJobs(page=1){
   renderJobsPagination();
   msg("searchMessage",`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
- }catch(e){msg("searchMessage","Search error: "+(e.message||"Please try again."),"error");}
+ }catch(e){const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}
 }
 function renderJobsPagination(){

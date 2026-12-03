@@ -71,6 +71,17 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 .service-content{min-width:0}
 .service-panel.is-collapsed .service-header{margin-bottom:0}
 @media(max-width:600px){#results{max-height:62vh;padding:9px}.service-toggle{width:40px;height:40px;min-width:40px}}
+/* Job-source transparency and fraud reporting */
+.job-trust{margin:10px 0;padding:12px;border:1px solid #36506b;border-radius:11px;background:#0d1929;font-size:13px}
+.job-trust strong{color:#dceaff}.job-trust p{margin:5px 0;color:var(--muted)}
+.trust-label{display:inline-block;border:1px solid #36506b;border-radius:20px;padding:3px 8px;margin:3px 5px 3px 0;font-size:11px;color:#c5dcf7}
+.trust-label.official{border-color:#238b6b;color:#9df0cf;background:#10382f}
+.trust-label.warning{border-color:#946b32;color:#f6d69a;background:#352a19}
+.report-box{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.report-box summary{cursor:pointer;color:#ffbf9e;font-weight:700}
+.report-box form{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b1726}
+.report-box label{margin-top:8px}.report-box textarea{min-height:76px}
+.report-box .report-status{font-size:12px;color:var(--muted);margin:5px 0}
 
 
 /* Native bilingual website language selector */
@@ -678,12 +689,41 @@ function renderJobs(jobs){
   const meta=document.createElement("p");const metaParts=[j.company||"Company not specified",j.location||"Location not specified"];if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
   const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,300);
   const tags=document.createElement("div");for(const t of [j.source,...(Array.isArray(j.type)?j.type:[j.type]).filter(Boolean)]){if(!t)continue;const s=document.createElement("span");s.className="tag";s.textContent=t;tags.append(s);}
+  const sourceName=String(j.source||j.source_name||"").trim();
+  const sourceKey=sourceName.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const isOfficialEmploymentPortal=["swedenplatsbanken","usajobs"].includes(sourceKey);
+  const trust=document.createElement("div");trust.className="job-trust";
+  const trustBadge=document.createElement("span");trustBadge.className="trust-label"+(isOfficialEmploymentPortal?" official":"");trustBadge.textContent=isOfficialEmploymentPortal?"Official public employment portal":"External job source";
+  const employerBadge=document.createElement("span");employerBadge.className="trust-label warning";employerBadge.textContent="Employer not independently verified";
+  const urlIsHttps=/^https:\/\//i.test(originalApplyUrl);
+  const linkBadge=document.createElement("span");linkBadge.className="trust-label"+(urlIsHttps?"":" warning");linkBadge.textContent=urlIsHttps?"HTTPS application link":"Check link security";
+  const trustText=document.createElement("p");trustText.textContent=(isOfficialEmploymentPortal?"The source is a government/public employment portal; this does not independently verify the individual employer. ":"The listing comes from an external job source; Global Career AI has not independently verified the employer. ")+"Visa sponsorship and work-permit eligibility are not confirmed unless the original listing explicitly states them. Check the employer and relevant government authority before paying fees or sharing sensitive documents.";
+  trust.append(trustBadge,employerBadge,linkBadge,trustText);
   const actions=document.createElement("div");actions.className="actions";const apply=document.createElement("a");apply.href=safeUrl(originalApplyUrl);apply.target="_blank";apply.rel="noopener noreferrer";apply.className="button";apply.textContent="Apply at original source";
   const save=document.createElement("button");save.className="green";save.textContent="Save Job";save.onclick=()=>saveJob(j);
   const track=document.createElement("button");track.className="secondary";track.textContent="Track Job";track.onclick=()=>trackJob(j);
   const valid=uuidOK(j.id);const cover=document.createElement("button");cover.className="ai-button";cover.textContent="AI Cover Letter";cover.disabled=!valid;cover.dataset.jobId=valid?j.id:"";cover.onclick=()=>generateAITool("cover_letter",j.id);
   const interview=document.createElement("button");interview.className="ai-button secondary";interview.textContent="Interview Prep";interview.disabled=!valid;interview.dataset.jobId=valid?j.id:"";interview.onclick=()=>generateAITool("interview_prep",j.id);
-  actions.append(apply,save,track,cover,interview);card.append(title,meta,desc,tags,actions);box.append(card);
+  actions.append(apply,save,track,cover,interview);
+  const report=document.createElement("details");report.className="report-box";
+  const reportTitle=document.createElement("summary");reportTitle.textContent="Report this listing";
+  const reportForm=document.createElement("form");
+  const reasonLabel=document.createElement("label");reasonLabel.textContent="Why are you reporting this job?";
+  const reason=document.createElement("select");reason.required=true;
+  for(const [value,label] of [["","Choose a reason"],["fake_or_scam","Possible scam or fake job"],["broken_or_wrong_link","Broken or incorrect application link"],["expired_or_filled","Expired or already filled"],["misleading_details","Misleading job details"],["duplicate_listing","Duplicate listing"],["other","Other concern"]]){const option=document.createElement("option");option.value=value;option.textContent=label;reason.append(option);}
+  const detailsLabel=document.createElement("label");detailsLabel.textContent="Additional details (optional)";
+  const details=document.createElement("textarea");details.maxLength=2000;details.placeholder="Describe what looks incorrect or suspicious.";
+  const reportStatus=document.createElement("p");reportStatus.className="report-status";reportStatus.textContent="Reports are reviewed by the Global Career AI team. Please sign in to submit.";
+  const submit=document.createElement("button");submit.type="submit";submit.className="danger";submit.textContent="Submit report";
+  reportForm.append(reasonLabel,reason,detailsLabel,details,submit,reportStatus);
+  reportForm.onsubmit=async ev=>{ev.preventDefault();if(!requireUser())return;if(!reason.value)return;submit.disabled=true;reportStatus.textContent="Submitting your report...";
+   const payload={job_id:uuidOK(j.id)?j.id:null,reporter_user_id:currentUser.id,reason:reason.value,details:details.value.trim()||null,reported_job_title:String(j.title||"Untitled job").slice(0,300),reported_company:String(j.company||j.employer||"").slice(0,300)||null,reported_url:safeUrl(originalApplyUrl)==="#"?null:safeUrl(originalApplyUrl)};
+   const {error}=await client.from("job_listing_reports").insert(payload);
+   if(error){reportStatus.textContent="Could not submit report: "+error.message;submit.disabled=false;return;}
+   reportStatus.textContent="Thank you. Your report was submitted for review.";submit.disabled=true;reason.disabled=true;details.disabled=true;
+  };
+  report.append(reportTitle,reportForm);
+  card.append(title,meta,desc,tags,trust,actions,report);box.append(card);
  }
 }
 async function callAITool(action,jobId=null,extra={}){

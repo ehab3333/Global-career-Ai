@@ -1350,7 +1350,9 @@ Deno.serve(async (req) => {
     const normalizeJobUrl = (value: unknown) => {
       try {
         const u = new URL(String(value ?? ""));
-        return `${u.hostname.toLowerCase()}${u.pathname.replace(/\\/+$/, "").toLowerCase()}`;
+        let path = u.pathname.toLowerCase();
+        while (path.endsWith("/")) path = path.slice(0, -1);
+        return `${u.hostname.toLowerCase()}${path}`;
       } catch { return ""; }
     };
     const suspendedUrls = new Set((suspendedRows ?? [])

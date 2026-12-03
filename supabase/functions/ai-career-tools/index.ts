@@ -513,7 +513,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
   if (!hasProvider) return jsonResponse({ error: 'ai_not_configured' }, 503);
   const { data: reservationId, error: reserveError } = await supabase.rpc('reserve_ai_generation_quota_v1');
   if (reserveError) { console.error('AI quota reservation failed'); return jsonResponse({ error: 'quota_check_failed' }, 503); }
-  if (typeof reservationId !== 'string' || !UUID_RE.test(reservationId)) return jsonResponse({ error: 'daily_ai_limit_reached', daily_limit: 8 }, 429);
+  if (typeof reservationId !== 'string' || !UUID_RE.test(reservationId)) return jsonResponse({ error: 'daily_ai_limit_reached', daily_limit: 4 }, 429);
   let finalized = false;
   const finalize = async (success: boolean): Promise<boolean> => {
     if (finalized) return false;
@@ -679,7 +679,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
     if (!completed) return jsonResponse({ error: 'quota_finalization_failed', message: 'Please contact support before retrying.' }, 503);
     const { data: historyRecord, error: historyError } = await supabase.from('ai_generation_history').insert({ user_id: userId, action, job_id: requiresJob ? body.job_id : null, result_text: generated.text, provider: generated.provider, model: generated.model }).select('id').single();
     if (historyError) console.error('AI history save failed:', historyError.message);
-    return jsonResponse({ action, text: generated.text, daily_limit: 8, review_required: true, history_saved: !historyError, history_id: historyRecord?.id ?? null, provider: generated.provider, model: generated.model });
+    return jsonResponse({ action, text: generated.text, daily_limit: 4, review_required: true, history_saved: !historyError, history_id: historyRecord?.id ?? null, provider: generated.provider, model: generated.model });
   } catch (error) {
     console.error('AI generation failed:', error instanceof Error ? error.message : 'unknown_error'); await finalize(false);
     if (error instanceof Error && error.message === 'no_ai_provider_configured') return jsonResponse({ error: 'ai_not_configured' }, 503);

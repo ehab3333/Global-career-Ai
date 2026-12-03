@@ -1,13 +1,15 @@
 # Global Career AI — Mobile App Foundation
 
-This repository currently serves the web product from a single root `index.html`.
-The mobile shell uses Capacitor and reuses that same page rather than maintaining a
-second copy of the product UI.
+This repository serves the web product from one canonical root file: `index.html`.
+The obsolete `index-v2.html` and `index (3).html` copies have been removed. The mobile
+shell uses Capacitor and copies the canonical page into generated `www/index.html` at
+build time; never maintain or edit a second product UI.
 
 ## Current architecture
 
 - Web source of truth: `index.html`
-- Generated Capacitor web bundle: `www/` (generated; do not edit directly)
+- Generated Capacitor web bundle: `www/` (generated from root `index.html`; do not edit directly)
+- Build guard: `mobile:prepare` fails if another root `index*.html` file is added
 - Native app ID: `com.globalcareerai.app`
 - Display name: `Global Career AI`
 - Backend: the existing Supabase project and Edge Functions

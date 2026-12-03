@@ -8,6 +8,8 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - 'scripts/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
       - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 
@@ -94,3 +96,22 @@ jobs:
           name: global-career-ai-ios-simulator
           path: ${{ runner.temp }}/GlobalCareerAI-iOS-Simulator.zip
           if-no-files-found: error
+
+  edge-functions:
+    name: Supabase Edge Function type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check deployed source entrypoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            echo "Checking $file"
+            deno check "$file"
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)

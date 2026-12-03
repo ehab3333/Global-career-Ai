@@ -11,10 +11,20 @@ on:
       - '.github/workflows/mobile-build.yml'
   push:
     branches: [mobile-foundation]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'scripts/**'
+      - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android-debug:

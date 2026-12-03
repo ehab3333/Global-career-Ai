@@ -1000,6 +1000,50 @@ function normalizeLeverSpotify(data: any): any[] {
   }).filter(Boolean);
 }
 
+
+function normalizeGreenhouseStripe(data: any): any[] {
+  const rows = Array.isArray(data?.jobs) ? data.jobs : [];
+  return rows.map((j: any) => {
+    const absoluteUrl = clean(j.absolute_url, 1000);
+    const rawContent = String(j.content || "")
+      .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+      .replace(/&amp;/gi, "&");
+    const description = clean(
+      rawContent.replace(/<[^>]*>/g, " ")
+        .replace(/&nbsp;/gi, " ").replace(/\s+/g, " "),
+      5000,
+    );
+    const location = clean(j.location?.name || "", 250);
+    const posted = dateOrNull(j.first_published || j.updated_at);
+    const remote = /remote|distributed|anywhere/i.test(location);
+    const job: any = {
+      source: "Greenhouse - Stripe",
+      external_id: clean(j.id || j.internal_job_id || absoluteUrl, 500),
+      title: clean(j.title, 250),
+      company: "Stripe",
+      location: location || "Location not specified",
+      raw_country: "",
+      country: inferCountry(location, ""),
+      description,
+      url: absoluteUrl,
+      source_listing_url: absoluteUrl,
+      type: arr(j.metadata?.employment_type),
+      tags: [...arr(j.departments), ...arr(j.offices)],
+      seniority: "",
+      posted,
+      salary_min: null,
+      salary_max: null,
+      currency: null,
+      remote,
+      is_remote: remote,
+    };
+    return job.external_id && job.title && description.length >= 100 &&
+      isValidHttpUrl(absoluteUrl) &&
+      new URL(absoluteUrl).hostname === "stripe.com" ? job : null;
+  }).filter(Boolean);
+}
+
 function normalizeYubHub(data: any): any[] {
   // The public search API has returned both wrapped and direct collection shapes.
   // Accept only object rows with a usable title and employer application URL.
@@ -1324,6 +1368,12 @@ Deno.serve(async (req) => {
       taskNames.push("Sweden Platsbanken");
     }
 
+    // Stripe publishes public vacancies through Greenhouse's Job Board API.
+    if (enabled.has("greenhouse - stripe")) {
+      tasks.push(fetchJson("https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"));
+      taskNames.push("Greenhouse - Stripe");
+    }
+
     // Spotify publishes its own open postings through Lever's public postings API.
     // Use the employer's canonical hosted listing URL; never rewrite the application link.
     if (enabled.has("lever - spotify")) {
@@ -1410,6 +1460,8 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeSwedenJobTech(result.value));
         } else if (source === "USAJOBS") {
           rawJobs.push(...normalizeUSAJobs(result.value));
+        } else if (source === "Greenhouse - Stripe") {
+          rawJobs.push(...normalizeGreenhouseStripe(result.value));
         } else if (source === "Lever - Spotify") {
           rawJobs.push(...normalizeLeverSpotify(result.value));
         } else if (source === "Himalayas") {
@@ -1560,28 +1612,29 @@ Deno.serve(async (req) => {
 
     const filtered = [...deduplicated.values()]
       .sort((a, b) => b._relevance - a._relevance)
-      .slice(0, 500);
+      .slice(0, 200);
 
     const normalized: any[] = [];
 
-    for (const job of filtered) {
-      try {
-        // Cached fallback rows already have database IDs; do not refresh their
-        // verification timestamps because no upstream source confirmed them now.
-        if (job._cached_id) {
-          normalized.push({ ...job, id: job._cached_id });
-          continue;
-        }
-
+    // Store in small concurrent batches instead of waiting for two database
+    // round-trips per listing sequentially. This keeps broad searches responsive
+    // without flooding PostgREST with hundreds of simultaneous writes.
+    for (let batchStart = 0; batchStart < filtered.length; batchStart += 8) {
+      const batch = filtered.slice(batchStart, batchStart + 8);
+      const saved = await Promise.allSettled(batch.map(async (job) => {
+        if (job._cached_id) return { ...job, id: job._cached_id };
         const id = await saveJob(admin, job);
-
-        if (id) {
-          normalized.push({ ...job, id });
+        return id ? { ...job, id } : null;
+      }));
+      saved.forEach((result, index) => {
+        if (result.status === "fulfilled" && result.value) {
+          normalized.push(result.value);
+        } else if (result.status === "rejected") {
+          const job = batch[index];
+          console.error("Job storage error:", job?.source, result.reason);
+          sourceErrors.push(`Could not store a listing from ${job?.source || "a source"}`);
         }
-      } catch (error) {
-        console.error("Job storage error:", job.source, error);
-        sourceErrors.push(`Could not store a listing from ${job.source}`);
-      }
+      });
     }
 
     // Searching is always open and must never consume a free opportunity.

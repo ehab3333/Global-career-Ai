@@ -982,7 +982,7 @@ function normalizeLeverSpotify(data: any): any[] {
       raw_country: countryName,
       country: countryName || null,
       description,
-      url: hostedUrl,
+      url: applyUrl,
       source_listing_url: hostedUrl,
       type: arr(category.commitment),
       tags: [...arr(category.department), ...arr(category.team)],

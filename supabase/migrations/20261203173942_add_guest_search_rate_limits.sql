@@ -16,7 +16,7 @@ revoke all on table private.guest_search_rate_limits from public, anon, authenti
 
 create or replace function public.consume_guest_search_rate_limit(
   p_key_hash text,
-  p_per_minute integer default 8,
+  p_per_minute integer default 4,
   p_per_hour integer default 60
 )
 returns table (

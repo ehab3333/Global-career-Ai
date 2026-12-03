@@ -1475,8 +1475,30 @@ function renderEmployerComplaintAdminList(data){
    card.append(org);
   }else{
    const noLink=document.createElement("p");noLink.className="admin-report-meta";
-   noLink.textContent="No verified company record is linked. Do not suspend an unrelated company based only on the typed name.";
+   noLink.textContent="No company record is linked. Link only after verifying the legal/public company name; never suspend an unrelated entity.";
    card.append(noLink);
+   const exactMatches=(data.employer_organizations_for_linking||[]).filter(o=>
+    String(o.legal_name||"").trim().toLowerCase()===String(c.company_name||"").trim().toLowerCase()||
+    String(o.display_name||"").trim().toLowerCase()===String(c.company_name||"").trim().toLowerCase()
+   );
+   if(exactMatches.length){
+    const linkWrap=document.createElement("div");linkWrap.className="grid";
+    const linkLabel=document.createElement("label");linkLabel.textContent="Verified company record (exact name match)";
+    const linkSelect=document.createElement("select");
+    const empty=document.createElement("option");empty.value="";empty.textContent="Choose exact matching company";linkSelect.append(empty);
+    for(const org of exactMatches){const option=document.createElement("option");option.value=org.id;option.textContent=(org.display_name||org.legal_name)+" · "+org.country+" · "+org.verification_status;linkSelect.append(option);}
+    linkLabel.append(linkSelect);
+    const linkButton=document.createElement("button");linkButton.type="button";linkButton.textContent="Link verified company record";linkButton.className="secondary";
+    linkButton.onclick=async()=>{
+     if(!linkSelect.value)return alert("Choose the company record that exactly matches the reported name.");
+     const note=prompt("Record how you verified that this is the same legal/public company (minimum 8 characters):");
+     if(!note||note.trim().length<8)return;
+     linkButton.disabled=true;
+     try{await callJobReportReview("link_employer_complaint",{complaint_id:c.id,organization_id:linkSelect.value,resolution_note:note.trim()});await loadAdminReports();}
+     catch(error){alert(error.message||"Could not link company record.");linkButton.disabled=false;}
+    };
+    linkWrap.append(linkLabel,linkButton);card.append(linkWrap);
+   }
   }
   const jobInfo=document.createElement("p");jobInfo.className="admin-report-meta";
   jobInfo.textContent=["Job: "+(c.job_title||"Not provided"),"Requested amount: "+(c.requested_amount==null?"Not stated":c.requested_amount+" "+(c.requested_currency||""))].join(" · ");

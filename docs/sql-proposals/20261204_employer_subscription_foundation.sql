@@ -23,6 +23,7 @@ create table if not exists private.employer_subscriptions (
   cancel_at_period_end boolean not null default false,
   canceled_at timestamptz,
   last_provider_event_id text,
+  last_provider_event_created bigint,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint employer_subscription_active_period_check

@@ -54,7 +54,29 @@ Deno.serve(async (req: Request) => {
       jobs = data ?? [];
     }
     const jobMap = new Map(jobs.map(j => [j.id, j]));
-    return reply({ reports: (reports ?? []).map(r => ({ ...r, job: r.job_id ? jobMap.get(r.job_id) ?? null : null })), counts });
+    const reportIds = (reports ?? []).map(r => r.id);
+    let auditRows: any[] = [];
+    if (reportIds.length) {
+      const { data: auditData, error: auditError } = await admin.from("job_moderation_audit")
+        .select("id,report_id,actor_user_id,action,previous_moderation_status,new_moderation_status,reason,created_at")
+        .in("report_id", reportIds).order("created_at", { ascending: false });
+      if (auditError) return reply({ error: "Could not load review history." }, 500);
+      auditRows = auditData ?? [];
+    }
+    const auditMap = new Map<string, any[]>();
+    for (const item of auditRows) {
+      const current = auditMap.get(item.report_id) ?? [];
+      current.push(item);
+      auditMap.set(item.report_id, current);
+    }
+    return reply({
+      reports: (reports ?? []).map(r => ({
+        ...r,
+        job: r.job_id ? jobMap.get(r.job_id) ?? null : null,
+        audit_history: auditMap.get(r.id) ?? [],
+      })),
+      counts,
+    });
   }
 
   if (body.action === "review") {

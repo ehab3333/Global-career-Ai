@@ -1,8 +1,13 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = process.cwd();
 const source = resolve(root, 'index.html');
+const rootFiles = await readdir(root);
+const duplicateIndexFiles = rootFiles.filter(name => /^index.*\\.html$/i.test(name) && name !== 'index.html');
+if (duplicateIndexFiles.length) {
+  throw new Error(`Remove duplicate root index files; only index.html is allowed: ${duplicateIndexFiles.join(', ')}`);
+}
 const outputDir = resolve(root, 'www');
 const output = resolve(outputDir, 'index.html');
 

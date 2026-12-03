@@ -301,6 +301,24 @@ Five candidates have been added to the Supabase source registry in `discovery` /
 - Sweden JobStream (https://jobstream.api.jobtechdev.se/) offers CC0 snapshot/stream/feed of current Swedish PES vacancies. It overlaps the existing Sweden Platsbanken feed and is recorded as an alternative bulk/incremental transport in that source's notes, not a separate provider, to avoid duplicate jobs.
 - NewLuxJob's published open dataset provides country-level job counts and visa-mention counts under CC BY 4.0, not individual job records; it is useful for market analytics, not as a job ingestion source.
 
+## Permission and API onboarding outreach sent — 2026-12-03
+
+Sent from `careeraiglobal@gmail.com` on behalf of Global Career AI. All requests accurately describe the operator as an independent digital project that is not currently incorporated as a separate legal entity. No company registration number or full street/postal address was invented.
+
+| Provider | Recipient | Request | Result / limitation |
+|---|---|---|---|
+| Norway NAV | `nav.team.arbeidsplassen@nav.no` | Consumer registration and private production JWT; eligibility of independent foreign operator; additional requirements | Sent. This is an onboarding inquiry, not a legal acceptance of API terms. Await response and any required explicit acceptance. |
+| Denmark STAR / Jobnet | `spoc@star.dk` | JobannonceService consumer onboarding, connection agreement, test environment, docs, and foreign independent operator eligibility | Sent. STAR requires consumer details and a signed connection agreement before test access; full postal address/company documents may still be required. |
+| Finland KEHA Centre | `tmt-rajapinnat.keha@ely-keskus.fi` | Retrieval API activation, commercial display, explicit permission for marketing/advertising Global Career AI in relation to dataset, and foreign operator eligibility | Sent. Explicit clarification needed because published terms restrict marketing a service based on the dataset without KEHA permission. |
+| Japan Hello Work helpdesk | `helpdesk@hd.hellowork.mhlw.go.jp` | External job-information API eligibility, application steps, commercial display conditions and correct API owner | Sent. Helpdesk may redirect to the Ministry/API inquiry channel. |
+| Catalonia open data service | `dadesobertes@gencat.cat` | Exact Feina Activa XML licence, commercial reuse, attribution, update/removal and SOC-specific permission | Sent. Await confirmation. |
+
+**No production source was activated as a result of these emails.** Registry states remain `approval_required` or `discovery` until written responses/credentials and integration checks are completed.
+
+**Spain ECYL:** no permission email was sent because the official national open-data catalogue identifies the dataset licence as CC BY 4.0 and publishes JSON/CSV/XLSX/XML exports. Commercial reuse is available subject to attribution and licence conditions; retain the Junta de Castilla y León / ECYL attribution and indicate modifications.
+
+**Japan:** official e-Gov catalogue provides an inquiry form for government APIs; the email above is a first technical/eligibility inquiry to the official Hello Work helpdesk, not a completed formal application.
+
 ## Next work queue
 
 1. Run a signed-in live smoke test after v79: keyword + country + Any Experience; record result count and successful sources.

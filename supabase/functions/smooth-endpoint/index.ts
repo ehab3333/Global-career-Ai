@@ -1359,6 +1359,7 @@ Deno.serve(async (req) => {
         .from("jobs")
         .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at")
         .eq("status", "active")
+        .eq("moderation_status", "clear")
         .gte("last_seen_at", cacheCutoff)
         .order("last_seen_at", { ascending: false })
         .limit(1000);

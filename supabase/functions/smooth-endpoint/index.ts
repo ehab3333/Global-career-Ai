@@ -232,22 +232,22 @@ function normalizeSearchText(value: unknown): string {
 function keywordRoleAliases(keyword: string): string[] {
   const q = normalizeSearchText(keyword);
   const groups: [RegExp, string[]][] = [
-    [/\\b(product manager|product management|product owner|product lead)\\b/, ["product manager", "product management", "product owner", "product lead"]],
-    [/\\b(software engineer|software developer|software development)\\b/, ["software engineer", "software developer", "software development"]],
-    [/\\b(front end|frontend developer|frontend engineer)\\b/, ["frontend", "front end", "front end developer", "frontend developer", "frontend engineer"]],
-    [/\\b(back end|backend developer|backend engineer)\\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
-    [/\\b(data analyst|data analysis)\\b/, ["data analyst", "data analysis", "business data analyst"]],
-    [/\\b(data scientist|data science)\\b/, ["data scientist", "data science"]],
-    [/\\b(project manager|project management)\\b/, ["project manager", "project management", "project lead"]],
-    [/\\b(operations manager|operations management)\\b/, ["operations manager", "operations management", "operations lead"]],
-    [/\\b(marketing manager|digital marketing)\\b/, ["marketing manager", "digital marketing", "marketing specialist"]],
-    [/\\b(customer success|client success)\\b/, ["customer success", "client success"]],
-    [/\\b(customer service|customer support)\\b/, ["customer service", "customer support", "customer care"]],
-    [/\\b(hotel manager|hospitality manager)\\b/, ["hotel manager", "hospitality manager", "hotel operations manager"]],
-    [/\\b(accountant|accounting)\\b/, ["accountant", "accounting", "financial accountant"]],
-    [/\\b(physical therapist|physiotherapist|physiotherapy)\\b/, ["physical therapist", "physiotherapist", "physiotherapy"]],
-    [/\\b(human resources|hr manager|people operations)\\b/, ["human resources", "hr manager", "people operations"]],
-    [/\\b(recreation|leisure|activities manager|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\\b/, [
+    [/\b(product manager|product management|product owner|product lead)\b/, ["product manager", "product management", "product owner", "product lead"]],
+    [/\b(software engineer|software developer|software development)\b/, ["software engineer", "software developer", "software development"]],
+    [/\b(front end|frontend developer|frontend engineer)\b/, ["frontend", "front end", "front end developer", "frontend developer", "frontend engineer"]],
+    [/\b(back end|backend developer|backend engineer)\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
+    [/\b(data analyst|data analysis)\b/, ["data analyst", "data analysis", "business data analyst"]],
+    [/\b(data scientist|data science)\b/, ["data scientist", "data science"]],
+    [/\b(project manager|project management)\b/, ["project manager", "project management", "project lead"]],
+    [/\b(operations manager|operations management)\b/, ["operations manager", "operations management", "operations lead"]],
+    [/\b(marketing manager|digital marketing)\b/, ["marketing manager", "digital marketing", "marketing specialist"]],
+    [/\b(customer success|client success)\b/, ["customer success", "client success"]],
+    [/\b(customer service|customer support)\b/, ["customer service", "customer support", "customer care"]],
+    [/\b(hotel manager|hospitality manager)\b/, ["hotel manager", "hospitality manager", "hotel operations manager"]],
+    [/\b(accountant|accounting)\b/, ["accountant", "accounting", "financial accountant"]],
+    [/\b(physical therapist|physiotherapist|physiotherapy)\b/, ["physical therapist", "physiotherapist", "physiotherapy"]],
+    [/\b(human resources|hr manager|people operations)\b/, ["human resources", "hr manager", "people operations"]],
+    [/\b(recreation|leisure|activities manager|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/, [
       "recreation", "recreation manager", "recreation supervisor", "recreation director", "director of recreation",
       "leisure", "leisure manager", "leisure supervisor", "leisure director",
       "activities manager", "activity manager", "guest activities manager", "guest activity manager",
@@ -257,12 +257,12 @@ function keywordRoleAliases(keyword: string): string[] {
       "hotel entertainment manager", "animation manager", "recreation coordinator",
       "leisure coordinator", "activities coordinator"
     ]],
-    [/\\b(hospitality|hotel operations|guest services)\\b/, [
+    [/\b(hospitality|hotel operations|guest services)\b/, [
       "hospitality", "hospitality manager", "hotel operations manager", "hotel manager",
       "guest services manager", "guest relations manager", "front office manager",
       "rooms division manager", "resort manager"
     ]],
-    [/\\b(spa manager|spa management)\\b/, ["spa manager", "spa management", "spa director", "spa operations manager", "wellness manager"]],
+    [/\b(spa manager|spa management)\b/, ["spa manager", "spa management", "spa director", "spa operations manager", "wellness manager"]],
   ];
   for (const [pattern, aliases] of groups) {
     if (pattern.test(q)) return aliases.map(alias => normalizeSearchText(alias)).sort((a, b) => b.length - a.length);
@@ -297,7 +297,7 @@ function keywordRelevance(job: any, keyword: string): number {
 
     const modifiers = query
       .replace(queryPhrase, " ")
-      .split(/\\s+/)
+      .split(/\s+/)
       .filter(Boolean);
     if (modifiers.some(term =>
       !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
@@ -314,7 +314,7 @@ function keywordRelevance(job: any, keyword: string): number {
     "a", "an", "and", "at", "for", "from", "in", "of", "on", "or",
     "the", "to", "with", "der", "die", "das", "und", "im", "mit",
   ]);
-  const terms = query.split(/\\s+/).filter(term => term.length > 1 && !stopWords.has(term));
+  const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
 
   // For non-aliased searches, require every meaningful keyword in the title or tags.
@@ -340,7 +340,7 @@ function countryMatch(job: any, country: string): boolean {
   // broad regions such as Europe, EMEA, or Worldwide.
   const locationParts = String(job.location ?? "")
     .split(/[,;|/]/)
-    .map((part: string) => normalizeSearchText(part).replace(/\\b(office|hq|headquarters)\\b/g, "").trim())
+    .map((part: string) => normalizeSearchText(part).replace(/\b(office|hq|headquarters)\b/g, "").trim())
     .filter(Boolean);
 
   return locationParts.some((part: string) => {

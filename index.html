@@ -1246,8 +1246,9 @@ async function saveEmployerJob(submitForReview){
   const created=await client.from("employer_jobs").insert(payload).select("id").single();
   if(created.error)throw created.error;
   if(submitForReview){
-   const submitted=await client.from("employer_jobs").update({status:"pending_review"}).eq("id",created.data.id).eq("organization_id",org.id);
+   const submitted=await client.functions.invoke("employer-job-submit",{body:{job_id:created.data.id}});
    if(submitted.error)throw submitted.error;
+   if(submitted.data?.ok!==true||submitted.data?.status!=="pending_review")throw new Error(submitted.data?.error||"The job could not be submitted for review.");
   }
   ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>$(id).value="");
   msg("employerPortalMessage",submitForReview?"Job submitted for review. It is not public until approved.":"Job saved as a private draft.","good");

@@ -48,6 +48,33 @@ async function authenticate(req: Request): Promise<{ userId: string; apiKey: str
   }
 }
 
+async function verifyActiveSubscription(identity: { userId: string; apiKey: string; authorization: string }): Promise<boolean | null> {
+  try {
+    const url = new URL(`${SUPABASE_URL}/rest/v1/subscriptions`);
+    url.searchParams.set('select', 'status,current_period_end');
+    url.searchParams.set('user_id', `eq.${identity.userId}`);
+    url.searchParams.set('limit', '1');
+    const response = await fetch(url, {
+      headers: {
+        apikey: identity.apiKey,
+        authorization: identity.authorization,
+        accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+    const subscription = rows[0];
+    if (!['active', 'trialing'].includes(subscription?.status)) return false;
+    if (typeof subscription?.current_period_end !== 'string') return false;
+    const periodEnd = Date.parse(subscription.current_period_end);
+    return Number.isFinite(periodEnd) && periodEnd > Date.now();
+  } catch {
+    return null;
+  }
+}
+
 async function createEmbeddings(inputs: string[], apiKey: string): Promise<number[][]> {
   const response = await fetch('https://api.openai.com/v1/embeddings', {
     method: 'POST',
@@ -148,6 +175,14 @@ Deno.serve(async (req: Request) => {
 
   const identity = await authenticate(req);
   if (!identity) return jsonResponse({ error: 'Authentication required' }, 401);
+
+  const subscriptionIsActive = await verifyActiveSubscription(identity);
+  if (subscriptionIsActive === null) {
+    return jsonResponse({ error: 'subscription_verification_failed', message: 'We could not verify your subscription. Please try again later.' }, 503);
+  }
+  if (!subscriptionIsActive) {
+    return jsonResponse({ error: 'subscription_required', message: 'Advanced AI job matching is available to active subscribers.' }, 403);
+  }
 
   const openAiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openAiKey) return jsonResponse({ error: 'AI provider secret is not configured' }, 503);

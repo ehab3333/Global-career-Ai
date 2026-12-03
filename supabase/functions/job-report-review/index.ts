@@ -101,12 +101,18 @@ Deno.serve(async (req: Request) => {
       not_found: Number(row.not_found_jobs), access_blocked: Number(row.access_blocked_jobs),
       server_error: Number(row.server_error_jobs), not_checked: Number(row.not_checked_jobs)
     }]));
-    const { data: checkedJobs, error: checkedJobsError } = await admin.from("jobs")
-      .select("source_name,apply_link_status,apply_link_checked_at")
-      .eq("status", "active").eq("moderation_status", "clear");
-    if (checkedJobsError) return reply({ error: "Could not load link-check progress." }, 500);
+    const checkedJobs: any[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data: page, error: checkedJobsError } = await admin.from("jobs")
+        .select("source_name,apply_link_status,apply_link_checked_at")
+        .eq("status", "active").eq("moderation_status", "clear")
+        .range(offset, offset + 999);
+      if (checkedJobsError) return reply({ error: "Could not load link-check progress." }, 500);
+      checkedJobs.push(...(page ?? []));
+      if (!page || page.length < 1000) break;
+    }
     const progress = new Map<string, any>();
-    for (const job of checkedJobs ?? []) {
+    for (const job of checkedJobs) {
       const key = job.source_name || "Unknown";
       const item = progress.get(key) ?? { eligible: 0, checked: 0, pending: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, invalid_url: 0, check_error: 0, last_checked_at: null };
       item.eligible++;

@@ -709,15 +709,30 @@ async function generateStandaloneAI(action){
 function downloadAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const blob=new Blob([t],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"</body></html>");w.document.close();w.focus();w.print();}
 async function saveJob(job){
- if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
- const {error}=await client.from("saved_jobs").upsert({user_id:currentUser.id,job_id:job.id},{onConflict:"user_id,job_id",ignoreDuplicates:true});
- if(error)return alert("Could not save job: "+error.message);await loadSaved();alert("Job saved to your account.");
+ if(!requireUser())return;
+ if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
+ const {data,error}=await client.rpc("save_job_with_quota",{p_job_id:job.id});
+ if(error)return alert("Could not save job: "+error.message);
+ if(!data?.success){
+  if(data?.reason==="free_limit_reached")return alert("You have used your 5 free saved/tracked opportunities. Your existing saved jobs are safe.");
+  return alert("Could not save this job: "+(data?.reason||"Please try again."));
+ }
+ await loadSaved();
+ const remaining=Number(data.remaining);
+ alert(data.reason==="already_saved"?"This job is already in your saved list.":remaining>=0?("Job saved. Free opportunities remaining: "+remaining):"Job saved to your account.");
 }
 async function trackJob(job){
- if(!requireUser())return;if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
- const check=await client.from("applications").select("id").eq("user_id",currentUser.id).eq("job_id",job.id).maybeSingle();if(check.error)return alert("Could not check tracker: "+check.error.message);
- if(!check.data){const {error}=await client.from("applications").insert({user_id:currentUser.id,job_id:job.id,status:"saved"});if(error)return alert("Could not add tracker: "+error.message);}
- await loadApplications();alert("Job added to your application tracker.");
+ if(!requireUser())return;
+ if(!job.id)return alert("This job is missing its database ID. Refresh the search and try again.");
+ const {data,error}=await client.rpc("track_job_with_quota",{p_job_id:job.id});
+ if(error)return alert("Could not add this job to your tracker: "+error.message);
+ if(!data?.success){
+  if(data?.reason==="free_limit_reached")return alert("You have used your 5 free saved/tracked opportunities. Your existing tracker entries are safe.");
+  return alert("Could not add this job to your tracker: "+(data?.reason||"Please try again."));
+ }
+ await loadApplications();
+ const remaining=Number(data.remaining);
+ alert(data.reason==="already_tracked"?"This job is already in your tracker.":remaining>=0?("Job added to tracker. Free opportunities remaining: "+remaining):"Job added to your application tracker.");
 }
 async function loadSaved(){
  if(!currentUser)return;const box=$("savedJobs");box.textContent="Loading saved jobs...";

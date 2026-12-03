@@ -474,9 +474,12 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
     console.error('AI subscription lookup failed');
     return jsonResponse({ error: 'subscription_verification_failed', message: 'We could not verify your subscription. Please try again later.' }, 503);
   }
-  const hasActiveSubscription = (activeSubscriptions ?? []).some((subscription: any) =>
-    !subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now()
-  );
+  const hasActiveSubscription = (activeSubscriptions ?? []).some((subscription: any) => {
+    const periodEnd = typeof subscription.current_period_end === 'string'
+      ? Date.parse(subscription.current_period_end)
+      : Number.NaN;
+    return Number.isFinite(periodEnd) && periodEnd > Date.now();
+  });
   if (!hasActiveSubscription) {
     return jsonResponse({ error: 'subscription_required', message: 'AI tools are available to active subscribers. You can still create and export a CV manually for free.' }, 403);
   }

@@ -1,0 +1,5 @@
+# Edge Function authentication overrides.
+# Stripe cannot send a Supabase user JWT; the webhook validates Stripe's
+# signature in its handler before processing any event.
+[functions.stripe-webhook]
+verify_jwt = false

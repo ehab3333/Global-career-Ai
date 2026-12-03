@@ -1336,18 +1336,44 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Load moderation blocks before returning live-feed results. A suspended
+    // source listing must stay excluded even if the upstream feed republishes it.
+    const { data: suspendedRows, error: suspendedError } = await admin
+      .from("jobs")
+      .select("source_name,source_job_id,source_url,apply_url,job_url")
+      .eq("moderation_status", "suspended")
+      .limit(10000);
+    if (suspendedError) throw new Error("Job moderation check is temporarily unavailable.");
+    const suspendedSourceIds = new Set((suspendedRows ?? [])
+      .filter((row: any) => row.source_name && row.source_job_id)
+      .map((row: any) => `${String(row.source_name).toLowerCase()}:${String(row.source_job_id).toLowerCase()}`));
+    const normalizeJobUrl = (value: unknown) => {
+      try {
+        const u = new URL(String(value ?? ""));
+        return `${u.hostname.toLowerCase()}${u.pathname.replace(/\\/+$/, "").toLowerCase()}`;
+      } catch { return ""; }
+    };
+    const suspendedUrls = new Set((suspendedRows ?? [])
+      .flatMap((row: any) => [row.source_url,row.apply_url,row.job_url])
+      .map(normalizeJobUrl).filter(Boolean));
+
     let matchedJobs = [...unique.values()]
       .map((job) => ({ ...job, _relevance: keywordRelevance(job, keyword) }))
       // Require a real employer, usable listing details, original application
       // URL, and a meaningful location unless the listing is explicitly remote.
-      .filter((job) =>
-        Boolean(job.title && job.company && job.description &&
-          job.url && isValidHttpUrl(job.url) &&
-          ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
-        job._relevance > 0 &&
-        countryMatch(job, country) &&
-        experienceMatch(job, experience)
-      );
+      .filter((job) => {
+        const sourceId = job.source && job.external_id
+          ? `${String(job.source).toLowerCase()}:${String(job.external_id).toLowerCase()}`
+          : "";
+        const blocked = (sourceId && suspendedSourceIds.has(sourceId)) || suspendedUrls.has(normalizeJobUrl(job.url));
+        return !blocked &&
+          Boolean(job.title && job.company && job.description &&
+            job.url && isValidHttpUrl(job.url) &&
+            ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
+          job._relevance > 0 &&
+          countryMatch(job, country) &&
+          experienceMatch(job, experience);
+      });
 
     // If live feeds return no matching vacancies, use recently verified jobs
     // already stored in our database. This keeps search resilient during

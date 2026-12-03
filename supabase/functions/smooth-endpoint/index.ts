@@ -269,6 +269,22 @@ function keywordRoleAliases(keyword: string): string[] {
   }
   return [];
 }
+function jobicySearchTag(keyword: string): string {
+  const query = normalizeSearchText(keyword);
+  if (/\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/.test(query)) {
+    // Jobicy accepts comma-separated OR alternatives; search the role family,
+    // not just the first word typed by the user.
+    return 'recreation,leisure,activities,"spa and recreation","sports and recreation","wellness manager","entertainment manager","animation manager"';
+  }
+  if (/\b(hospitality|hotel operations|guest services)\b/.test(query)) {
+    return 'hospitality,"hotel operations","guest services","guest relations","resort manager"';
+  }
+  if (/\b(spa manager|spa management)\b/.test(query)) {
+    return 'spa,"spa manager","spa director","spa operations","wellness manager"';
+  }
+  return keyword;
+}
+
 function containsSearchPhrase(field: string, phrase: string): boolean {
   const haystack = ` ${field.trim()} `;
   const needle = ` ${phrase.trim()} `;
@@ -703,7 +719,7 @@ Deno.serve(async (req) => {
     if (enabled.has("jobicy")) {
       const url = new URL("https://jobicy.com/api/v2/remote-jobs");
       url.searchParams.set("count", "50");
-      url.searchParams.set("tag", keyword.split(/\s+/)[0]);
+      url.searchParams.set("tag", jobicySearchTag(keyword));
 
       if (country && !["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country))) url.searchParams.set("geo", country);
 

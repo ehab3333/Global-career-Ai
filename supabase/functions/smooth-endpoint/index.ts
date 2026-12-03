@@ -380,6 +380,13 @@ function inferCountry(location: string, explicitCountry = ""): string | null {
     .filter(Boolean).join(", ");
   if (!value) return null;
 
+  // A role advertised across a region and one named country is still multi-region.
+  // Keep the country unset rather than mislabeling the whole listing as one country.
+  const regionCheck = normalizeSearchText(value).replace(/\\bsouth africa\\b/g, " ");
+  if (/\\b(europe|emea|latam|apac|latin america|north america|south america|asia pacific|asia|middle east|africa|worldwide|anywhere|global|multiple countries|multiple locations|various locations)\\b/.test(regionCheck)) {
+    return null;
+  }
+
   const normalizeLocationPart = (part: string) => normalizeSearchText(part)
     .replace(/[()]/g, " ")
     .replace(/\b(office|hq|headquarters|hybrid|remote|homeoffice|home office|work from home)\b/g, " ")

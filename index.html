@@ -28,7 +28,7 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8202069269499025"
      crossorigin="anonymous"></script>
 <title>Global Career AI | Your Career. Your World.</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <!-- CV parsing happens locally in this browser. The original file is never uploaded. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -137,11 +137,11 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <div id="authForms">
 <div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div></div>
 <label class="checkline" style="margin:14px 0"><input id="policyConsent" type="checkbox" required><span>I have read and agree to the <a href="https://github.com/ehab3333/Global-career-Ai/blob/main/TERMS_OF_USE.md" target="_blank" rel="noopener noreferrer">Terms of Use</a> and acknowledge the <a href="https://github.com/ehab3333/Global-career-Ai/blob/main/PRIVACY_NOTICE_DRAFT.md" target="_blank" rel="noopener noreferrer">Privacy Notice (review draft)</a>. This agreement does not waive any rights provided by applicable law.</span></label><div class="actions"><button onclick="signUp()">Create Account</button><button class="secondary" onclick="signIn()">Sign In</button></div>
-<div style="margin-top:8px"><button type="button" class="secondary" onclick="showForgotPassword()">Forgot Password? / نسيت كلمة المرور؟</button></div>
+<div class="actions" style="margin-top:8px"><button type="button" class="secondary" onclick="signInWithPasskey()">Sign in with Passkey / البصمة أو قفل الجهاز</button><button type="button" class="secondary" onclick="showForgotPassword()">Forgot Password? / نسيت كلمة المرور؟</button></div>
 <div id="forgotPasswordArea" class="hidden notice"><strong>Reset your password</strong><p class="small">Enter your account email and we will send you a secure reset link.</p><label>Email</label><input id="resetEmail" type="email" placeholder="you@example.com"><button onclick="sendPasswordReset()">Send reset link</button><button class="secondary" onclick="hideForgotPassword()">Cancel</button></div>
 <div id="newPasswordArea" class="hidden notice"><strong>Choose a new password</strong><label>New password</label><input id="newPassword" type="password" minlength="6"><label>Confirm new password</label><input id="confirmNewPassword" type="password" minlength="6"><button onclick="saveNewPassword()">Save new password</button></div>
 </div>
-<div id="userArea" class="hidden"><p id="userInfo"></p><button class="secondary" onclick="signOut()">Sign Out</button></div>
+<div id="userArea" class="hidden"><p id="userInfo"></p><div class="notice"><strong>Secure sign-in / تسجيل دخول آمن</strong><p class="small">Add a passkey to sign in with your device fingerprint, face unlock, PIN or screen lock. Global Career AI never receives or stores your biometric data.</p><button type="button" onclick="registerPasskey()">Add a passkey / إضافة مفتاح مرور</button><button type="button" class="secondary" onclick="listPasskeys()">View my passkeys</button><div id="passkeyMessage" class="small" aria-live="polite"></div><div id="passkeyList" class="small"></div></div><button class="secondary" onclick="signOut()">Sign Out</button></div>
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
 </section>
 
@@ -450,7 +450,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 const SUPABASE_URL="https://wnmyermxwujdgfqmlngx.supabase.co";
 const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 let currentUser=null,lastJobs=[],cvText="",confirmedCareerProfile=null;
 const $=id=>document.getElementById(id);
@@ -529,6 +529,9 @@ function setupServicePanels(){
  });
 }
 async function signIn(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return msg("authMessage","Enter email and password.","error");const {error}=await client.auth.signInWithPassword({email,password});if(error)return msg("authMessage",error.message,"error");await refreshUser();}
+async function signInWithPasskey(){const b=$("authMessage");msg("authMessage","Waiting for your device or password manager...");try{const {data,error}=await client.auth.signInWithPasskey();if(error)throw error;if(!data?.user)throw new Error("Passkey sign-in did not return a user session.");await refreshUser();msg("authMessage","Signed in securely with your passkey.","good");}catch(e){msg("authMessage","Passkey sign-in unavailable: "+(e?.message||"Please use email and password."),"error");}}
+async function registerPasskey(){if(!requireUser())return;const el=$("passkeyMessage");el.textContent="Follow your device prompt to create a passkey...";try{const {data,error}=await client.auth.registerPasskey();if(error)throw error;el.textContent="Passkey added successfully. Keep your password or account recovery method as a backup.";await listPasskeys();}catch(e){el.textContent="Could not add passkey: "+(e?.message||"Please try again or use a supported device/browser.");}}
+async function listPasskeys(){if(!requireUser())return;const el=$("passkeyList");el.textContent="Loading passkeys...";try{const {data,error}=await client.auth.passkey.list();if(error)throw error;el.textContent=data?.length?data.map(p=>(p.friendly_name||"Passkey")+" — added "+new Date(p.created_at).toLocaleDateString()).join("\n"):"No passkeys registered yet.";}catch(e){el.textContent="Could not load passkeys: "+(e?.message||"Try again later.");}}
 function showForgotPassword(){if($("email").value.trim())$("resetEmail").value=$("email").value.trim();$("forgotPasswordArea").classList.remove("hidden");$("newPasswordArea").classList.add("hidden");}
 function hideForgotPassword(){$("forgotPasswordArea").classList.add("hidden");}
 async function sendPasswordReset(){const email=$("resetEmail").value.trim();if(!email)return msg("authMessage","Enter your account email first.","error");const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});if(error)return msg("authMessage","Could not send reset email: "+error.message,"error");hideForgotPassword();msg("authMessage","If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.","good");}

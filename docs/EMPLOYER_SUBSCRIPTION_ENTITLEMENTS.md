@@ -1,0 +1,60 @@
+# Employer subscription entitlement design
+
+Status: design only; not deployed and not applied to the live database.
+
+## Findings from the live schema review (2026-12-04)
+
+- Employer tenancy already exists through `employer_organizations`, `employer_members`, and `employer_jobs`.
+- Membership roles and active membership are checked by existing RLS policies.
+- Organization verification is required by the draft-job insert policy.
+- Existing job update policy checks creator, draft state, and active membership, but does not check organization verification or a paid entitlement.
+- The current employer job select policy permits active members to read their organization's jobs. This is reasonable for tenant workspace visibility, but must not be mistaken for public job visibility.
+- No organization-level subscription table or entitlement function exists.
+- The user-level `subscriptions` table is not a safe substitute for organization billing: one person's subscription does not define which company owns the service entitlement or who can administer it.
+
+## Recommended model
+
+Create an organization-scoped billing record in a private schema, not directly writable by browser clients. Suggested fields:
+
+- `organization_id` (unique FK to employer_organizations)
+- `provider` (Stripe or future provider)
+- `provider_customer_id`
+- `provider_subscription_id` (unique)
+- `provider_price_id`
+- `plan_code`
+- `status`
+- `trial_start`, `trial_end`
+- `current_period_start`, `current_period_end`
+- `cancel_at_period_end`
+- `last_provider_event_created`
+- `created_at`, `updated_at`
+
+Keep provider event idempotency records in a private schema. Only the verified payment webhook/service role may mutate billing state.
+
+## Entitlement rules
+
+- An organization may register and complete verification before paying, but paid recruitment actions remain locked.
+- Paid actions include publishing/activating vacancies, viewing or contacting candidate leads, and other employer recruitment services selected for the plan.
+- Read-only access to the organization's own drafts, billing status, and declaration records remains available to its active members.
+- The entitlement is checked server-side on every paid operation; never trust a frontend flag or a user-supplied organization ID alone.
+- Resolve the organization from the authenticated user's active membership and verify the requested role (owner/admin or narrower role as appropriate).
+- Require verified organization status and a subscription status of active/trialing with a valid future period end. If the billing lookup fails, fail closed for paid actions.
+- The first employer subscription can receive the agreed 30-day trial only after payment method and cancellation/renewal behavior are confirmed.
+- A subscription belongs to the organization, not to the individual member who initiated checkout. Owners/admins manage it; ordinary members cannot change billing.
+- Handle webhook replay, out-of-order events, payment failure, cancellation at period end, immediate cancellation, refunds, and subscription replacement.
+
+## Required tests before release
+
+1. Non-member cannot read or mutate any organization resources.
+2. Active member can read permitted workspace data only.
+3. Unverified organization cannot publish jobs.
+4. Verified organization without active/trialing paid entitlement cannot perform paid actions.
+5. Valid trial/paid organization can perform plan-allowed actions.
+6. Expired, canceled, unpaid, or suspended organization is denied immediately after authoritative state update.
+7. Member cannot attach another organization's subscription or change the billing owner.
+8. Webhook signature, replay, duplicate event, and out-of-order event tests pass.
+9. Billing state and audit trail are visible only to authorized company owners/admins and trusted server processes.
+
+## Migration and deployment gate
+
+The live Supabase project reports 24 applied migrations, while the repository currently contains only one original SQL migration body. Do not apply a guessed schema change. Recover the migration history or create a reviewed baseline, then add organization billing tables, indexes, constraints, RLS/grants, webhook event handling, and server-side entitlement checks in a tested forward migration. Rehearse on a disposable project before production.

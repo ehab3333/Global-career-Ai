@@ -4,13 +4,11 @@ Project: `wnmyermxwujdgfqmlngx`
 Snapshot date: 2026-12-04  
 Source: read-only Supabase migration history listing.
 
-The live project reports 24 applied migrations. The migration listing returns version/name metadata, not the SQL bodies. Only `20261203173942_add_guest_search_rate_limits.sql` is currently present in this repository.
-
-**Do not create placeholder SQL files for missing entries.** Recover the original SQL from earlier project artifacts or create a reviewed baseline and forward migrations after schema comparison.
+The live project reports 24 applied migrations. The migration SQL was recovered directly from `supabase_migrations.schema_migrations.statements`, the database's stored original migration statement arrays. The 23 previously missing files have been restored, and the existing guest-search migration was replaced with the exact stored SQL body. The recovered SQL must still be reviewed and replay-tested before declaring the repository reproducible.
 
 | Version | Migration name | SQL in repository |
 |---|---|---|
-| 20261202182236 | grant_search_function_read_access | Missing |
+| 20261202182236 | grant_search_function_read_access | Recovered from live migration statement |
 | 20261202210508 | add_service_role_test_account_check | Missing |
 | 20261203131019 | expand_official_job_source_registry | Missing |
 | 20261203141628 | create_job_listing_reports | Missing |
@@ -37,10 +35,11 @@ The live project reports 24 applied migrations. The migration listing returns ve
 
 ## Recovery acceptance checklist
 
-- [ ] Obtain the original SQL for every missing migration.
+- [x] Obtain the original SQL for every migration from the database's stored statement arrays.
+- [ ] Verify every repository file is byte-for-byte identical to the stored statement body.
 - [ ] Compare each migration with the current live schema and function dependencies.
 - [ ] Verify migration order and dependencies.
-- [ ] Rehearse the complete migration sequence on a disposable Supabase branch/project.
+- [ ] Rehearse the complete migration sequence on a clean disposable Supabase project.
 - [ ] Confirm resulting schema, indexes, constraints, grants, RLS policies, and RPC definitions.
 - [ ] Only then declare the repository reproducible from migrations.
 

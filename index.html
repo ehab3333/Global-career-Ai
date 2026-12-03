@@ -368,6 +368,17 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <div id="profileMessage" class="small">Sign in to save your profile.</div>
 </section>
 
+<section class="panel requires-auth" id="talentMarketplace">
+ <div class="section-head"><div><h2>Global Talent Marketplace</h2><p class="muted">Control whether verified employers may discover an anonymized version of your professional profile.</p></div><span class="pill">Your privacy controls</span></div>
+ <div class="notice"><strong>Your identity stays private.</strong> Opting in does not reveal your name, email, phone number, CV file or direct contact details. Employer discovery will remain unavailable until employer verification, paid-access checks and anonymous-profile safeguards are fully enabled.</div>
+ <label class="checkline"><input id="candidateVisibilityToggle" type="checkbox"><span><strong>Allow my anonymized professional profile to appear in employer searches</strong><br><span class="small">This is optional. You can turn it off at any time. Your profile will not be shared with employers unless you explicitly opt in.</span></span></label>
+ <div class="actions"><button type="button" onclick="saveCandidateVisibility()">Save privacy setting</button><button type="button" class="secondary" onclick="loadCandidateMarketplace()">Refresh requests</button></div>
+ <div id="candidateVisibilityStatus" class="notice" aria-live="polite">Loading your privacy setting...</div>
+ <h3>Interview invitations</h3>
+ <p class="small">Company identity is masked in this inbox. Company details will only be unlocked after the candidate subscription flow is connected and your access is active. Accepting an invitation will still not share your contact details or full CV; that requires a separate, explicit approval from you.</p>
+ <div id="candidateInterviewRequests" class="muted">Loading interview invitations...</div>
+</section>
+
 <section class="panel" id="jobs">
 <h2>Global Job Finder</h2><p class="muted">Search global listings from connected sources. Visitors can preview matching opportunities; create an account to open full details and original application links.</p>
 <div class="grid">
@@ -626,12 +637,12 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();initEmployerComplaintForm();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadEmployerAdminReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadCandidateMarketplace();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadEmployerAdminReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
  $("savedJobs").textContent="Sign in to view your saved jobs."; $("applications").textContent="Sign in to view your applications."; $("aiHistoryList").textContent="Sign in to view your AI history.";
- confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";
+ confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";if($("candidateVisibilityToggle"))$("candidateVisibilityToggle").checked=false;if($("candidateVisibilityStatus"))$("candidateVisibilityStatus").textContent="Sign in to manage your visibility.";if($("candidateInterviewRequests"))$("candidateInterviewRequests").textContent="Sign in to view interview invitations.";
 }
 function renderAuth(){
  syncAdminUI();
@@ -864,6 +875,41 @@ async function loadProfile(){
  $("careerLanguages").value=Array.isArray(links.languages)?links.languages.join("\n"):"";
  if(c?.data_confirmed_at&&profileSufficientForAI(c)){confirmedCareerProfile=c;$("confirmationBadge").textContent="Confirmed profile";$("confirmCareerData").checked=true;$("profileMessage").textContent="Confirmed career data loaded. Any edits require a new confirmation.";}
  else{invalidateConfirmation();$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent=c?.data_confirmed_at?"Saved data needs more evidence. Add documented work experience or education and skills, then confirm again.":"Profile loaded. Review your career details and confirm them before using AI.";}
+}
+async function loadCandidateMarketplace(){
+ if(!currentUser)return;
+ const visibility=await client.from("candidate_visibility_settings").select("user_id,searchable_by_verified_employers,updated_at").eq("user_id",currentUser.id).maybeSingle();
+ if(visibility.error){$("candidateVisibilityStatus").textContent="Could not load privacy settings: "+visibility.error.message;return;}
+ $("candidateVisibilityToggle").checked=!!visibility.data?.searchable_by_verified_employers;
+ $("candidateVisibilityStatus").textContent=visibility.data?.searchable_by_verified_employers
+  ?"Your anonymized profile is marked as discoverable. Employer discovery is still locked until paid employer access and privacy safeguards are enabled."
+  :"Your profile is currently hidden from employer discovery. Nothing is shared with employers.";
+ const result=await client.from("candidate_contact_requests").select("id,status,created_at,expires_at").order("created_at",{ascending:false}).limit(50);
+ const box=$("candidateInterviewRequests");
+ if(result.error){box.textContent="Could not load interview invitations: "+result.error.message;return;}
+ const rows=result.data||[];
+ if(!rows.length){box.textContent="No interview invitations yet. Your identity and contact details remain private.";return;}
+ const labels={pending:"Awaiting your review",accepted:"Accepted by you",rejected:"Declined by you",withdrawn:"Withdrawn",expired:"Expired"};
+ box.innerHTML=rows.map(r=>{
+  const date=r.created_at?new Date(r.created_at).toLocaleString():"Date unavailable";
+  const expiry=r.expires_at?("<p class=\"small\">Invitation expires: "+escapeHTML(new Date(r.expires_at).toLocaleString())+"</p>"):"";
+  return "<article class=\"admin-report-card\"><strong>Interview invitation from a verified employer</strong><p class=\"admin-report-meta\">"+escapeHTML(date)+" · "+escapeHTML(labels[r.status]||"Status unavailable")+"</p><p>Company identity is hidden until paid candidate access is active. Your contact details and full CV have not been shared.</p>"+expiry+"</article>";
+ }).join("");
+}
+async function saveCandidateVisibility(){
+ if(!requireUser())return;
+ const enabled=$("candidateVisibilityToggle").checked;
+ if(enabled){
+  const profile=await client.from("career_profiles").select("data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
+  if(profile.error||!profile.data?.data_confirmed_at){
+   $("candidateVisibilityToggle").checked=false;
+   return msg("candidateVisibilityStatus","Review and confirm your career profile before making an anonymized profile discoverable.","error");
+  }
+ }
+ const saved=await client.from("candidate_visibility_settings").upsert({user_id:currentUser.id,searchable_by_verified_employers:enabled,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(saved.error){$("candidateVisibilityToggle").checked=!enabled;return msg("candidateVisibilityStatus","Could not save your privacy setting: "+saved.error.message,"error");}
+ await loadCandidateMarketplace();
+ msg("candidateVisibilityStatus",enabled?"Your opt-in is saved. Your identity remains hidden; employer discovery is not active until the paid employer and privacy checks are implemented.":"Your profile is hidden from employer discovery.","good");
 }
 function normalizeOptionalProfileUrl(id){
  const raw=$(id).value.trim();if(!raw)return null;

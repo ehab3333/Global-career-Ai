@@ -1126,7 +1126,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      job.country = inferCountry(job.location);
+      job.country = inferCountry(job.location, job.raw_country) || job.country || null;
       job.is_remote = isRemoteJob(job);
 
       const key = `${job.source}:${job.external_id || job.url}`;

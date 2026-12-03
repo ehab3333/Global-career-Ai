@@ -158,6 +158,19 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
  <div class="grid"><div><label for="adminReportFilter">Filter reports</label><select id="adminReportFilter" onchange="loadAdminReports()"><option value="pending_review">Pending review</option><option value="under_review">Under review</option><option value="all">All reports</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div><div style="align-self:end"><button type="button" class="secondary" onclick="loadAdminReports()">Refresh reports</button></div></div>
  <div id="adminReportMessage" class="notice">Authorized administrators can load reports here.</div>
  <div id="adminReportList"></div>
+
+ <div class="divider"></div>
+ <div id="adminManagement" class="admin-management">
+  <div class="section-head"><div><h2>Admin Management</h2><p class="muted">Super Admin only. Add or revoke administrator access for existing accounts.</p></div><span class="pill">Super Admin</span></div>
+  <div class="notice">The person must already have a registered account. Newly assigned administrators must sign out and sign in again before their permissions appear.</div>
+  <div class="grid">
+   <div><label for="newAdminEmail">Account email</label><input id="newAdminEmail" type="email" autocomplete="off" placeholder="person@example.com"></div>
+   <div style="align-self:end"><button type="button" onclick="grantAdminAccess()">Grant Admin Access</button></div>
+  </div>
+  <div class="actions"><button type="button" class="secondary" onclick="loadAdminAccounts()">Refresh administrators</button></div>
+  <div id="adminManagementMessage" class="notice">Loading administrator accounts...</div>
+  <div id="adminAccountsList"></div>
+ </div>
 </section>
 
 <section class="panel" id="profile">
@@ -427,7 +440,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
@@ -755,11 +768,77 @@ function renderJobs(jobs){
 }
 
 function isSiteAdmin(){return !!currentUser && currentUser.app_metadata?.role==="admin";}
+function isSuperAdmin(){return isSiteAdmin() && currentUser.app_metadata?.admin_level==="super_admin";}
 function syncAdminUI(){
- const allowed=isSiteAdmin();
+ const allowed=isSiteAdmin(),superAllowed=isSuperAdmin();
  $("adminNavLink")?.classList.toggle("hidden",!allowed);
  $("adminReports")?.classList.toggle("hidden",!allowed);
+ $("adminManagement")?.classList.toggle("hidden",!superAllowed);
  if(!allowed && $("adminReportList")){$("adminReportList").textContent="";}
+ if(!superAllowed && $("adminAccountsList")){$("adminAccountsList").textContent="";}
+}
+async function callAdminManagement(action,email){
+ if(!isSuperAdmin())throw new Error("Only a Super Admin can manage administrator accounts.");
+ const {data,error}=await client.functions.invoke("admin-management",{body:{action,email}});
+ if(error){
+  let message=error.message||"Admin management request failed.";
+  try{const payload=await error.context?.json?.();if(payload?.error)message=payload.error;}catch(_){}
+  throw new Error(message);
+ }
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+async function loadAdminAccounts(){
+ if(!isSuperAdmin())return;
+ const box=$("adminAccountsList");
+ msg("adminManagementMessage","Loading administrator accounts...");
+ box.textContent="";
+ try{
+  const data=await callAdminManagement("list");
+  const admins=data.admins||[];
+  if(!admins.length){box.textContent="No administrator accounts found.";return msg("adminManagementMessage","No administrators are currently listed.","good");}
+  for(const account of admins){
+   const card=document.createElement("article");card.className="admin-report-card";
+   const heading=document.createElement("h3");heading.textContent=account.email||"Account email unavailable";
+   const meta=document.createElement("p");meta.className="admin-report-meta";
+   meta.textContent=account.admin_level==="super_admin"?"Super Admin":"Admin";
+   const controls=document.createElement("div");controls.className="actions";
+   if(account.id!==currentUser.id && account.admin_level!=="super_admin"){
+    const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoke Admin";
+    revoke.onclick=()=>revokeAdminAccess(account.email,revoke);controls.append(revoke);
+   }else if(account.id===currentUser.id){
+    const self=document.createElement("span");self.className="pill";self.textContent="Your account";controls.append(self);
+   }else{
+    const protectedLabel=document.createElement("span");protectedLabel.className="pill";protectedLabel.textContent="Protected Super Admin";controls.append(protectedLabel);
+   }
+   card.append(heading,meta,controls);box.append(card);
+  }
+  msg("adminManagementMessage","Loaded "+admins.length+" administrator account(s).","good");
+ }catch(error){msg("adminManagementMessage",error.message||"Could not load administrator accounts.","error");}
+}
+async function grantAdminAccess(){
+ if(!isSuperAdmin())return msg("adminManagementMessage","Only a Super Admin can manage administrator accounts.","error");
+ const input=$("newAdminEmail"),email=input.value.trim();
+ if(!email)return msg("adminManagementMessage","Enter the email address of an existing account.","error");
+ const button=document.querySelector('#adminManagement button[onclick="grantAdminAccess()"]');
+ if(button)button.disabled=true;
+ try{
+  const result=await callAdminManagement("grant",email);
+  input.value="";
+  msg("adminManagementMessage",result.message||"Administrator access granted.","good");
+  await loadAdminAccounts();
+ }catch(error){msg("adminManagementMessage",error.message||"Could not grant administrator access.","error");}
+ finally{if(button)button.disabled=false;}
+}
+async function revokeAdminAccess(email,button){
+ if(!isSuperAdmin())return msg("adminManagementMessage","Only a Super Admin can manage administrator accounts.","error");
+ if(!confirm("Revoke administrator access for "+email+"? This will not delete the account."))return;
+ button.disabled=true;
+ try{
+  const result=await callAdminManagement("revoke",email);
+  msg("adminManagementMessage",result.message||"Administrator access revoked.","good");
+  await loadAdminAccounts();
+ }catch(error){msg("adminManagementMessage",error.message||"Could not revoke administrator access.","error");button.disabled=false;}
 }
 async function loadAdminReports(){
  if(!isSiteAdmin())return msg("adminReportMessage","Administrator access is required.","error");
@@ -916,7 +995,7 @@ function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"t
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();}else clearPrivateUI();
+ if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
 });
 setupServicePanels();
 refreshUser();

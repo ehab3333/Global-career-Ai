@@ -155,6 +155,8 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 - Maximum JSON response size: 8 MB.
 - Provider fetch timeout: 10 seconds.
 - Provider fan-out uses `Promise.allSettled`, isolating individual provider failures.
+- Historical runtime evidence: version 68 returned HTTP **546 / WORKER_RESOURCE_LIMIT** on 2026-12-03 at 15:32 UTC. Version 73 later returned HTTP 200 at 15:34 UTC (about 5.8 seconds) and again at 16:19 UTC (about 5.8 seconds). An earlier version 68 request took about 18.8 seconds. These logs support a real worker-resource/latency issue, but do not identify a single provider by themselves.
+- No authenticated search request is yet visible after deployment of version 79; the source-state guard is verified in deployed code, while post-deployment live behavior remains pending.
 - Database writes are batched in groups of 8.
 - Greenhouse Stripe uses `content=false` for the lightweight listing index and fetches descriptions only for up to 24 keyword-relevant postings in batches of 6. It remains approval_required pending reuse permission.
 - NAV adapter is bounded to two feed pages and at most 18 matching detail requests in batches of 6. Production requires a private registered-consumer JWT; do not use a rotating experiment token.

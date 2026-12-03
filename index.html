@@ -215,6 +215,15 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
    <div><label>Verification status</label><div id="employerVerificationStatus" class="employer-status pending">Pending</div></div>
   </div>
   <div id="employerVerificationNote" class="notice">Company verification is required before job publication.</div>
+  <div id="employerBillingPanel" class="notice hidden">
+   <strong>Company subscription / اشتراك الشركة</strong>
+   <p class="small">Company registration and verification are separate from payment. An active company subscription is required before submitting vacancies for review or using paid recruitment services. The first eligible monthly subscription receives a 30-day introductory trial; annual plans do not include this trial.</p>
+   <div class="actions">
+    <button type="button" onclick="startEmployerCheckout('monthly')">Monthly plan · 30-day trial if eligible</button>
+    <button type="button" class="secondary" onclick="startEmployerCheckout('annual')">Annual plan</button>
+   </div>
+   <div id="employerBillingMessage" class="small" aria-live="polite"></div>
+  </div>
   <div id="employerTermsReaccept" class="notice hidden">
    <h3>Required company declaration / إقرار الشركة الإلزامي</h3>
    <details>
@@ -1202,7 +1211,25 @@ async function renderEmployerOrganization(){
  $("employerTermsReacceptCheck").checked=false;
  $("employerVerificationNote").textContent=!termsAccepted?"Please accept the current company declaration before using company job tools.":(verified?"Your company is verified. You can create job drafts and submit them for review.":"Your company is not verified yet. Our team must review the company identity before job posting is enabled.")+(org.verification_notes?" Review note: "+org.verification_notes:"");
  $("employerJobComposer").classList.toggle("hidden",!verified||!termsAccepted);
+ $("employerBillingPanel").classList.toggle("hidden",!verified||!termsAccepted);
  await loadEmployerJobs();
+}
+async function startEmployerCheckout(plan){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org||org.verification_status!=="verified")return msg("employerBillingMessage","Company verification is required before checkout.","error");
+ const buttons=$("employerBillingPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+ msg("employerBillingMessage","Preparing secure checkout…","info");
+ try{
+  const result=await client.functions.invoke("create-employer-checkout-session",{body:{organization_id:org.id,plan}});
+  if(result.error)throw result.error;
+  const checkoutUrl=result.data?.checkout_url;
+  if(typeof checkoutUrl!=="string"||!checkoutUrl.startsWith("https://checkout.stripe.com/"))throw new Error(result.data?.error||"Secure checkout could not be created.");
+  window.location.assign(checkoutUrl);
+ }catch(error){
+  msg("employerBillingMessage",error.message||"Could not start company checkout.","error");
+  buttons.forEach(b=>b.disabled=false);
+ }
 }
 async function acceptExistingEmployerTerms(){
  if(!requireUser())return;

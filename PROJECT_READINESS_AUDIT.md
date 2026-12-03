@@ -188,3 +188,32 @@ The advisor also reports seven authenticated-executable SECURITY DEFINER RPCs. S
 ### Current safety boundary
 
 All changes above exist only on `project-completion`. No production function deployment, Stripe setting change, database mutation, PR merge, or Vercel deployment was performed.
+
+
+## Supplemental ACL review — 2026-12-04
+
+A further read-only ACL review found excess table privileges granted to the PostgREST API roles:
+
+- `anon` has `TRUNCATE` on: `candidate_consents`, `candidate_contact_requests`, `candidate_disclosure_audit`, `candidate_visibility_settings`, `employer_jobs`, `employer_members`, `employer_organizations`, `job_listing_reports`, and `notifications`.
+- `authenticated` has `TRUNCATE` on: `ai_generation_history`, `candidate_consents`, `candidate_disclosure_audit`, `employer_jobs`, `employer_members`, `employer_organizations`, `job_listing_reports`, and `notifications`.
+- Both API roles also inherit unnecessary `REFERENCES`, `TRIGGER`, and `MAINTAIN` privileges on some tables. `MAINTAIN` appears in the ACLs of many additional public tables.
+- Default privileges for objects created by `postgres` in `public` grant `TRUNCATE/REFERENCES/TRIGGER/MAINTAIN` to `anon` and `authenticated`. Default privileges for objects created by `supabase_admin` grant all table privileges to those API roles unless specifically revoked.
+- `anon` and `authenticated` do not have `CREATE` on the `public` schema or database. A read-only scan found no anon-executable public function containing a `TRUNCATE` statement or dynamic `EXECUTE` SQL. Therefore this confirms excessive database privileges, but does **not** by itself prove that an unauthenticated caller can invoke `TRUNCATE` through the current REST API. RLS does not protect against `TRUNCATE` if a SQL execution path is ever exposed.
+
+### Recommended least-privilege correction — not applied
+
+After migration history is reconciled, review and apply a controlled migration that revokes only the unnecessary table privileges while preserving required row-level CRUD grants:
+
+```sql
+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN
+ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon, authenticated;
+```
+
+Then verify `has_table_privilege` for all public tables, inspect default ACLs again, and run the full application/RLS regression suite. This SQL is a proposal only; no production ACL or default-privilege change was executed.
+

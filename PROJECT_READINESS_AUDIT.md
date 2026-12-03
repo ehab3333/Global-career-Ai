@@ -148,3 +148,43 @@ Comparison confirms `project-completion` is a direct descendant of `mobile-found
 ### Updated archive scope
 
 The GitHub ZIP for `project-completion` includes tracked source and the recovered function snapshots. It does not include live database rows, Supabase secrets, Vercel environment variables, or provider credentials. Those require a separate encrypted backup/export and must never be committed to this public repository.
+
+
+## Follow-up security and billing hardening — 2026-12-04
+
+### Changes committed to the development branch (not deployed)
+
+- Removed the public `index` action from `ai-job-match`.
+- Removed embedding generation from every user search request. This stops ordinary users from triggering OpenAI embedding batches as a side effect of searching.
+- Added a server-side subscription check to `ai-job-match`. Only `active` or `trialing` subscriptions with a valid future `current_period_end` are accepted; verification failures fail closed with HTTP 503.
+- Added `supabase/config.toml` with `verify_jwt = false` for `stripe-webhook` only. The handler validates the Stripe signature. This is a development-branch configuration change; the live deployed function still requires a controlled redeployment and Stripe test event before the webhook is considered fixed.
+- Added the agreed 30-day introductory trial to monthly checkout sessions (the lowest paid tier). Annual checkout does not receive the introductory trial.
+- Extended the GitHub Actions workflow to run Deno type checks for Edge Function entrypoints when Supabase function/config files change.
+
+### Validation status
+
+Static inspection confirms:
+- `ai-job-match` no longer contains the indexing function, the public index action, or search-triggered background indexing.
+- `ai-job-match` checks the user's subscription before calling the OpenAI embeddings API.
+- Monthly checkout includes `subscription_data[trial_period_days]=30`.
+- Stripe webhook configuration override is present in the development branch.
+
+The new Edge Function type-check workflow has been committed, but no run result is available yet for the latest commits. Do not report these changes as runtime-tested or deployed.
+
+### Important quota discrepancy
+
+The live `reserve_ai_generation_quota_v1` function currently enforces **8** daily AI requests for regular accounts. The previously agreed product requirement was **4**. This mismatch remains unresolved in the live database and must be corrected through a reviewed migration after the missing migration history has been recovered. No live SQL function was changed during this work.
+
+### Supabase advisor interpretation
+
+The security advisor reports 16 `rls_enabled_no_policy` findings. Read-only privilege inspection shows:
+- Private-schema tables are not selectable or writable by `anon` or `authenticated`.
+- Public audit/moderation/complaint tables reported by the advisor also have no direct privileges for `anon` or `authenticated`.
+
+These appear intentionally server-only at the database-grant layer, rather than publicly exposed tables. Keep them server-only and verify the relevant service-role Edge Function paths. Do not add broad client RLS policies merely to silence the advisor.
+
+The advisor also reports seven authenticated-executable SECURITY DEFINER RPCs. Source inspection found each of the seven checks `auth.uid()` and scopes operations to the authenticated user or active organization membership. These are currently intentional authenticated RPCs, but they remain high-sensitivity functions and should receive targeted abuse/ownership tests. The leaked-password protection advisor warning remains unresolved and requires enabling the Auth setting after owner approval.
+
+### Current safety boundary
+
+All changes above exist only on `project-completion`. No production function deployment, Stripe setting change, database mutation, PR merge, or Vercel deployment was performed.

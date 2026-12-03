@@ -36,6 +36,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Prepare web bundle
         run: npm run mobile:prepare
+      - name: Validate inline web JavaScript
+        run: node scripts/validate-web.mjs
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Capacitor
@@ -64,6 +66,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Prepare web bundle
         run: npm run mobile:prepare
+      - name: Validate inline web JavaScript
+        run: node scripts/validate-web.mjs
       - name: Generate iOS project
         run: npx cap add ios
       - name: Sync Capacitor

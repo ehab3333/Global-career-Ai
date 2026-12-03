@@ -679,7 +679,7 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
       Accept: "application/json",
       ...((init.headers ?? {}) as Record<string, string>),
     },
-    signal: AbortSignal.timeout(15000),
+    signal: init.signal ?? AbortSignal.timeout(10000),
   });
 
   if (!response.ok) {
@@ -828,7 +828,7 @@ function normalizeJobicy(data: any): any[] {
 }
 
 function normalizeArbeitnow(data: any): any[] {
-  return (data.data ?? []).map((j: any) => {
+  return (data.data ?? []).slice(0, 120).map((j: any) => {
     const job: any = {
       source: "Arbeitnow",
       external_id: String(j.slug ?? j.url ?? ""),
@@ -860,7 +860,7 @@ function normalizeArbeitnow(data: any): any[] {
 
 
 function normalizeRemoteOk(data: any): any[] {
-  const listings = Array.isArray(data) ? data.slice(1) : [];
+  const listings = Array.isArray(data) ? data.slice(1, 301) : [];
   const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
   return listings.map((j: any) => {
     const description = clean(
@@ -1010,7 +1010,7 @@ function normalizeYubHub(data: any): any[] {
     Array.isArray(data?.data?.results) ? data.data.results :
     Array.isArray(data?.data) ? data.data : [];
 
-  return rows.map((j: any) => {
+  return rows.slice(0, 80).map((j: any) => {
     const rawLocation = j.location ?? j.location_name ?? j.locationName ?? j.city ?? ""; 
     const rawCountry = j.country_name ?? j.countryName ?? j.country ?? j.country_code ?? j.countryCode ?? "";
     const location = typeof rawLocation === "string"
@@ -1297,7 +1297,7 @@ Deno.serve(async (req) => {
         usaUrl.searchParams.set("Keyword", keyword);
         usaUrl.searchParams.set("WhoMayApply", "Public");
         usaUrl.searchParams.set("Fields", "Full");
-        usaUrl.searchParams.set("ResultsPerPage", "50");
+        usaUrl.searchParams.set("ResultsPerPage", "25");
         usaUrl.searchParams.set("Page", "1");
         tasks.push(fetchJson(usaUrl.toString(), {
           headers: {
@@ -1347,7 +1347,7 @@ Deno.serve(async (req) => {
 
     if (enabled.has("jobicy")) {
       const url = new URL("https://jobicy.com/api/jobs");
-      url.searchParams.set("count", "100");
+      url.searchParams.set("count", "50");
       url.searchParams.set("tag", jobicySearchTag(keyword));
 
       const remoteOnlySearch = ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country));
@@ -1362,7 +1362,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("arbeitnow")) {
-      for (const sourcePage of Array.from({ length: 10 }, (_, i) => i + 1)) {
+      for (const sourcePage of Array.from({ length: 2 }, (_, i) => i + 1)) {
         tasks.push(fetchJson(
           `https://www.arbeitnow.com/api/job-board-api?page=${sourcePage}`,
         ));
@@ -1380,11 +1380,11 @@ Deno.serve(async (req) => {
           /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword))
         ? ["recreation", "leisure", "activities", "spa"]
         : [keyword];
-      for (const roleQuery of [...new Set(roleQueries)].slice(0, 4)) {
+      for (const roleQuery of [...new Set(roleQueries)].slice(0, 2)) {
         const url = new URL("https://api.yubhub.co/search");
         url.searchParams.set("q", roleQuery);
         url.searchParams.set("page", "1");
-        url.searchParams.set("perPage", "50");
+        url.searchParams.set("perPage", "30");
         tasks.push(fetchJson(url.toString()));
         taskNames.push("YubHub");
       }

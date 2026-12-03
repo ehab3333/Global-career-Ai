@@ -1106,6 +1106,18 @@ client.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
  if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
 });
+let adminQualityRefreshTimer=null;
+function startAdminQualityAutoRefresh(){
+ if(adminQualityRefreshTimer!==null)return;
+ adminQualityRefreshTimer=setInterval(()=>{
+  const panel=$("adminReports");
+  if(document.visibilityState==="visible"&&isSiteAdmin()&&panel&&!panel.classList.contains("hidden"))loadAdminSourceQuality();
+ },60000);
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"&&isSiteAdmin())loadAdminSourceQuality();
+});
+startAdminQualityAutoRefresh();
 setupServicePanels();
 refreshUser();
 </script>

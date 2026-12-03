@@ -909,6 +909,40 @@ function normalizeRemoteOk(data: any): any[] {
 }
 
 
+function normalizeHimalayas(data: any, requestedCountry: string): any[] {
+  const rows = Array.isArray(data?.jobs) ? data.jobs : Array.isArray(data?.results) ? data.results : [];
+  const requested = normalizeSearchText(requestedCountry);
+  const countryFiltered = Boolean(requestedCountry) && !["remote", "remote work", "worldwide", "anywhere", "global"].includes(requested);
+  return rows.map((j: any) => {
+    const restrictions = Array.isArray(j.locationRestrictions) ? j.locationRestrictions.map((x: any) => clean(x?.name ?? x, 100)).filter(Boolean) : [];
+    const location = restrictions.length ? restrictions.join(", ") : "Worldwide remote";
+    const jobUrl = clean(j.guid || j.applicationLink, 1000);
+    const applyUrl = clean(j.applicationLink, 1000);
+    const description = clean(String(j.description || j.excerpt || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').replace(/\s+/g, " "), 5000);
+    const expiry = Number(j.expiryDate);
+    const expiryMs = expiry > 0 ? (expiry < 1e12 ? expiry * 1000 : expiry) : null;
+    const pub = Number(j.pubDate);
+    const posted = pub > 0 ? new Date(pub < 1e12 ? pub * 1000 : pub).toISOString() : null;
+    const annualSalary = !j.salaryPeriod || j.salaryPeriod === "annual";
+    const job: any = {
+      source: "Himalayas", external_id: clean(j.guid || applyUrl, 500),
+      title: clean(j.title, 250), company: clean(j.companyName, 200),
+      location, raw_country: restrictions.join(", "), description,
+      url: applyUrl || jobUrl, source_listing_url: jobUrl,
+      type: arr(j.employmentType), tags: [...arr(j.categories), ...arr(j.parentCategories)],
+      seniority: arr(j.seniority).join(", "), posted,
+      salary_min: annualSalary ? (Number(j.minSalary) || null) : null,
+      salary_max: annualSalary ? (Number(j.maxSalary) || null) : null,
+      currency: clean(j.currency, 10) || null, remote: true, geo_eligible: countryFiltered,
+    };
+    job.country = restrictions.length === 1 ? (normalizeCountry(restrictions[0]) || restrictions[0]) : null;
+    job.is_remote = true;
+    return job.external_id && job.title && job.company && description.length >= 80 &&
+      isValidHttpUrl(job.url) && isValidHttpUrl(job.source_listing_url) &&
+      (!expiryMs || expiryMs > Date.now()) ? job : null;
+  }).filter(Boolean);
+}
+
 function normalizeYubHub(data: any): any[] {
   // The public search API has returned both wrapped and direct collection shapes.
   // Accept only object rows with a usable title and employer application URL.
@@ -1032,7 +1066,7 @@ async function saveJob(admin: any, job: any): Promise<string | null> {
     source_name: job.source,
     source_job_id: externalId,
 
-    source_url: job.url,
+    source_url: isValidHttpUrl(job.source_listing_url) ? job.source_listing_url : job.url,
     apply_url: job.url,
     job_url: job.url,
 
@@ -1233,6 +1267,20 @@ Deno.serve(async (req) => {
       taskNames.push("Sweden Platsbanken");
     }
 
+    if (enabled.has("himalayas")) {
+      const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
+      himalayasUrl.searchParams.set("q", keyword);
+      himalayasUrl.searchParams.set("sort", "recent");
+      himalayasUrl.searchParams.set("page", "1");
+      if (country && ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country))) {
+        himalayasUrl.searchParams.set("worldwide", "true");
+      } else if (country) {
+        himalayasUrl.searchParams.set("country", country);
+      }
+      tasks.push(fetchJson(himalayasUrl.toString()));
+      taskNames.push("Himalayas");
+    }
+
     if (enabled.has("jobicy")) {
       const url = new URL("https://jobicy.com/api/jobs");
       url.searchParams.set("count", "100");
@@ -1298,6 +1346,8 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeSwedenJobTech(result.value));
         } else if (source === "USAJOBS") {
           rawJobs.push(...normalizeUSAJobs(result.value));
+        } else if (source === "Himalayas") {
+          rawJobs.push(...normalizeHimalayas(result.value, country));
         } else if (source === "Jobicy") {
           rawJobs.push(...normalizeJobicy(result.value).map((job: any) => ({
             ...job,

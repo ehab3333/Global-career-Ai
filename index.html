@@ -1411,6 +1411,16 @@ async function extractCV(){
   applyCVValue("careerEducation",sections.education,"Education");
   applyCVValue("careerCertifications",sections.certifications,"Certifications");
   applyCVValue("careerLanguages",sections.languages,"Languages");
+  // Also prefill the free manual CV builder from the same locally extracted data.
+  applyCVValue("cvName",sections.name,"Manual CV name");
+  applyCVValue("cvEmail",sections.email,"Manual CV email");
+  applyCVValue("cvLocation",sections.location,"Manual CV location");
+  applyCVValue("cvRole",sections.headline,"Manual CV target role");
+  applyCVValue("cvSummary",sections.summary,"Manual CV summary");
+  applyCVValue("cvExperience",sections.experience,"Manual CV experience");
+  applyCVValue("cvEducation",sections.education,"Manual CV education");
+  applyCVValue("cvSkills",[sections.skills,sections.languages,sections.certifications].filter(Boolean).join("\\n"),"Manual CV skills, languages and certifications");
+  if(typeof buildCV==="function")buildCV();
   $("cvExtractMessage").textContent=imported.length
    ? "CV data extracted and applied to these fields (replacing previous values where the CV contained data): "+imported.join(", ")+". Review every field carefully, correct any extraction errors, then tick the confirmation box and choose Confirm and Save Career Data. Nothing has been saved or sent yet."
    : "Text was extracted, but recognised profile sections were not found. Your existing fields were left unchanged. You can enter the details manually.";

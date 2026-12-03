@@ -292,6 +292,15 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
  <div class="grid"><div><label for="adminReportFilter">Filter reports</label><select id="adminReportFilter" onchange="loadAdminReports()"><option value="pending_review">Pending review</option><option value="under_review">Under review</option><option value="all">All reports</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div><div style="align-self:end"><button type="button" class="secondary" onclick="loadAdminReports()">Refresh reports</button></div></div>
  <div id="adminReportMessage" class="notice">Authorized administrators can load reports here.</div>
  <div id="adminReportList"></div>
+ <div class="divider"></div>
+ <div class="section-head"><div><h2>Company Fraud & Safety Complaints</h2><p class="muted">Confidential reports about recruitment fees, fake offers, impersonation, data misuse, threats and other employer misconduct.</p></div></div>
+ <div class="admin-report-stats">
+  <div class="admin-report-stat"><div class="small">Pending</div><strong id="employerComplaintPending">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Under review</div><strong id="employerComplaintReview">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Resolved</div><strong id="employerComplaintResolved">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Dismissed</div><strong id="employerComplaintDismissed">—</strong></div>
+ </div>
+ <div id="employerComplaintAdminList"></div>
 
  <div class="divider"></div>
  <div id="sourceQualityPanel">
@@ -367,6 +376,27 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
 </div>
 <button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Search is open to visitors. Sign in only to use your personal career workspace.</div><div class="section-head" style="margin-top:12px"><div id="resultsSummary" class="small">Search results will appear here.</div><div style="display:flex;align-items:center;gap:8px"><label for="jobsPageSize" style="margin:0">Show</label><select id="jobsPageSize" style="width:auto;min-width:82px;margin:0" onchange="changeJobsPageSize()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select><span class="small">per page</span></div></div><div id="results"></div><div id="jobsPagination" class="pagination hidden" aria-label="Job search pages"></div>
+<details class="notice" id="employerComplaintPanel" style="margin-top:18px">
+ <summary style="cursor:pointer;font-weight:700">Report a company or recruitment scam / الإبلاغ عن شركة أو احتيال توظيف</summary>
+ <p class="small">Use this form if a company or recruiter asks applicants for money, publishes fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.</p>
+ <form id="employerComplaintForm" class="grid">
+  <div><label for="complaintCompanyName">Company or recruiter name *</label><input id="complaintCompanyName" maxlength="200" required placeholder="Name shown in the job offer"></div>
+  <div><label for="complaintType">What happened? *</label><select id="complaintType" required>
+   <option value="">Choose a reason</option><option value="applicant_fee">Asked for application, interview, visa, training or recruitment fees</option>
+   <option value="fake_job">Fake job or false job offer</option><option value="impersonation">Impersonating a real company or recruiter</option>
+   <option value="payment_or_bank_details">Requested money, bank details or a transfer</option><option value="identity_document_misuse">Misuse or unnecessary collection of identity documents</option>
+   <option value="misleading_offer">Misleading salary, contract, visa or working conditions</option><option value="harassment_or_threats">Harassment, threats or extortion</option><option value="other">Other serious concern</option>
+  </select></div>
+  <div><label for="complaintJobTitle">Job title (optional)</label><input id="complaintJobTitle" maxlength="300"></div>
+  <div><label for="complaintJobUrl">Job or company URL (optional)</label><input id="complaintJobUrl" type="url" maxlength="1000" placeholder="https://..."></div>
+  <div><label for="complaintRequestedAmount">Money requested (optional)</label><input id="complaintRequestedAmount" type="number" min="0" max="1000000000" step="0.01" placeholder="Amount"></div>
+  <div><label for="complaintCurrency">Currency (optional)</label><input id="complaintCurrency" maxlength="12" placeholder="USD, EUR, EGP..."></div>
+  <div style="grid-column:1/-1"><label for="complaintDetails">Describe what happened * (20–4000 characters)</label><textarea id="complaintDetails" minlength="20" maxlength="4000" required placeholder="Describe the request or conduct, when it happened, and any relevant details. Do not share passwords or sensitive financial data."></textarea></div>
+  <div style="grid-column:1/-1"><label for="complaintEvidenceUrl">Evidence link (optional)</label><input id="complaintEvidenceUrl" type="url" maxlength="1000" placeholder="Link to a public job post or evidence you can safely share"></div>
+  <div style="grid-column:1/-1"><label class="checkline"><input id="complaintTruthConfirm" type="checkbox" required><span>I confirm this report is truthful to the best of my knowledge and is submitted in good faith. / أؤكد أن البلاغ صحيح حسب علمي ومقدم بحسن نية.</span></label></div>
+  <div style="grid-column:1/-1"><button type="submit" class="danger">Submit confidential report / إرسال بلاغ سري</button><p id="employerComplaintSubmitMessage" class="small">Sign in is required. Your account ID is recorded for abuse prevention and investigation; it is not displayed publicly.</p></div>
+ </form>
+</details>
 </section>
 
 <section class="panel requires-auth" id="ai-tools">
@@ -1070,6 +1100,36 @@ function renderJobs(jobs){
  }
 }
 
+async function submitEmployerComplaint(payload){
+ if(!requireUser())throw new Error("Sign in is required to submit a confidential complaint.");
+ const {data,error}=await client.functions.invoke("job-report-review",{body:{action:"submit_employer_complaint",...payload}});
+ if(error){let message=error.message||"Complaint submission failed.";try{const body=await error.context?.json?.();if(body?.error)message=body.error;}catch(_){}throw new Error(message);}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+function initEmployerComplaintForm(){
+ const form=$("employerComplaintForm");if(!form||form.dataset.bound==="true")return;
+ form.dataset.bound="true";
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  if(!requireUser())return;
+  const button=form.querySelector('button[type="submit"]'),status=$("employerComplaintSubmitMessage");
+  const payload={
+   company_name:$("complaintCompanyName").value.trim(),complaint_type:$("complaintType").value,
+   job_title:$("complaintJobTitle").value.trim()||null,job_url:$("complaintJobUrl").value.trim()||null,
+   details:$("complaintDetails").value.trim(),requested_amount:$("complaintRequestedAmount").value||null,
+   requested_currency:$("complaintCurrency").value.trim()||null,evidence_url:$("complaintEvidenceUrl").value.trim()||null
+  };
+  if(!$("complaintTruthConfirm").checked){status.textContent="Please confirm that the report is truthful and submitted in good faith.";return;}
+  button.disabled=true;status.textContent="Submitting confidential report...";
+  try{
+   const result=await submitEmployerComplaint(payload);
+   status.textContent="Report submitted. Reference: "+result.complaint.id+". Our team will review it. / تم استلام البلاغ.";
+   form.reset();
+  }catch(error){status.textContent=error.message||"Could not submit report."; }
+  finally{button.disabled=false;}
+ };
+}
 function isSiteAdmin(){return !!currentUser && currentUser.app_metadata?.role==="admin";}
 function isSuperAdmin(){return isSiteAdmin() && currentUser.app_metadata?.admin_level==="super_admin";}
 function syncAdminUI(){

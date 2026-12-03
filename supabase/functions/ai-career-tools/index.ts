@@ -463,6 +463,23 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) return jsonResponse({ error: 'unauthorized' }, 401);
   const userId = authData.user.id;
+  // Paid AI access is enforced server-side; hiding UI controls is not an authorization boundary.
+  const { data: activeSubscriptions, error: subscriptionError } = await supabase
+    .from('subscriptions')
+    .select('status,current_period_end')
+    .eq('user_id', userId)
+    .in('status', ['active', 'trialing'])
+    .limit(10);
+  if (subscriptionError) {
+    console.error('AI subscription lookup failed');
+    return jsonResponse({ error: 'subscription_verification_failed', message: 'We could not verify your subscription. Please try again later.' }, 503);
+  }
+  const hasActiveSubscription = (activeSubscriptions ?? []).some((subscription: any) =>
+    !subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now()
+  );
+  if (!hasActiveSubscription) {
+    return jsonResponse({ error: 'subscription_required', message: 'AI tools are available to active subscribers. You can still create and export a CV manually for free.' }, 403);
+  }
   const [careerResult, profileResult] = await Promise.all([
     supabase.from('career_profiles').select('headline, summary, skills, experience, education, links, data_confirmed_at').eq('user_id', userId).maybeSingle(),
     supabase.from('profiles').select('full_name, industry, specialty, target_role, preferred_language').eq('id', userId).maybeSingle(),

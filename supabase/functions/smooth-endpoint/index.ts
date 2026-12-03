@@ -495,6 +495,23 @@ function keywordRoleAliases(keyword: string): string[] {
   }
   return [];
 }
+function jobicyGeoSlug(country: string): string {
+  const normalized = normalizeSearchText(country);
+  const aliases: Record<string, string> = {
+    "uae": "united-arab-emirates",
+    "united arab emirates": "united-arab-emirates",
+    "usa": "usa",
+    "united states": "usa",
+    "united states of america": "usa",
+    "uk": "uk",
+    "united kingdom": "uk",
+    "south korea": "south-korea",
+    "new zealand": "new-zealand",
+    "hong kong": "hong-kong",
+  };
+  return aliases[normalized] ?? normalized.replace(/\\s+/g, "-");
+}
+
 function jobicySearchTag(keyword: string): string {
   const query = normalizeSearchText(keyword);
   if (/\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/.test(query)) {
@@ -579,6 +596,9 @@ function countryMatch(job: any, country: string): boolean {
   const requested = normalizeSearchText(country);
   if (["remote", "remote work", "work from anywhere"].includes(requested)) return job.is_remote === true;
   if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
+  // Jobicy applies the requested geo filter server-side and includes jobs
+  // explicitly marked as unrestricted/Anywhere in that country's results.
+  if (job.geo_eligible === true) return true;
   const target = normalizeCountry(country) || country.trim();
   const targetNormalized = normalizeSearchText(target);
   const actual = job.country
@@ -1048,11 +1068,16 @@ Deno.serve(async (req) => {
     const taskNames: string[] = [];
 
     if (enabled.has("jobicy")) {
-      const url = new URL("https://jobicy.com/api/v2/remote-jobs");
-      url.searchParams.set("count", "50");
+      const url = new URL("https://jobicy.com/api/jobs");
+      url.searchParams.set("count", "100");
       url.searchParams.set("tag", jobicySearchTag(keyword));
 
-      if (country && !["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country))) url.searchParams.set("geo", country);
+      const remoteOnlySearch = ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country));
+      if (country && !remoteOnlySearch) {
+        url.searchParams.set("geo", jobicyGeoSlug(country));
+      } else if (remoteOnlySearch) {
+        url.searchParams.set("geo", "anywhere");
+      }
 
       tasks.push(fetchJson(url.toString()));
       taskNames.push("Jobicy");
@@ -1105,7 +1130,13 @@ Deno.serve(async (req) => {
 
       try {
         if (source === "Jobicy") {
-          rawJobs.push(...normalizeJobicy(result.value));
+          rawJobs.push(...normalizeJobicy(result.value).map((job: any) => ({
+            ...job,
+            // Jobicy's geo-filtered response is authoritative for country
+            // eligibility and includes unrestricted "Anywhere" vacancies.
+            geo_eligible: Boolean(country) &&
+              !["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country)),
+          })));
         } else if (source === "Arbeitnow") {
           rawJobs.push(...normalizeArbeitnow(result.value));
         } else if (source === "Remote OK") {

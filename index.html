@@ -161,13 +161,33 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
   <h3>Register your company</h3>
   <p class="small">Use the company’s real legal identity and official website. Registration does not mean the company is verified.</p>
   <div class="employer-grid">
-   <div><label for="employerLegalName">Legal company name</label><input id="employerLegalName" maxlength="200" placeholder="Registered legal name"></div>
-   <div><label for="employerDisplayName">Public company name</label><input id="employerDisplayName" maxlength="160" placeholder="Company or brand name"></div>
-   <div><label for="employerCountry">Company country</label><input id="employerCountry" maxlength="100" placeholder="Country of registration"></div>
-   <div><label for="employerWebsite">Official website</label><input id="employerWebsite" type="url" maxlength="500" placeholder="https://company.example"></div>
-   <div><label for="employerIndustry">Industry</label><input id="employerIndustry" maxlength="120" placeholder="e.g. Technology, Hospitality"></div>
+   <div><label for="employerLegalName">Legal company name</label><input id="employerLegalName" maxlength="200" placeholder="Registered legal name" required></div>
+   <div><label for="employerDisplayName">Public company name</label><input id="employerDisplayName" maxlength="160" placeholder="Company or brand name" required></div>
+   <div><label for="employerCountry">Company country</label><input id="employerCountry" maxlength="100" placeholder="Country of registration" required></div>
+   <div><label for="employerWebsite">Official website (optional)</label><input id="employerWebsite" type="url" maxlength="500" placeholder="https://company.example"></div>
+   <div><label for="employerIndustry">Industry (optional)</label><input id="employerIndustry" maxlength="120" placeholder="e.g. Technology, Hospitality"></div>
   </div>
-  <button type="button" onclick="createEmployerOrganization()">Submit company for verification</button>
+  <details class="notice" style="margin-top:14px">
+   <summary style="cursor:pointer;font-weight:700">Read the mandatory company declaration and anti-fraud rules</summary>
+   <ol>
+    <li>The company confirms that its identity, details, vacancies and advertisements are accurate, complete and not misleading.</li>
+    <li>The company accepts responsibility, as provided by applicable law, for fraud, manipulation, impersonation or misleading conduct by the company and its representatives or recruiters.</li>
+    <li>The company must never request or collect money, fees, commissions, gifts or any benefit from an applicant in exchange for applying, interviewing, being accepted, receiving a job or speeding up recruitment.</li>
+    <li>Fake vacancies, impersonation, unauthorized use of another entity’s name or logo, and concealment of material job conditions are prohibited.</li>
+    <li>The company must not request passwords, verification codes, bank details or unnecessary documents, or misuse, sell or share candidate data without a lawful basis.</li>
+    <li>The company must respect privacy, employment, recruitment, anti-fraud and data-protection laws applicable to its activities.</li>
+    <li>Unlawful discrimination, harassment, threats and extortion are prohibited.</li>
+    <li>The company must promptly report account compromise, fraud or misuse connected with its account.</li>
+    <li>Global Career AI may review reports, investigate suspected violations, restrict, suspend or terminate access, and refer matters to competent authorities where legally appropriate.</li>
+    <li>Use of the platform does not release the company from legal obligations. The company remains responsible for violations legally attributable to it.</li>
+   </ol>
+   <p class="small">The company authorizes Global Career AI to retain an electronic record of the accepting account, company, acceptance time, and the exact declaration text and version for complaint review or legal proceedings as permitted by law. The person accepting confirms they are authorized to bind the company.</p>
+  </details>
+  <label class="checkline" style="margin:14px 0;align-items:flex-start">
+   <input id="employerTermsAccepted" type="checkbox" required>
+   <span><strong>I have read, understood and accept all Company Rules and Anti-Fraud Commitments above on behalf of the company, and I confirm that I am authorized to do so.</strong> This acceptance is mandatory to register the company.</span>
+  </label>
+  <button type="button" onclick="createEmployerOrganization()">Accept and submit company for verification</button>
  </div>
  <div id="employerWorkspace" class="hidden">
   <div class="employer-grid">
@@ -636,12 +656,15 @@ async function createEmployerOrganization(){
  const button=document.querySelector('#employerOnboarding button[onclick="createEmployerOrganization()"]');if(button)button.disabled=true;
  msg("employerPortalMessage","Submitting company details...");
  try{
-  const created=await client.from("employer_organizations").insert({legal_name,display_name,country,website,industry:industry||null,created_by:currentUser.id}).select("id").single();
-  if(created.error)throw created.error;
-  const member=await client.from("employer_members").insert({organization_id:created.data.id,user_id:currentUser.id,member_role:"owner",member_status:"active"});
-  if(member.error)throw new Error("Company record was created, but owner membership could not be completed. Please contact support with this message: "+member.error.message);
-  $("employerLegalName").value="";$("employerDisplayName").value="";$("employerCountry").value="";$("employerWebsite").value="";$("employerIndustry").value="";
-  activeEmployerOrganizationId=created.data.id;
+  if(!$("employerTermsAccepted")?.checked)throw new Error("You must accept the Company Rules and Anti-Fraud Commitments before registration.");
+  const {data:organizationId,error:registrationError}=await client.rpc("register_employer_organization",{
+   p_legal_name:legal_name,p_display_name:display_name,p_country:country,
+   p_website:website,p_industry:industry||null,p_terms_accepted:true
+  });
+  if(registrationError)throw registrationError;
+  if(!organizationId)throw new Error("The company registration was not completed. Please try again.");
+  $("employerLegalName").value="";$("employerDisplayName").value="";$("employerCountry").value="";$("employerWebsite").value="";$("employerIndustry").value="";$("employerTermsAccepted").checked=false;
+  activeEmployerOrganizationId=organizationId;
   await loadEmployerPortal();
   msg("employerPortalMessage","Company submitted. Verification is pending; job posting will unlock after approval.","good");
  }catch(error){msg("employerPortalMessage",error.message||"Could not register the company.","error");}

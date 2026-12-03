@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.globalcareerai.app',
   appName: 'Global Career AI',
   webDir: 'www',
-  bundledWebRuntime: false,
   android: {
     allowMixedContent: false
   },

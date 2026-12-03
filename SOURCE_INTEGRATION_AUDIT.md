@@ -9,7 +9,7 @@
 
 ## Current state
 
-- Source registry: **96** entries: 2 active, 6 connected, 9 approval_required, 79 discovery.
+- Source registry: **97** entries: 2 active, 6 connected, 9 approval_required, 80 discovery.
 - Active job records: **1,661**.
 - Link-check history: **132** records: 131 reachable, 1 not_found. This is a partial sample, not a claim that all links work.
 - Link checker runs every 10 minutes with batch size 10.
@@ -120,6 +120,7 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Ireland JobsIreland | government_jobs | discovery | false | 0 |
 | Italy Cliclavoro | government_jobs | discovery | false | 0 |
 | Latvia State Employment Agency | government_jobs | discovery | false | 0 |
+| Lets Employ SourceTracker oJobPub | aggregated_employer_open_job_feed | discovery | false | 0 |
 | Lever Public Postings API | employer_ats_public_api | discovery | false | 0 |
 | Lithuania Užimtumo tarnyba | government_jobs | discovery | false | 0 |
 | Luxembourg ADEM | government_jobs | discovery | false | 0 |
@@ -318,6 +319,39 @@ Sent from `careeraiglobal@gmail.com` on behalf of Global Career AI. All requests
 **Spain ECYL:** no permission email was sent because the official national open-data catalogue identifies the dataset licence as CC BY 4.0 and publishes JSON/CSV/XLSX/XML exports. Commercial reuse is available subject to attribution and licence conditions; retain the Junta de Castilla y León / ECYL attribution and indicate modifications.
 
 **Japan:** official e-Gov catalogue provides an inquiry form for government APIs; the email above is a first technical/eligibility inquiry to the official Hello Work helpdesk, not a completed formal application.
+
+## Follow-up: NAV API clarification and Let's Employ integration candidate — 2026-12-03
+
+### NAV response and correct API distinction
+- NAV's automatic reply to our initial message pointed to the employer **import API**, used to publish employer vacancies TO Arbeidsplassen.no. This is not the consumer vacancy feed requested by Global Career AI.
+- Official consumer API documentation: https://navikt.github.io/pam-stilling-feed/
+- The older `pam-public-feed` API was deprecated from 2025-05-01; use the new `stilling-feed` API.
+- Current consumer feed is `https://pam-stilling-feed.nav.no/api/v1/feed`, requires signed JWT bearer auth, and is free to anyone who agrees to terms.
+- To receive a private token, NAV asks for written confirmation accepting terms plus identifier, contact email, phone and contact person. The feed is event-based (active/inactive changes), not a keyword search API. Consumer must remove inactive jobs and mask/remove sensitive fields when an ad is stopped.
+- Published terms permit republication and display in consumer services, with immediate update/removal and direct application deep links.
+- Clarification email sent 2026-12-03 to `nav.team.arbeidsplassen@nav.no` after the automatic reply; asked them to confirm the consumer feed onboarding and foreign independent-project eligibility. No legal acceptance was sent without explicit user approval.
+- Existing NAV adapter is recorded as deployed previously, but must be checked against the current stilling-feed API and authentication requirements before being treated as production-ready. Do not claim end-to-end production verification.
+
+### Let's Employ / SourceTracker — new candidate
+- Official site: https://www.letsemploy.org/en/
+- Consumer docs: https://docs.letsemploy.org/consuming/
+- SourceTracker docs: https://docs.letsemploy.org/resources/sourcetracker/
+- Aggregates validated, opt-in employer-hosted `/.well-known/ojobpub.json` feeds; it is not a scraper and only healthy feeds enter the daily export.
+- Daily export: `https://sources.letsemploy.org/exports/download-latest`, XZ-compressed tar with one JSON document per healthy source, built daily at 02:00 UTC and retained 10 days.
+- Free bearer API token is required; user must self-register, verify email, and create a token. Token limits: 50 exports/day, 10,000 GraphQL requests/day and 60/minute.
+- oJobPub schema is CC0, but this does not automatically relicense every employer's full job description. Required handling: validate schema, treat URLs as untrusted, link directly to employer's canonical page, and expire jobs when removed or after `applyBefore`.
+- Standard is currently draft 1.0.0-draft.1. Status: `discovery`, disabled pending user-owned API token and live sample validation. No API token/account was created.
+- The project contact page directs technical questions to GitHub; attempted to open a public issue in `letsemploy/docs` but GitHub integration returned 403, so no issue was created or sent.
+
+### France Travail access recheck
+- Official data.gouv.fr record: https://www.data.gouv.fr/dataservices/api-offres-demploi
+- The live job-offers API is currently not exposed on francetravail.io while France Travail reviews distribution/reuse terms following misuse of API data. Access is restricted; eligible audiences include individuals, companies/associations and public bodies, and requests must use https://francetravail.io/contact.
+- Do not bypass the restriction or scrape. Registry remains `approval_required`. Contact-form submission was not completed; no email was sent to an unverified address.
+
+### Other potentially relevant findings
+- Canada Job Bank offers an XML feed only to job boards with an active Canadian Business Number, an established website aimed at Canadian audiences, free access for Canadian jobseekers, and direct Job Bank links. Global Career AI currently does not meet the clearly stated local-business prerequisites; do not apply using invented credentials.
+- Austria data.gv.at has individual public-sector vacancy notices under CC BY 4.0, but current discovery did not identify one consolidated live vacancy API/feed suitable for broad job search. Keep as a research lead, not an ingestion source.
+- Sweden JobTech JobAd Links remains the strongest model: official open CC0 API, public access, no key/registration; JobStream is complementary bulk sync, not a separate duplicate source.
 
 ## Next work queue
 

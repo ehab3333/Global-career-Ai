@@ -1777,7 +1777,18 @@ Deno.serve(async (req) => {
       .eq("moderation_status", "suspended")
       .limit(10000);
     if (suspendedError) throw new Error("Job moderation check is temporarily unavailable.");
-    const suspendedSourceIds = new Set((suspendedRows ?? [])
+
+    // Exclude links already confirmed as missing or unusable, even if a live
+    // provider feed has not yet removed the stale vacancy.
+    const { data: invalidLinkRows, error: invalidLinkError } = await admin
+      .from("jobs")
+      .select("source_name,source_job_id,source_url,apply_url,job_url")
+      .in("apply_link_status", ["not_found", "dead", "blocked", "error"])
+      .limit(10000);
+    if (invalidLinkError) throw new Error("Job link validation check is temporarily unavailable.");
+
+    const blockedRows = [...(suspendedRows ?? []), ...(invalidLinkRows ?? [])];
+    const blockedSourceIds = new Set(blockedRows
       .filter((row: any) => row.source_name && row.source_job_id)
       .map((row: any) => `${String(row.source_name).toLowerCase()}:${String(row.source_job_id).toLowerCase()}`));
     const normalizeJobUrl = (value: unknown) => {
@@ -1788,7 +1799,7 @@ Deno.serve(async (req) => {
         return `${u.hostname.toLowerCase()}${path}`;
       } catch { return ""; }
     };
-    const suspendedUrls = new Set((suspendedRows ?? [])
+    const blockedUrls = new Set(blockedRows
       .flatMap((row: any) => [row.source_url,row.apply_url,row.job_url])
       .map(normalizeJobUrl).filter(Boolean));
 
@@ -1800,7 +1811,7 @@ Deno.serve(async (req) => {
         const sourceId = job.source && job.external_id
           ? `${String(job.source).toLowerCase()}:${String(job.external_id).toLowerCase()}`
           : "";
-        const blocked = (sourceId && suspendedSourceIds.has(sourceId)) || suspendedUrls.has(normalizeJobUrl(job.url));
+        const blocked = (sourceId && blockedSourceIds.has(sourceId)) || blockedUrls.has(normalizeJobUrl(job.url));
         return !blocked &&
           Boolean(job.title && job.company && job.description &&
             job.url && isValidHttpUrl(job.url) &&
@@ -1851,15 +1862,21 @@ Deno.serve(async (req) => {
         const approvalBlockedSourceNames = new Set(
           approvalBlockedSources.map((s: any) => normalizeSearchText(s.name)),
         );
-        matchedJobs = cachedJobs.filter((job: any) =>
-          !approvalBlockedSourceNames.has(normalizeSearchText(job.source)) &&
-          Boolean(job.title && job.company && job.description &&
+        matchedJobs = cachedJobs.filter((job: any) => {
+          const sourceId = job.source && job.external_id
+            ? `${String(job.source).toLowerCase()}:${String(job.external_id).toLowerCase()}`
+            : "";
+          const blocked = (sourceId && blockedSourceIds.has(sourceId)) ||
+            blockedUrls.has(normalizeJobUrl(job.url));
+          return !blocked &&
+            !approvalBlockedSourceNames.has(normalizeSearchText(job.source)) &&
+            Boolean(job.title && job.company && job.description &&
             job.url && isValidHttpUrl(job.url) &&
             ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
           job._relevance > 0 &&
           countryMatch(job, country) &&
-          experienceMatch(job, experience)
-        );
+          experienceMatch(job, experience);
+        });
         usingCachedFallback = matchedJobs.length > 0;
       }
     }

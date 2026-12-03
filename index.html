@@ -893,8 +893,18 @@ async function loadCandidateMarketplace(){
  box.innerHTML=rows.map(r=>{
   const date=r.created_at?new Date(r.created_at).toLocaleString():"Date unavailable";
   const expiry=r.expires_at?("<p class=\"small\">Invitation expires: "+escapeHTML(new Date(r.expires_at).toLocaleString())+"</p>"):"";
-  return "<article class=\"admin-report-card\"><strong>Interview invitation from a verified employer</strong><p class=\"admin-report-meta\">"+escapeHTML(date)+" · "+escapeHTML(labels[r.status]||"Status unavailable")+"</p><p>Company identity is hidden until paid candidate access is active. Your contact details and full CV have not been shared.</p>"+expiry+"</article>";
+  const actions=r.status==="pending" && (!r.expires_at || new Date(r.expires_at).getTime()>Date.now()) ? "<div class=\\\"actions\\\"><button type=\\\"button\\\" onclick=\\\"respondCandidateRequest('"+escapeHTML(r.id)+"','accepted')\\\">Accept interview</button><button type=\\\"button\\\" class=\\\"secondary\\\" onclick=\\\"respondCandidateRequest('"+escapeHTML(r.id)+"','rejected')\\\">Decline</button></div>" : "";
+  return "<article class=\\\"admin-report-card\\\"><strong>Interview invitation from a verified employer</strong><p class=\\\"admin-report-meta\\\">"+escapeHTML(date)+" · "+escapeHTML(labels[r.status]||"Status unavailable")+"</p><p>Company identity is hidden until paid candidate access is active. Your contact details and full CV have not been shared.</p>"+expiry+actions+"</article>";
  }).join("");
+}
+async function respondCandidateRequest(requestId,decision){
+ if(!requireUser())return;
+ if(!["accepted","rejected"].includes(decision))return;
+ const result=await client.from("candidate_contact_requests").update({status:decision}).eq("id",requestId).eq("status","pending").select("id,status").maybeSingle();
+ if(result.error)return msg("candidateVisibilityStatus","Could not update invitation: "+result.error.message,"error");
+ if(!result.data)return msg("candidateVisibilityStatus","This invitation is no longer available or has expired. Refresh your invitations.","error");
+ msg("candidateVisibilityStatus",decision==="accepted"?"You accepted the interview invitation. No personal details or CV have been shared. A separate approval will be required before any disclosure.":"You declined the interview invitation.","good");
+ await loadCandidateMarketplace();
 }
 async function saveCandidateVisibility(){
  if(!requireUser())return;

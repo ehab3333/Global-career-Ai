@@ -672,21 +672,101 @@ function isValidHttpUrl(value: unknown): boolean {
   }
 }
 
-async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      Accept: "application/json",
-      ...((init.headers ?? {}) as Record<string, string>),
-    },
-    signal: init.signal ?? AbortSignal.timeout(10000),
-  });
+// A shared gate protects the Edge worker when many providers are queried
+// together. Provider-level Promise.allSettled remains isolated, while outbound
+// requests are capped globally to avoid large fan-out spikes.
+const MAX_CONCURRENT_SOURCE_FETCHES = 4;
+const MAX_SOURCE_RESPONSE_BYTES = 8 * 1024 * 1024;
+let activeSourceFetches = 0;
+const sourceFetchWaiters: Array<() => void> = [];
 
-  if (!response.ok) {
-    throw new Error(`Source returned HTTP ${response.status}`);
+async function withSourceFetchSlot<T>(operation: () => Promise<T>): Promise<T> {
+  if (activeSourceFetches >= MAX_CONCURRENT_SOURCE_FETCHES) {
+    await new Promise<void>((resolve) => sourceFetchWaiters.push(resolve));
+  } else {
+    activeSourceFetches++;
   }
 
-  return await response.json();
+  try {
+    return await operation();
+  } finally {
+    const next = sourceFetchWaiters.shift();
+    if (next) {
+      next();
+    } else {
+      activeSourceFetches--;
+    }
+  }
+}
+
+async function readJsonWithLimit(response: Response): Promise<any> {
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > MAX_SOURCE_RESPONSE_BYTES) {
+    throw new Error("Source response exceeded the 8 MB safety limit");
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_RESPONSE_BYTES) {
+      throw new Error("Source response exceeded the 8 MB safety limit");
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error("Source returned invalid JSON");
+    }
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_SOURCE_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("Source response exceeded the 8 MB safety limit");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    throw new Error("Source returned invalid JSON");
+  }
+}
+
+async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
+  return await withSourceFetchSlot(async () => {
+    const response = await fetch(url, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        ...((init.headers ?? {}) as Record<string, string>),
+      },
+      signal: init.signal ?? AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Source returned HTTP ${response.status}`);
+    }
+
+    return await readJsonWithLimit(response);
+  });
 }
 
 
@@ -1618,7 +1698,10 @@ Deno.serve(async (req) => {
       const source = taskNames[index];
 
       if (result.status === "rejected") {
-        sourceErrors.push(`${source} feed unavailable`);
+        const reason = result.reason instanceof Error
+          ? clean(result.reason.message, 160)
+          : "request failed";
+        sourceErrors.push(`${source} feed unavailable: ${reason}`);
         return;
       }
 

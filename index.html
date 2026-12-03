@@ -2190,7 +2190,16 @@ function printManualCV(){if(!cvText)buildCV();if(!cvText.trim())return;const saf
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();loadEmployerPortal();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
+ if(currentUser){
+  loadProfile();loadSaved();loadApplications();loadAIHistory();
+  loadEmployerPortal().then(()=>{
+   const billingReturn=new URLSearchParams(window.location.search).get("employer_billing");
+   if(billingReturn==="success")msg("employerPortalMessage","Checkout returned successfully. We are waiting for Stripe to confirm the company subscription; refresh the company workspace shortly.","good");
+   else if(billingReturn==="canceled")msg("employerPortalMessage","Company checkout was canceled. No subscription was activated.","");
+  }).catch(()=>{});
+  if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}
+  if(isSuperAdmin())loadAdminAccounts();
+ }else clearPrivateUI();
 });
 let adminQualityRefreshTimer=null;
 function startAdminQualityAutoRefresh(){

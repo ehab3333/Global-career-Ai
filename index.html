@@ -102,7 +102,15 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 .page-scroll-controls button:hover{background:#168c68}
 .page-scroll-controls button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 @media(max-width:600px){.page-scroll-controls{inset-inline-end:10px;bottom:14px}.page-scroll-controls button{width:40px;height:40px;min-width:40px}}
-.site-footer{display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 16px 38px;text-align:center}.footer-brand{color:var(--muted);font-size:13px}.footer-links{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}.footer-links .footer-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 17px;border:1px solid #35516f;border-radius:12px;background:linear-gradient(135deg,#14263c,#102b35);color:#eaf4ff;text-decoration:none;font-size:13px;font-weight:700;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}.footer-links .footer-link:hover{transform:translateY(-2px);border-color:var(--teal);background:linear-gradient(135deg,#1b3552,#12483f);box-shadow:0 7px 20px #0004;color:#fff}.footer-top-link{color:#8eb9ef;text-decoration:none;font-size:12px}.footer-top-link:hover{color:var(--teal)}@media(max-width:600px){.footer-links{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.footer-links .footer-link{width:100%;padding:9px 8px}}</style>
+.site-footer{display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 16px 38px;text-align:center}.footer-brand{color:var(--muted);font-size:13px}.footer-links{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}.footer-links .footer-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 17px;border:1px solid #35516f;border-radius:12px;background:linear-gradient(135deg,#14263c,#102b35);color:#eaf4ff;text-decoration:none;font-size:13px;font-weight:700;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}.footer-links .footer-link:hover{transform:translateY(-2px);border-color:var(--teal);background:linear-gradient(135deg,#1b3552,#12483f);box-shadow:0 7px 20px #0004;color:#fff}.footer-top-link{color:#8eb9ef;text-decoration:none;font-size:12px}.footer-top-link:hover{color:var(--teal)}@media(max-width:600px){.footer-links{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.footer-links .footer-link{width:100%;padding:9px 8px}}
+/* Admin-only report review workspace */
+.admin-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.admin-report-stat{background:#0b1726;border:1px solid var(--line);border-radius:12px;padding:13px}
+.admin-report-card{background:#0b1726;border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}
+.admin-report-card h3{margin:0 0 6px}.admin-report-card p{overflow-wrap:anywhere}
+.admin-report-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.admin-report-card select{max-width:240px}
+</style>
 </head>
 <body>
 <div id="pageScrollControls" class="page-scroll-controls" aria-label="Page navigation">
@@ -112,7 +120,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
-<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a>
+<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile">Career Profile</a><a href="#ai-tools">AI Career Advisor</a><a href="#job-ai">Cover Letter & Interview</a><a href="#cv">CV Builder</a><a href="#saved">Saved</a><a href="#tracker">Tracker</a><a href="#ai-history">AI History</a><a href="#account">Account</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
 <div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
 </header>
@@ -135,6 +143,21 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 </div>
 <div id="userArea" class="hidden"><p id="userInfo"></p><button class="secondary" onclick="signOut()">Sign Out</button></div>
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
+</section>
+
+
+<section class="panel hidden" id="adminReports">
+ <div class="section-head"><div><h2>Report Review Dashboard</h2><p class="muted">Restricted workspace for authorized administrators.</p></div><span class="pill">Admin only</span></div>
+ <div class="notice">Review each report before taking action. Changing a report status does not automatically delete or hide the job listing.</div>
+ <div class="admin-report-grid" id="adminReportStats">
+  <div class="admin-report-stat"><div class="small">Pending review</div><strong id="reportPendingCount">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Under review</div><strong id="reportReviewCount">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Resolved</div><strong id="reportResolvedCount">—</strong></div>
+  <div class="admin-report-stat"><div class="small">Dismissed</div><strong id="reportDismissedCount">—</strong></div>
+ </div>
+ <div class="grid"><div><label for="adminReportFilter">Filter reports</label><select id="adminReportFilter" onchange="loadAdminReports()"><option value="pending_review">Pending review</option><option value="under_review">Under review</option><option value="all">All reports</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div><div style="align-self:end"><button type="button" class="secondary" onclick="loadAdminReports()">Refresh reports</button></div></div>
+ <div id="adminReportMessage" class="notice">Authorized administrators can load reports here.</div>
+ <div id="adminReportList"></div>
 </section>
 
 <section class="panel" id="profile">
@@ -412,6 +435,7 @@ function clearPrivateUI(){
  confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";
 }
 function renderAuth(){
+ syncAdminUI();
  $("authForms").classList.toggle("hidden",!!currentUser);$("userArea").classList.toggle("hidden",!currentUser);$("accountBadge").textContent=currentUser?"Signed in":"Not signed in";
  if(currentUser){$("userInfo").textContent="Logged in: "+currentUser.email;msg("authMessage","Your account is ready.","good");}else msg("authMessage","Create an account or sign in to get started.");
 }
@@ -729,6 +753,61 @@ function renderJobs(jobs){
   card.append(title,meta,desc,tags,trust,actions,report);box.append(card);
  }
 }
+
+function isSiteAdmin(){return !!currentUser && currentUser.app_metadata?.role==="admin";}
+function syncAdminUI(){
+ const allowed=isSiteAdmin();
+ $("adminNavLink")?.classList.toggle("hidden",!allowed);
+ $("adminReports")?.classList.toggle("hidden",!allowed);
+ if(!allowed && $("adminReportList")){$("adminReportList").textContent="";}
+}
+async function loadAdminReports(){
+ if(!isSiteAdmin())return msg("adminReportMessage","Administrator access is required.","error");
+ msg("adminReportMessage","Loading reports...");
+ const {data:all,error:statsError}=await client.from("job_listing_reports").select("status");
+ if(statsError)return msg("adminReportMessage","Access check failed: "+statsError.message,"error");
+ const counts={pending_review:0,under_review:0,resolved:0,dismissed:0};
+ (all||[]).forEach(r=>{if(Object.prototype.hasOwnProperty.call(counts,r.status))counts[r.status]++;});
+ $("reportPendingCount").textContent=counts.pending_review;
+ $("reportReviewCount").textContent=counts.under_review;
+ $("reportResolvedCount").textContent=counts.resolved;
+ $("reportDismissedCount").textContent=counts.dismissed;
+ const filter=$("adminReportFilter").value;
+ let query=client.from("job_listing_reports").select("id,job_id,reporter_user_id,reason,details,reported_job_title,reported_company,reported_url,status,created_at").order("created_at",{ascending:false}).limit(100);
+ if(filter!=="all")query=query.eq("status",filter);
+ const {data,error}=await query;
+ if(error)return msg("adminReportMessage","Could not load reports: "+error.message,"error");
+ const box=$("adminReportList");box.innerHTML="";
+ if(!data?.length){box.textContent="No reports in this filter.";return msg("adminReportMessage","Reports loaded successfully.","good");}
+ const labels={fake_or_scam:"Possible scam or fake job",broken_or_wrong_link:"Broken or incorrect application link",expired_or_filled:"Expired or already filled",misleading_details:"Misleading job details",duplicate_listing:"Duplicate listing",other:"Other concern"};
+ for(const r of data){
+  const card=document.createElement("article");card.className="admin-report-card";
+  const h=document.createElement("h3");h.textContent=r.reported_job_title||"Untitled reported job";
+  const meta=document.createElement("div");meta.className="admin-report-meta";meta.textContent=[r.reported_company||"Company not provided",new Date(r.created_at).toLocaleString(),"Report ID: "+r.id].join(" · ");
+  const reason=document.createElement("p");reason.textContent="Reason: "+(labels[r.reason]||r.reason);
+  const details=document.createElement("p");details.textContent="Details: "+(r.details||"No additional details provided.");
+  const reporter=document.createElement("p");reporter.className="admin-report-meta";reporter.textContent="Reporter user ID: "+r.reporter_user_id;
+  card.append(h,meta,reason,details,reporter);
+  if(r.reported_url){const a=document.createElement("a");a.href=safeUrl(r.reported_url);a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open reported application URL";card.append(a);}
+  if(r.job_id){const job=document.createElement("p");job.className="admin-report-meta";job.textContent="Linked job record: "+r.job_id;card.append(job);}
+  const controls=document.createElement("div");controls.className="actions";
+  const status=document.createElement("select");
+  for(const [value,label] of [["pending_review","Pending review"],["under_review","Under review"],["resolved","Resolved"],["dismissed","Dismissed"]]){const o=document.createElement("option");o.value=value;o.textContent=label;o.selected=value===r.status;status.append(o);}
+  const save=document.createElement("button");save.className="green";save.textContent="Save status";save.onclick=()=>updateAdminReportStatus(r.id,status.value,save);
+  controls.append(status,save);card.append(controls);box.append(card);
+ }
+ msg("adminReportMessage","Loaded "+data.length+" report(s). Showing up to 100 most recent records.","good");
+}
+async function updateAdminReportStatus(reportId,status,button){
+ if(!isSiteAdmin())return alert("Administrator access is required.");
+ if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["pending_review","under_review","resolved","dismissed"].includes(status))return alert("Invalid report update.");
+ button.disabled=true;
+ const {error}=await client.from("job_listing_reports").update({status}).eq("id",reportId);
+ button.disabled=false;
+ if(error){alert("Could not update report: "+error.message);return;}
+ await loadAdminReports();
+}
+
 async function callAITool(action,jobId=null,extra={}){
  if(!requireUser())throw new Error("Please sign in first.");
  if(!$("aiConsent").checked)throw new Error("Please check the AI consent box before using AI.");

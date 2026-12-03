@@ -160,6 +160,18 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
  <div id="adminReportList"></div>
 
  <div class="divider"></div>
+ <div id="sourceQualityPanel">
+  <div class="section-head"><div><h2>Source & Link Quality</h2><p class="muted">Source origin is classified separately from employer verification. Link checks measure HTTP reachability only.</p></div><span class="pill">Quality controls</span></div>
+  <div class="notice">An official government portal confirms the source category, not that every listed employer is a government employer. A reachable application link does not prove that a vacancy is genuine, open, or visa-eligible. Blocked and temporary responses are inconclusive.</div>
+  <div class="actions">
+   <button type="button" class="secondary" onclick="loadAdminSourceQuality()">Refresh source quality</button>
+   <button type="button" onclick="checkNextJobLinks()">Check next 10 application links</button>
+  </div>
+  <div id="sourceQualityMessage" class="notice">Load source and link quality statistics.</div>
+  <div id="sourceQualityList"></div>
+ </div>
+
+ <div class="divider"></div>
  <div id="adminManagement" class="admin-management">
   <div class="section-head"><div><h2>Admin Management</h2><p class="muted">Super Admin only. Add or revoke administrator access for existing accounts.</p></div><span class="pill">Super Admin</span></div>
   <div class="notice">The person must already have a registered account. Newly assigned administrators must sign out and sign in again before their permissions appear.</div>
@@ -440,7 +452,7 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 
 async function refreshUser(){
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();
- if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSiteAdmin())await loadAdminReports();if(isSuperAdmin())await loadAdminAccounts();}
+ if(currentUser){await loadProfile();await loadSaved();await loadApplications();await loadAIHistory();if(isSiteAdmin()){await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
  else{clearPrivateUI();}
 }
 function clearPrivateUI(){
@@ -848,6 +860,42 @@ async function callJobReportReview(action,payload={}){
  return data;
 }
 let adminReportCache=[];
+async function loadAdminSourceQuality(){
+ if(!isSiteAdmin())return msg("sourceQualityMessage","Administrator access is required.","error");
+ msg("sourceQualityMessage","Loading source registry and link-check statistics...");
+ try{
+  const data=await callJobReportReview("source_quality");
+  const box=$("sourceQualityList");box.innerHTML="";
+  const table=document.createElement("table");table.className="admin-source-table";
+  const thead=document.createElement("thead");const tr=document.createElement("tr");
+  for(const label of ["Source","Origin type","Identity review","Jobs","Reachable","Redirected","Not found","Blocked","Not checked","Last sync"]){const th=document.createElement("th");th.textContent=label;tr.append(th);}
+  thead.append(tr);table.append(thead);
+  const tbody=document.createElement("tbody");
+  const labels={official_government_portal:"Government employment portal",public_job_api:"Public job API/feed",third_party_aggregator:"Third-party aggregator",employer_career_site:"Employer careers site",unknown:"Unclassified source"};
+  const identity={not_reviewed:"Not independently reviewed",source_identity_confirmed:"Source identity reviewed",access_terms_reviewed:"Access and reuse terms reviewed"};
+  for(const source of data.sources||[]){
+   const s=source.job_stats||{};const row=document.createElement("tr");
+   const values=[source.name,labels[source.source_class]||labels.unknown,identity[source.source_identity_status]||identity.not_reviewed,s.total||0,s.reachable||0,s.redirected||0,s.not_found||0,s.access_blocked||0,s.not_checked||0,source.last_sync_at?new Date(source.last_sync_at).toLocaleString():"—"];
+   values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);row.append(td);});
+   tbody.append(row);
+  }
+  table.append(tbody);box.append(table);
+  msg("sourceQualityMessage","Loaded "+(data.sources||[]).length+" registered sources. Source identity and reuse permissions are not marked reviewed unless independently checked.","good");
+ }catch(error){msg("sourceQualityMessage",error.message||"Could not load source quality.","error");}
+}
+async function checkNextJobLinks(){
+ if(!isSiteAdmin())return alert("Administrator access is required.");
+ const button=document.querySelector('#sourceQualityPanel button[onclick="checkNextJobLinks()"]');
+ if(button){button.disabled=true;button.textContent="Checking links...";}
+ msg("sourceQualityMessage","Checking up to 10 original application links. This may take a short time...");
+ try{
+  const result=await callJobReportReview("check_links",{batch_size:10});
+  const summary=Object.entries(result.summary||{}).map(([k,v])=>k+": "+v).join(" · ")||"No eligible jobs in the queue";
+  msg("sourceQualityMessage","Checked "+result.checked+" link(s): "+summary+". "+result.note,"good");
+  await loadAdminSourceQuality();
+ }catch(error){msg("sourceQualityMessage",error.message||"Link check failed.","error");}
+ finally{if(button){button.disabled=false;button.textContent="Check next 10 application links";}}
+}
 async function loadAdminReports(){
  if(!isSiteAdmin())return msg("adminReportMessage","Administrator access is required.","error");
  msg("adminReportMessage","Loading reports and linked job details...");
@@ -1040,7 +1088,7 @@ function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"t
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSiteAdmin())loadAdminReports();if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
+ if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
 });
 setupServicePanels();
 refreshUser();

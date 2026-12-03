@@ -11,6 +11,7 @@ on:
       - 'supabase/functions/**'
       - 'supabase/config.toml'
       - 'deno.json'
+      - 'docs/**'
       - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 

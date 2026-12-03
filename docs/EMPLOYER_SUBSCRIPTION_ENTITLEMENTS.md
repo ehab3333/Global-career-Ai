@@ -51,6 +51,15 @@ Keep provider event idempotency records in a private schema. Only the verified p
 - Therefore a frontend-only subscription lock would be bypassable through the Data API. Before employer billing launches, block direct browser transitions into paid states and route submission/publishing/contact actions through a server-side entitlement check. Keep draft creation/read-only workspace operations separate if they remain free.
 - Re-check organization verification on every paid operation, not only at initial job insertion.
 
+## Branch implementation prepared (not deployed)
+
+- `create-employer-checkout-session` accepts only an organization ID and monthly/annual plan; the Stripe price ID is selected server-side from `STRIPE_EMPLOYER_PRICE_MONTHLY` or `STRIPE_EMPLOYER_PRICE_ANNUAL`.
+- `create-employer-billing-portal` opens the Stripe portal only for an active owner/admin member of the verified organization and its mapped Stripe customer.
+- `stripe-webhook` now has a separate organization-subscription path using `subscription_data.metadata.organization_id`, dedicated employer price IDs, event ordering, and idempotent event records.
+- `employer-job-submit` authenticates the user JWT and calls the service-role-only `submit_employer_job_for_review` RPC. The RPC rechecks active owner/admin membership, company verification, current declaration acceptance, and active organization entitlement.
+- The browser employer workspace now includes monthly/annual checkout and existing-subscription management controls. Direct browser transition from draft to pending review is removed.
+- These flows depend on the SQL proposals under `docs/sql-proposals/`; they are not operational until the database migration is reconciled, reviewed, applied, and tested. Required deployment variables include `STRIPE_EMPLOYER_PRICE_MONTHLY` and `STRIPE_EMPLOYER_PRICE_ANNUAL`.
+
 ## Required tests before release
 
 1. Non-member cannot read or mutate any organization resources.

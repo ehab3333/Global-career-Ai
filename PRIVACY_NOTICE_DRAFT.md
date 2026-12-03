@@ -93,3 +93,31 @@ This notice must be updated when data flows, providers, countries, purposes, or 
 
 Privacy contact: careeraiglobal@gmail.com  
 Website: https://global-career-ai.vercel.app/
+
+
+## 13. Job matching and external AI — important data-flow distinction
+
+The purpose of career-profile processing is to help the user find relevant opportunities based on skills, experience, qualifications, preferences, and the role/location filters they choose. The Service is not intended to collect CVs or profile data for sale or unrelated marketing.
+
+**Job sources do not automatically receive the user's personal profile.** The preferred technical design is to convert the user's chosen career criteria into non-identifying search terms and send only those terms to job-source APIs. The user's name, email, account ID, and full CV should not be sent to job boards or employers merely to search for vacancies.
+
+If the user expressly requests an AI feature, the minimum relevant profile details or text needed for that task may be sent to the AI provider disclosed for that feature. The exact fields, provider, processing country, retention, and whether the provider uses prompts for model training must be verified and disclosed before activation. Where possible, remove direct identifiers and avoid sending a full CV when a limited skills/experience summary is sufficient.
+
+A user's CV or profile is not sent to an employer by the act of searching or displaying a vacancy. It may be transmitted only when the user deliberately chooses to apply or expressly authorises a specific transfer. The user should be shown the destination and relevant third-party privacy information before that transfer.
+
+## 14. Security incidents and data breaches
+
+The operator must maintain an incident response process covering detection, containment, investigation, evidence preservation, risk assessment, remediation, and legally required notifications. Under the applicable Egyptian framework, the controller/processor may have to notify the Personal Data Protection Centre within 72 hours of becoming aware of a breach or violation and notify affected data subjects within the applicable statutory period. These deadlines and triggers must be confirmed against the official law and regulations and followed in practice; this notice does not replace them.
+
+No consent checkbox or disclaimer removes statutory rights or excuses unlawful processing, negligent security, or a failure to notify. If a breach occurs, the operator will take the legally required steps and communicate material information to affected users as required.
+
+## 15. Separate choices at registration
+
+The registration interface should distinguish:
+1. **Required Terms acceptance:** confirmation that the user has read and accepts the Terms of Use.
+2. **Required privacy notice acknowledgement:** confirmation that the user has been shown the Privacy Notice. This acknowledgement is not a blanket waiver of rights.
+3. **AI processing choice:** where required, a separate affirmative choice to send the minimum relevant profile/CV content to the named AI provider(s) for the requested AI feature.
+4. **Optional analytics/advertising choice:** a separate optional consent for non-essential analytics, cookies, and personalised advertising where required.
+5. **Optional marketing choice:** separate, unticked by default consent for promotional email or messages.
+
+The actual consent mechanism must be reviewed and, where required, approved by the competent Egyptian authority before deployment. Each choice must be recorded with its notice version, purpose, timestamp, and withdrawal status.

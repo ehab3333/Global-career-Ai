@@ -81,6 +81,57 @@ $function$;
 revoke all on function private.has_active_employer_entitlement(uuid) from public, anon, authenticated;
 grant execute on function private.has_active_employer_entitlement(uuid) to service_role;
 
+-- Checkout context is available only to the service-role Edge Function.
+create or replace function public.get_employer_checkout_context(
+  p_organization_id uuid,
+  p_actor_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_subscription private.employer_subscriptions%rowtype;
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_actor_user_id is null then
+    raise exception 'Organization and actor are required' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1
+    from public.employer_members m
+    join public.employer_organizations o on o.id = m.organization_id
+    where m.organization_id = p_organization_id
+      and m.user_id = p_actor_user_id
+      and m.member_status = 'active'
+      and m.member_role in ('owner','admin')
+      and o.verification_status = 'verified'
+  ) then
+    raise exception 'Verified organization and active owner/admin membership required' using errcode = '42501';
+  end if;
+
+  select * into v_subscription
+  from private.employer_subscriptions
+  where organization_id = p_organization_id;
+
+  return pg_catalog.jsonb_build_object(
+    'ok', true,
+    'has_previous_subscription', found,
+    'active', found
+      and v_subscription.status in ('active','trialing')
+      and v_subscription.current_period_end is not null
+      and v_subscription.current_period_end > pg_catalog.now(),
+    'provider_customer_id', case when found then v_subscription.provider_customer_id else null end
+  );
+end;
+$function$;
+
+revoke all on function public.get_employer_checkout_context(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.get_employer_checkout_context(uuid,uuid) to service_role;
+
 -- Internal submission RPC. The Edge Function authenticates the user token,
 -- then calls this RPC with the service-role client. Never grant it to anon or
 -- authenticated; the function independently rechecks every entitlement.

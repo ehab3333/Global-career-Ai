@@ -101,7 +101,34 @@ Deno.serve(async (req: Request) => {
       not_found: Number(row.not_found_jobs), access_blocked: Number(row.access_blocked_jobs),
       server_error: Number(row.server_error_jobs), not_checked: Number(row.not_checked_jobs)
     }]));
-    return reply({ sources: (sources ?? []).map(s => ({ ...s, job_stats: stats.get(s.name) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 } })) });
+    const { data: checkedJobs, error: checkedJobsError } = await admin.from("jobs")
+      .select("source_name,apply_link_status,apply_link_checked_at")
+      .eq("status", "active").eq("moderation_status", "clear");
+    if (checkedJobsError) return reply({ error: "Could not load link-check progress." }, 500);
+    const progress = new Map<string, any>();
+    for (const job of checkedJobs ?? []) {
+      const key = job.source_name || "Unknown";
+      const item = progress.get(key) ?? { eligible: 0, checked: 0, pending: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, invalid_url: 0, check_error: 0, last_checked_at: null };
+      item.eligible++;
+      if (job.apply_link_checked_at) {
+        item.checked++;
+        if (!item.last_checked_at || new Date(job.apply_link_checked_at).getTime() > new Date(item.last_checked_at).getTime()) item.last_checked_at = job.apply_link_checked_at;
+      } else item.pending++;
+      const status = job.apply_link_status || "not_checked";
+      if (Object.prototype.hasOwnProperty.call(item, status)) item[status]++;
+      progress.set(key, item);
+    }
+    const sourceRows = (sources ?? []).map(s => ({
+      ...s,
+      job_stats: stats.get(s.name) ?? { total: 0, active: 0, suspended: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, not_checked: 0 },
+      link_progress: progress.get(s.name) ?? { eligible: 0, checked: 0, pending: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, invalid_url: 0, check_error: 0, last_checked_at: null }
+    }));
+    const totals = [...progress.values()].reduce((sum: any, item: any) => {
+      for (const key of ["eligible","checked","pending","reachable","redirected","not_found","access_blocked","server_error","invalid_url","check_error"]) sum[key] += item[key];
+      if (item.last_checked_at && (!sum.last_checked_at || new Date(item.last_checked_at).getTime() > new Date(sum.last_checked_at).getTime())) sum.last_checked_at = item.last_checked_at;
+      return sum;
+    }, { eligible: 0, checked: 0, pending: 0, reachable: 0, redirected: 0, not_found: 0, access_blocked: 0, server_error: 0, invalid_url: 0, check_error: 0, last_checked_at: null });
+    return reply({ sources: sourceRows, progress: totals });
   }
 
   if (body.action === "check_links") {

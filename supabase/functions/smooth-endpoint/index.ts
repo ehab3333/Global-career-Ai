@@ -957,7 +957,9 @@ Deno.serve(async (req) => {
       description: job.description,
       url: job.url,
       type: job.type,
-      source: job.source,
+      source: job.source === "YubHub"
+        ? "Data by YubHub (https://yubhub.co)"
+        : job.source,
     }));
 
     const remaining = hasSubscription || isTestAccount === true

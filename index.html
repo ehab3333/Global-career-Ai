@@ -671,13 +671,14 @@ function renderJobs(jobs){
   box.append(note,links);return;
 }
  for(const j of jobs){
-  if(!j.url||safeUrl(j.url)==="#")continue;
+  const originalApplyUrl=j.apply_url||j.url||j.source_url;
+  if(!originalApplyUrl||safeUrl(originalApplyUrl)==="#")continue;
   const card=document.createElement("article");card.className="job";
   const title=document.createElement("h3");title.textContent=j.title||"Untitled job";
   const meta=document.createElement("p");const metaParts=[j.company||"Company not specified",j.location||"Location not specified"];if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
   const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,300);
   const tags=document.createElement("div");for(const t of [j.source,...(Array.isArray(j.type)?j.type:[j.type]).filter(Boolean)]){if(!t)continue;const s=document.createElement("span");s.className="tag";s.textContent=t;tags.append(s);}
-  const actions=document.createElement("div");actions.className="actions";const apply=document.createElement("a");apply.href=safeUrl(j.url);apply.target="_blank";apply.rel="noopener noreferrer";apply.className="button";apply.textContent="Apply at original source";
+  const actions=document.createElement("div");actions.className="actions";const apply=document.createElement("a");apply.href=safeUrl(originalApplyUrl);apply.target="_blank";apply.rel="noopener noreferrer";apply.className="button";apply.textContent="Apply at original source";
   const save=document.createElement("button");save.className="green";save.textContent="Save Job";save.onclick=()=>saveJob(j);
   const track=document.createElement("button");track.className="secondary";track.textContent="Track Job";track.onclick=()=>trackJob(j);
   const valid=uuidOK(j.id);const cover=document.createElement("button");cover.className="ai-button";cover.textContent="AI Cover Letter";cover.disabled=!valid;cover.dataset.jobId=valid?j.id:"";cover.onclick=()=>generateAITool("cover_letter",j.id);

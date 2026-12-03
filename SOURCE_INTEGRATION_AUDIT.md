@@ -9,7 +9,7 @@
 
 ## Current state
 
-- Source registry: **88** entries: 2 active, 6 connected, 6 approval_required, 74 discovery.
+- Source registry: **93** entries: 2 active, 6 connected, 6 approval_required, 79 discovery.
 - Active job records: **1,661**.
 - Link-check history: **132** records: 131 reachable, 1 not_found. This is a partial sample, not a claim that all links work.
 - Link checker runs every 10 minutes with batch size 10.
@@ -100,13 +100,16 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Colombia Servicio Público de Empleo | government_jobs | discovery | false | 0 |
 | Croatia HZZ Burza rada | government_jobs | discovery | false | 0 |
 | Czechia Labour Office | government_jobs | discovery | false | 0 |
+| Czechia MPSV Open Vacancies | government_open_data | discovery | false | 0 |
 | Denmark Jobnet | government_jobs | discovery | false | 0 |
 | Dubai Careers | government_jobs | discovery | false | 0 |
 | Egypt Government Jobs Portal - CAOA | government_jobs | discovery | false | 0 |
 | Egypt Ministry of Labour - Egyptian Work Platform | government_jobs | discovery | false | 0 |
 | Estonia Töötukassa | government_jobs | discovery | false | 0 |
 | EURES - European Job Mobility Portal | government_jobs | discovery | false | 0 |
+| Freehire Commercial Jobs API | commercial_job_data_api | discovery | false | 0 |
 | Germany Bundesagentur für Arbeit Jobsuche | government_jobs | discovery | false | 0 |
+| Germany Karriere.NRW Open Data | government_open_data | discovery | false | 0 |
 | Greece DYPA | government_jobs | discovery | false | 0 |
 | Hilton Careers | company_careers | discovery | false | 0 |
 | Iceland Directorate of Labour | government_jobs | discovery | false | 0 |
@@ -115,6 +118,7 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | Ireland JobsIreland | government_jobs | discovery | false | 0 |
 | Italy Cliclavoro | government_jobs | discovery | false | 0 |
 | Latvia State Employment Agency | government_jobs | discovery | false | 0 |
+| Lever Public Postings API | employer_ats_public_api | discovery | false | 0 |
 | Lithuania Užimtumo tarnyba | government_jobs | discovery | false | 0 |
 | Luxembourg ADEM | government_jobs | discovery | false | 0 |
 | Malaysia MYFutureJobs | government_jobs | discovery | false | 0 |
@@ -146,6 +150,7 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 | UK Civil Service Jobs | government_jobs | discovery | false | 0 |
 | UK DfE Teaching Vacancies | government_jobs | discovery | false | 0 |
 | UK Find a Job | government_jobs | discovery | false | 0 |
+| US DOL SeasonalJobs Feeds | government_jobs_api | discovery | false | 0 |
 | Vietnam National Employment Exchange | government_jobs | discovery | false | 0 |
 | Workforce Australia | government_jobs | discovery | false | 0 |
 
@@ -180,6 +185,69 @@ A syntactically valid HTTP(S) URL is not proof of current reachability or commer
 - Canada Job Bank, Finland Job Market Finland, France Travail, and Japan Hello Work remain approval_required.
 - Germany's Federal Employment Agency terms prohibit robots/spiders and unauthorized interfaces for data extraction. Do not scrape or bypass access controls; pursue only an authorized partner/API route.
 - UK Teaching Vacancies listing data is reusable under OGL, but its terms require a referrer for API data and prohibit charging a fee or commission for contacting/interviewing/hiring a respondent. Its integration policy also limits integrations to qualifying ATS or publicly funded services whose aims align. Obtain written confirmation before activation.
+
+## Newly researched replacement candidates — 2026-12-03
+
+Five candidates have been added to the Supabase source registry in `discovery` / disabled state. They are not yet queried by the production search function.
+
+### 1. US Department of Labor — SeasonalJobs JSON feeds
+
+- Official feed page: https://seasonaljobs.dol.gov/feeds
+- DOL expressly invites third-party job-search sites and intermediaries to extract and index these feeds for advertising to U.S. workers.
+- JSON feeds: H-2A job orders (790/790A), H-2A applications (9142A), H-2B applications (9142B).
+- Updated daily; each feed covers records posted/updated within the previous 20 days.
+- Scope is U.S. temporary/seasonal agricultural and non-agricultural work, not general U.S. jobs.
+- Legal gate: preserve visa and recruitment conditions; clearly disclose H-2A/H-2B eligibility and do not imply all international candidates can apply.
+- Status: **high-confidence distribution permission; feed schema/URL mapping and API ingestion still need implementation and test**.
+
+### 2. Germany — Karriere.NRW Open Data
+
+- Official dataset: https://ckan.open.nrw.de/dataset/stellenangebote_des_stellenmarkt_nrw_1568013545
+- Official API: https://api.karriere.nrw/v1.0/opennrw/suche
+- Licence: Data licence Germany — attribution — version 2.0 (DL-DE-BY-2.0), expressly permits commercial copying, processing, transfer, and integration into products, with required provider/licence/dataset attribution and a note when data is modified.
+- Official API documentation: https://karriere.nrw/karriere.nrw-opendata-api.pdf
+- Live search test succeeded on 2026-12-03: `count=933`, `pages=94`; returned live postings including 2026-12-02 publications.
+- Detail endpoint is documented as `/v1.0/opennrw/stellenausschreibungen/{uuid}`; detail schema includes HTML description, `jetzt_bewerben` application destination, canonical listing URL, publication date and application deadline.
+- Coverage is state and municipal administration in North Rhine-Westphalia only, not all German vacancies.
+- Status: **commercial reuse permitted with attribution; search endpoint verified; detail/apply-link response and full adapter still need implementation/test**.
+
+### 3. Czechia — MPSV / Labour Office open vacancies
+
+- Official dataset landing page: https://data.mpsv.cz/web/data/volna-mista-za-celou-cr
+- Official export directory: https://data.mpsv.cz/od/soubory/volna-mista/
+- Daily JSON/JSON-LD full export and a daily incremental feed are listed.
+- The official description says it contains vacancies approved for publication, with publication periods respected; some employers request anonymous publication, in which case employer, location and listing URL may be omitted. Such rows must not be shown as normal actionable jobs without a verified application route.
+- A third-party licence directory reports that metadata waives copyright/database rights, but the official metadata JSON-LD still needs direct confirmation before relying on that licence.
+- Status: **promising public dataset; legal metadata confirmation and API/schema test required**.
+
+### 4. Lever — published employer postings
+
+- Official docs: https://github.com/Lever/postings-api
+- API is company-board-specific: `GET /v0/postings/{SITE}?skip={n}&limit={n}`.
+- Lever states that published postings are publicly viewable and may be scraped by third parties; internal postings remain hidden.
+- This is not a global search endpoint. Discover individual employer board slugs only from verified company careers pages; ingest published roles only and preserve original job/apply links.
+- Spotify is already a connected source in this project; this candidate represents expansion to additional verified Lever-hosted employers, not a replacement for the Spotify connector.
+- Status: **official docs support third-party collection of published posts; per-employer board discovery and adapter scale testing required**.
+
+### 5. Freehire — paid commercial job data API
+
+- Official API/licence/pricing: https://freehire.me/jobs-api
+- Provider states 8.2M open postings, 1M company profiles, 184 ATS platforms and 431 sources; these are provider-reported catalogue figures and must be independently sampled.
+- API plan currently listed at **US$39/month**, up to 1,200 requests/minute, 100 records/page, full descriptions, employer apply links, change feed/webhook.
+- The published licence explicitly permits storing and showing postings in a product under an API/Data plan. The free no-key tier is non-commercial only. Raw job data may not be resold as a separate dataset/feed; when subscription ends, stop displaying those postings.
+- Status: **strong commercial candidate if budget allows; direct API sample and source-quality/coverage audit still required before purchase**.
+
+### Other policy findings
+
+- Sweden JobTech JobSearch API is already used by the existing `Sweden Platsbanken` adapter and its ads are CC0. Do not build a duplicate connector.
+- Sweden JobAd Links is a separate complementary index, public/no registration, CC0; it references partner-board ads and reports around 30% more ads than Platsbanken. It is registered separately but not yet integrated.
+- Himalayas explicitly permits display on a site/app operated by Global Career AI, with unchanged application links, visible source attribution, no onward syndication, and removal after expiry. It is already connected.
+- Jobicy's current official fair-use policy expressly permits commercial job boards/aggregators, caching and storage, and AI-derived job analysis, with source attribution, original Jobicy listing links for the free API, and rate limits. It is already connected.
+- Remote OK allows public feed use by aggregators if each original listing is linked and Remote OK is credited. It is already connected.
+- EURES: do **not** scrape or use its API without recognised EURES partner status; its portal terms restrict automated extraction/republication to recognised partners.
+- Adzuna: free API is only for evaluation/trial for commercial products; ongoing revenue-generating use requires a written licence agreement.
+- Careerjet free publisher API cannot be used to build an independent job database/search index; it also does not permit storing job links/data and requires fixed outbound IPs. A separate paid Job Data API may be considered if budget and terms fit.
+- Jooble: official REST API supports job-search display in a webmaster's own site and requires country-specific keys (free tier currently 100 requests/day per country). Confirm partner/commercial terms and display/redirect requirements before production use.
 
 ## Next work queue
 

@@ -796,9 +796,9 @@ async function searchJobs(page=1){
      const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
      const countryMatch=!country||countryParts.includes(canonicalCountry(country));
      const workModeMatch=work_mode==="Any Work Mode"||
-      (work_mode==="Remote"?mode==="remote":
-       work_mode==="Hybrid"?mode==="hybrid":
-       work_mode==="On-site"?!["remote","hybrid"].includes(mode):true);
+      (work_mode==="Remote"?mode.includes("remote"):
+       work_mode==="Hybrid"?mode.includes("hybrid"):
+       work_mode==="On-site"?["on site","onsite","office"].includes(mode):true);
      const titleScore=roleAliases.some(alias=>title.includes(normalizeTerm(alias)))?180:(title.includes(query)?150:0);
      const skillScore=roleAliases.some(alias=>skills.includes(normalizeTerm(alias)))?95:(terms.filter(term=>skills.split(" ").includes(term)).length*12);
      j.__searchScore=titleScore||skillScore;

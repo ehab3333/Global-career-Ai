@@ -65,3 +65,10 @@ Four Edge Functions were deployed after successful Deno type checks: `smooth-end
 4. Deploy only the reviewed Edge Function source changes after checks pass, then recheck Supabase logs.
 5. Merge the integration PR into `release-readiness`, and promote to production only after live search and account/AI workflows pass.
 6. Keep database policy/index cleanup separate from this UI/backend release so no user access or records are affected.
+
+## Latest CI follow-up
+
+- GitHub Actions run #14 completed successfully: web syntax/policy/PWA checks and Deno type checks for all 13 Edge Functions passed.
+- Android debug build in the first current-head mobile run failed while Maven Central returned HTTP 429 for dependency downloads; project preparation and web validation had already passed. This is a repository rate-limit failure, not an application compile diagnostic.
+- The mobile workflow now limits Gradle parallel downloads and retries APK/AAB builds up to three times with backoff. The rerun is pending.
+- iOS simulator build was still running when this note was written. Signed IPA/AAB jobs remain skipped until signing credentials are configured.

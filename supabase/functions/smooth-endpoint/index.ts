@@ -2836,16 +2836,31 @@ Deno.serve(async (req) => {
       .filter((job: any) => job._cached_id)
       .map((job: any) => job._cached_id);
     if (cachedIds.length) {
-      const { data: descriptionRows, error: descriptionError } = await admin
-        .from("jobs")
-        .select("id,description")
-        .in("id", cachedIds);
-      if (descriptionError) throw new Error("Could not load matching job descriptions.");
-      const descriptions = new Map(
-        (descriptionRows ?? []).map((row: any) => [row.id, clean(row.description, 5000)]),
+      const descriptionPages = await Promise.all(
+        Array.from({ length: Math.ceil(cachedIds.length / 100) }, (_, index) =>
+          admin.from("jobs")
+            .select("id,description")
+            .in("id", cachedIds.slice(index * 100, (index + 1) * 100))
+        ),
       );
-      for (const job of filtered) {
-        if (job._cached_id) job.description = descriptions.get(job._cached_id) ?? "";
+      const descriptionErrors = descriptionPages.filter((page: any) => page.error);
+      if (descriptionErrors.length) {
+        console.error("Matching job description lookup failed:", descriptionErrors.map((page: any) => page.error));
+        sourceErrors.push("Some saved job details could not be loaded");
+        for (let index = filtered.length - 1; index >= 0; index--) {
+          if (filtered[index]._cached_id) filtered.splice(index, 1);
+        }
+      } else {
+        const descriptions = new Map(
+          descriptionPages.flatMap((page: any) => page.data ?? [])
+            .map((row: any) => [row.id, clean(row.description, 5000)]),
+        );
+        for (let index = filtered.length - 1; index >= 0; index--) {
+          const job = filtered[index];
+          if (!job._cached_id) continue;
+          job.description = descriptions.get(job._cached_id) ?? "";
+          if (!job.description) filtered.splice(index, 1);
+        }
       }
     }
 

@@ -1,0 +1,42 @@
+name: Pre-release safety checks
+
+on:
+  push:
+    branches: [release-readiness]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/pre-release-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pre-release-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web-validation:
+    name: Web syntax and release safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Validate inline JavaScript and release policies
+        run: npm run test:web
+      - name: Validate PWA manifest and service worker
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); console.log('PWA manifest JSON is valid.')"
+          node --check sw.js

@@ -97,6 +97,18 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 @media(max-width:700px){.site-language{width:100%;justify-content:flex-end}.site-language select{flex:1;max-width:220px}}
 
 
+/* Compact floating account drawer */
+.account-launcher{position:fixed;inset-inline-end:18px;top:42%;transform:translateY(-50%);z-index:30;width:52px;height:52px;min-width:52px;padding:0;border:1px solid #35c995;border-radius:14px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;cursor:pointer}
+.account-launcher:hover{background:#176451;transform:translateY(-50%) scale(1.04)}
+.account-drawer{display:none;position:fixed;inset:0;z-index:80;background:#020813a8;backdrop-filter:blur(3px)}
+.account-drawer.open{display:block}
+.account-drawer-panel{position:absolute;inset-block:0;inset-inline-end:0;width:min(470px,calc(100vw - 22px));overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-inline-start:1px solid var(--line);box-shadow:0 0 40px #0009;padding:16px}
+.account-drawer-top{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-16px -16px 14px;padding:14px 16px;background:#0b1828f2;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.account-drawer-top strong{font-size:16px}
+.account-drawer-close{width:38px;height:38px;min-width:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:26px;line-height:1}
+.account-drawer-panel #account{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.account-drawer-panel #account .section-head{align-items:flex-start}
+@media(max-width:600px){.account-launcher{inset-inline-end:10px;top:auto;bottom:76px;transform:none;width:48px;height:48px;min-width:48px}.account-launcher:hover{transform:scale(1.03)}.account-drawer-panel{width:calc(100vw - 12px);padding:12px}.account-drawer-top{margin:-12px -12px 12px;padding:12px}}
 /* Floating page navigation controls */
 .page-scroll-controls{position:fixed;inset-inline-end:18px;bottom:22px;z-index:20;display:flex;flex-direction:column;gap:8px}
 .page-scroll-controls button{width:44px;height:44px;min-width:44px;padding:0;margin:0;border:1px solid #45617f;border-radius:50%;background:#203b5c;color:#fff;font-size:23px;line-height:1;box-shadow:0 4px 14px #0006;display:flex;align-items:center;justify-content:center}
@@ -127,14 +139,20 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </style>
 </head>
 <body>
-<div id="pageScrollControls" class="page-scroll-controls" aria-label="Page navigation">
+<button id="accountLauncher" class="account-launcher" type="button" aria-label="Open account" aria-controls="accountDrawer" aria-expanded="false" title="Account" onclick="toggleAccountDrawer()">
+ <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.7 3.1-5.5 7-5.5s6.3 1.8 7 5.5"></path></svg>
+</button>
+<div id="accountDrawer" class="account-drawer" aria-hidden="true" onclick="if(event.target===this)closeAccountDrawer()">
+ <div class="account-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="accountDrawerTitle">
+  <div class="account-drawer-top"><strong id="accountDrawerTitle">Account & Sign in</strong><button type="button" class="account-drawer-close" aria-label="Close account panel" onclick="closeAccountDrawer()">×</button></div>
+  <section class="panel" id="account">
  <button type="button" aria-label="Scroll to top" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
  <button type="button" aria-label="Scroll to bottom" title="Go to bottom" onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})">↓</button>
 </div>
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
-<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#account">Account</a><a href="#employerPortal" class="nav-employer-button" onclick="openEmployerPortalFromNav(event)">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
+<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#employerPortal" class="nav-employer-button" onclick="openEmployerPortalFromNav(event)">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
 <div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
 </header>
@@ -157,8 +175,9 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </div>
 <div id="userArea" class="hidden"><p id="userInfo"></p><div class="notice"><strong>Secure sign-in / تسجيل دخول آمن</strong><p class="small">Add a passkey to sign in with your device fingerprint, face unlock, PIN or screen lock. Global Career AI never receives or stores your biometric data.</p><button type="button" onclick="registerPasskey()">Add a passkey / إضافة مفتاح مرور</button><button type="button" class="secondary" onclick="listPasskeys()">View my passkeys</button><div id="passkeyMessage" class="small" aria-live="polite"></div><div id="passkeyList" class="small"></div></div><button class="secondary" onclick="signOut()">Sign Out</button></div>
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
-</section>
-
+  </section>
+ </div>
+</div>
 
 <section class="panel requires-auth" id="employerPortal">
  <div class="section-head"><div><h2>Company Portal</h2><p class="muted">Register and manage your employer organisation. Candidate contact details are never shown here without the candidate’s explicit consent.</p></div><span class="pill">Employer workspace</span></div>
@@ -1147,6 +1166,28 @@ function clearPrivateUI(){
  $("savedJobs").textContent="Sign in to view your saved jobs."; $("applications").textContent="Sign in to view your applications."; $("aiHistoryList").textContent="Sign in to view your AI history.";
  confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";if($("candidateVisibilityToggle"))$("candidateVisibilityToggle").checked=false;if($("candidateVisibilityStatus"))$("candidateVisibilityStatus").textContent="Sign in to manage your visibility.";if($("candidateInterviewRequests"))$("candidateInterviewRequests").textContent="Sign in to view interview invitations.";
 }
+function toggleAccountDrawer(){
+ const drawer=document.getElementById("accountDrawer");
+ const button=document.getElementById("accountLauncher");
+ if(!drawer)return;
+ const opening=!drawer.classList.contains("open");
+ drawer.classList.toggle("open",opening);
+ drawer.setAttribute("aria-hidden",String(!opening));
+ if(button)button.setAttribute("aria-expanded",String(opening));
+ if(opening){
+  const focusTarget=document.getElementById(currentUser?"userArea":"email");
+  if(focusTarget)focusTarget.focus({preventScroll:true});
+ }
+}
+function closeAccountDrawer(){
+ const drawer=document.getElementById("accountDrawer");
+ const button=document.getElementById("accountLauncher");
+ if(drawer){drawer.classList.remove("open");drawer.setAttribute("aria-hidden","true");}
+ if(button){button.setAttribute("aria-expanded","false");button.focus({preventScroll:true});}
+}
+document.addEventListener("keydown",function(event){if(event.key==="Escape")closeAccountDrawer();});
+window.toggleAccountDrawer=toggleAccountDrawer;
+window.closeAccountDrawer=closeAccountDrawer;
 function openEmployerPortalFromNav(event){
  if(event)event.preventDefault();
  if(!currentUser){

@@ -793,12 +793,14 @@ function workModeMatch(job: any, requestedMode: string): boolean {
   if (!requested || requested === "any work mode") return true;
   const mode = normalizeSearchText(job.work_mode ?? job.workMode ?? "");
   const details = normalizeSearchText(`${job.title ?? ""} ${job.description ?? ""} ${job.type ?? ""}`);
-  const hybrid = mode.includes("hybrid") || /\\bhybrid\\b/.test(details);
+  const hybrid = mode.includes("hybrid") || /\bhybrid\b/.test(details);
   const remote = job.is_remote === true || mode.includes("remote") ||
-    /\\b(remote|work from home|work from anywhere|distributed)\\b/.test(details);
+    /\b(remote|work from home|work from anywhere|distributed)\b/.test(details);
+  const onsite = mode.includes("on site") || mode.includes("onsite") ||
+    /\b(on site|onsite|office based|in office)\b/.test(details);
   if (requested === "remote") return remote;
   if (requested === "hybrid") return hybrid;
-  if (requested === "on site" || requested === "onsite") return !remote && !hybrid;
+  if (requested === "on site" || requested === "onsite") return onsite && !remote && !hybrid;
   return true;
 }
 
@@ -2721,7 +2723,7 @@ Deno.serve(async (req) => {
     let usingCachedFallback = false;
     const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const publishedCutoff = new Date(postedCutoffMs).toISOString();
-    const cacheSelect = "id,title,job_title,employer,company_name,country,city,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,source_published_at,last_seen_at";
+    const cacheSelect = "id,title,job_title,employer,company_name,country,city,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,source_published_at,last_seen_at" + (workMode === "Any Work Mode" ? "" : ",description");
     // Keep the cache scan bounded and lightweight. Full descriptions are fetched
     // only for the final page of up to 200 matched listings below.
     const cachePages = await Promise.all(
@@ -2777,6 +2779,7 @@ Deno.serve(async (req) => {
         posted: row.source_published_at ?? null,
         source_published_at: row.source_published_at ?? null,
         is_remote: row.is_remote === true,
+        description: workMode === "Any Work Mode" ? "" : clean(row.description, 5000),
         _cached_id: row.id,
       };
       cached._relevance = keywordRelevance(cached, keyword, department);
@@ -2978,7 +2981,7 @@ Deno.serve(async (req) => {
       work_mode: workMode,
       experience,
       date_range_days: dateRangeDays,
-      sort_by: "newest",
+      sort_by: "relevance",
       total,
       page: safePage,
       page_size: pageSize,

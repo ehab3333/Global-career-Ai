@@ -2277,20 +2277,6 @@ function searchJobsInMarket(market){
  }
  searchJobs(1);
 }
-function renderJobsPagination(){
- const box=$("jobsPagination");box.innerHTML="";
- if(jobsTotalPages<=1){box.classList.add("hidden");return;}
- box.classList.remove("hidden");
- const add=(label,page,disabled=false,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("active");b.onclick=()=>searchJobs(page);box.append(b);};
- add("« Previous",jobsCurrentPage-1,jobsCurrentPage<=1);
- const first=Math.max(1,jobsCurrentPage-2),last=Math.min(jobsTotalPages,jobsCurrentPage+2);
- if(first>1){add("1",1,false,jobsCurrentPage===1);if(first>2){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}}
- for(let p=first;p<=last;p++)add(String(p),p,false,p===jobsCurrentPage);
- if(last<jobsTotalPages){if(last<jobsTotalPages-1){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}add(String(jobsTotalPages),jobsTotalPages,false,jobsCurrentPage===jobsTotalPages);}
- add("Next »",jobsCurrentPage+1,jobsCurrentPage>=jobsTotalPages);
- const info=document.createElement("span");info.className="page-info";info.textContent=`Page ${jobsCurrentPage} of ${jobsTotalPages}`;box.append(info);
-}
-function changeJobsPageSize(){jobsPageSize=Number($("jobsPageSize").value||20);if(jobsSearchParams)searchJobs(1);}
 function fillAIJobOptions(){
  const select=$("aiSelectedJob");if(!select)return;const previous=select.value;select.innerHTML="";
  if(!currentUser){const o=document.createElement("option");o.value="";o.textContent="Sign in to select a job for AI tools";select.append(o);return;}

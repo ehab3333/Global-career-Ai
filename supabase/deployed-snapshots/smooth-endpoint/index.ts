@@ -456,8 +456,29 @@ function normalizeSearchText(value: unknown): string {
     .replace(/[’']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-function keywordRoleAliases(keyword: string): string[] {
+function keywordRoleAliases(keyword: string, department = ""): string[] {
   const q = normalizeSearchText(keyword);
+  const d = normalizeSearchText(department);
+  const isTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(q) ||
+    /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(q);
+  const explicitMental = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(q) ||
+    /\b(mental|behavioral|behavioural)\b/.test(d);
+  const explicitSpecialty = /\b(massage|spa|physical|physio|sports|rehabilitation|occupational|speech|recreational|respiratory|art|music|hydro|beauty|wellness)\b/.test(q) ||
+    /(علاج طبيعي|معالج طبيعي|معالجة طبيعية|تدليك|مدلك|مدلكة)/.test(q);
+  const therapistFamilies: Record<string, string[]> = {
+    spa: ["spa therapist","spa therapy","spa practitioner","spa therapeut","spa therapeutin","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist","masajista","مدلك","مدلكة"],
+    physical: ["physical therapist","physiotherapist","physiotherapy","physical therapy","physiotherapeut","physiotherapeutin","kinésithérapeute","fisioterapeuta","sports therapist","athletic therapist","rehabilitation therapist","rehabilitation physiotherapist","occupational therapist","hand therapist","معالج طبيعي","معالجة طبيعية","أخصائي علاج طبيعي","اخصائي علاج طبيعي"],
+    recreation: ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist","leisure therapist","art therapist","music therapist"],
+    mental: ["mental health therapist","psychotherapist","psychological therapist","counselor","counsellor","clinical psychologist","behavioral therapist","behavioural therapist"],
+    all: ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","respiratory therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant","masseur","masseuse","masseurin","spa therapeutin","physiotherapeutin","kinésithérapeute","fisioterapeuta"]
+  };
+  if (isTherapist) {
+    if (explicitMental) return therapistFamilies.mental;
+    if (/\b(massage|spa|wellness)\b/.test(q) || /\b(massage|spa|wellness)\b/.test(d)) return therapistFamilies.spa;
+    if (/\b(physical|physio|sports|rehabilitation|occupational)\b/.test(q) || /\b(physical|physio|sports|rehabilitation)\b/.test(d)) return therapistFamilies.physical;
+    if (/\b(recreation|recreational|therapeutic activities)\b/.test(q) || /\b(recreation|therapeutic activities)\b/.test(d)) return therapistFamilies.recreation;
+    return therapistFamilies.all;
+  }
   const groups: [RegExp, string[]][] = [
     [/\b(massage therapist|massage therapy|massage practitioner|massage)\b/, ["massage therapist","massage therapy","massage practitioner","masseur","masseuse","masseurin","spa therapeut","spa therapeutin","massage therapist spa","spa massage therapist","body therapist","bodywork therapist"]],
     [/\b(spa therapist|spa therapy|spa practitioner|spa)\b/, ["spa therapist","spa therapeut","spa therapeutin","spa therapeut/in","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist"]],
@@ -562,18 +583,20 @@ function containsSearchPhrase(field: string, phrase: string): boolean {
   return !!phrase.trim() && haystack.includes(needle);
 }
 
-function keywordRelevance(job: any, keyword: string): number {
+function keywordRelevance(job: any, keyword: string, department = ""): number {
   const query = normalizeSearchText(keyword);
   if (!query) return 0;
 
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
-  const aliases = keywordRoleAliases(keyword);
+  const aliases = keywordRoleAliases(keyword, department).map(normalizeSearchText);
 
-  const genericTherapist = /\b(therapist|therapy)\b/.test(query) &&
-    !/\b(massage|spa|physical|physio|sports|rehabilitation|occupational|speech|recreational|hydro|beauty|wellness|mental|behavioral|behavioural)\b/.test(query);
+  const genericTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(query) ||
+    /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(query);
   const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags);
-  if (genericTherapist && mentalHealthContent) return 0;
+  const mentalHealthExplicit = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query) ||
+    /\b(mental|behavioral|behavioural)\b/.test(normalizeSearchText(department));
+  if (genericTherapist && mentalHealthContent && !mentalHealthExplicit) return 0;
 
   const recreationQuery = /\b(recreation|recreational|leisure|activities|guest activities|sports and recreation|spa and recreation|entertainment manager|animation manager)\b/.test(query);
   if (recreationQuery && /\b(recreat(?:ion|ional)|leisure|activities coordinator|activity coordinator)\b/.test(title)) return 150;
@@ -1748,6 +1771,9 @@ Deno.serve(async (req) => {
   }
 
   const keyword = clean(payload.keyword, 120);
+  const department = clean(payload.department, 120);
+  const careerField = clean(payload.career_field, 100);
+  const specialty = clean(payload.specialty, 120);
   const country = clean(payload.country ?? payload.location, 100);
   const experience = clean(payload.experience, 50) || "Any Experience";
   const page = Math.max(1, Math.min(10000, Number.parseInt(String(payload.page ?? "1"), 10) || 1));
@@ -1865,7 +1891,7 @@ Deno.serve(async (req) => {
     if (enabled.has("himalayas")) {
       // Search the exact phrase plus professional synonyms; one literal query
       // misses jobs published under local or industry-specific titles.
-      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 4)])].slice(0, 5);
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 4)])].slice(0, 5);
       for (const roleQuery of roleQueries) {
         const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
         himalayasUrl.searchParams.set("q", roleQuery);
@@ -1915,7 +1941,7 @@ Deno.serve(async (req) => {
       const recreationFamily = /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword));
       const roleQueries = recreationFamily
         ? ["recreation", "leisure", "activities", "spa"]
-        : [keyword, ...keywordRoleAliases(keyword).slice(0, 5)];
+        : [keyword, ...keywordRoleAliases(keyword, department).slice(0, 5)];
       for (const roleQuery of [...new Set(roleQueries)].slice(0, 6)) {
         const url = new URL("https://api.yubhub.co/search");
         url.searchParams.set("q", roleQuery);
@@ -1927,7 +1953,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("accor careers")) {
-      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 4)])].slice(0, 5);
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 4)])].slice(0, 5);
       for (const roleQuery of roleQueries) {
         tasks.push(fetchAccorSearch(roleQuery, country));
         taskNames.push("Accor Careers");
@@ -1935,7 +1961,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("marriott careers")) {
-      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 6)])].slice(0, 7);
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 6)])].slice(0, 7);
       for (const roleQuery of roleQueries) {
         const url = new URL("https://ejwl.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions");
         url.searchParams.set("onlyData", "true");
@@ -1953,7 +1979,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("hilton careers")) {
-      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 2)])].slice(0, 3);
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 2)])].slice(0, 3);
       for (const roleQuery of roleQueries) {
         const url = new URL("https://efet.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions");
         url.searchParams.set("onlyData", "true");
@@ -2144,7 +2170,7 @@ Deno.serve(async (req) => {
       .map(normalizeJobUrl).filter(Boolean));
 
     let matchedJobs = [...unique.values()]
-      .map((job) => ({ ...job, _relevance: keywordRelevance(job, keyword) }))
+      .map((job) => ({ ...job, _relevance: keywordRelevance(job, keyword, department) }))
       // Require a real employer, usable listing details, original application
       // URL, and a meaningful location unless the listing is explicitly remote.
       .filter((job) => {
@@ -2205,7 +2231,7 @@ Deno.serve(async (req) => {
         is_remote: row.is_remote === true,
         _cached_id: row.id,
       };
-      cached._relevance = keywordRelevance(cached, keyword);
+      cached._relevance = keywordRelevance(cached, keyword, department);
       return cached;
     });
     const cachedMatches = cachedJobs.filter((job: any) => {
@@ -2326,6 +2352,9 @@ Deno.serve(async (req) => {
     return json({
       success: true,
       keyword,
+      career_field: careerField,
+      department,
+      specialty,
       country,
       experience,
       total,

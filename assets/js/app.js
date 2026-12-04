@@ -977,7 +977,7 @@ function renderJobs(jobs){
   if(!currentUser){
    const card=document.createElement("article");card.className="job preview-job";
    const title=document.createElement("h3");title.textContent=j.title||"Untitled opportunity";
-   const meta=document.createElement("p");meta.textContent=[j.company||"Employer not specified",j.location||j.country||"Location not specified",j.is_remote?"Remote":""].filter(Boolean).join(" · ");
+   const meta=document.createElement("p");meta.textContent=[j.company||"Employer not specified",j.location||j.country||"Location not specified",j.is_remote?"Remote":"",j.date_status==="recently_verified_date_unknown"?"Publication date not provided · recently verified":""].filter(Boolean).join(" · ");
    const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,220);
    const source=document.createElement("p");source.className="small";const sourceLabels={"Germany Karriere.NRW Open Data":"Karriere.NRW / Land NRW (2026)","Spain ECYL Open Vacancies":"Junta de Castilla y León / ECYL"};source.textContent="Source: "+(sourceLabels[j.source]||j.source||"Connected job source");
    const cta=document.createElement("button");cta.type="button";cta.className="secondary";cta.textContent="Register to view details and apply";
@@ -992,6 +992,7 @@ function renderJobs(jobs){
   const postedRaw=j.source_published_at||j.published_at||j.created_at;
   const posted=document.createElement("span");posted.className="job-posted";
   if(postedRaw&&!Number.isNaN(Date.parse(postedRaw)))posted.textContent="Posted "+new Date(postedRaw).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+  else if(j.date_status==="recently_verified_date_unknown")posted.textContent="Publication date not provided · recently verified";
   heading.append(title);if(posted.textContent)heading.append(posted);
   const companyName=j.company||j.company_name||j.employer||"Company not specified";
   const meta=document.createElement("p");meta.className="job-company";

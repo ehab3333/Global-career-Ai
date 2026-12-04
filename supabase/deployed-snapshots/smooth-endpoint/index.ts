@@ -653,7 +653,11 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   const tagTokens = tags.split(/\s+/).filter(Boolean);
   const termMatches = (term: string, tokens: string[]) =>
     variants(term).some(variant => tokens.some(token =>
-      token === variant || oneEditAway(variant, token)
+      token === variant ||
+      // A one-character typo is only considered when the first character
+      // matches. This avoids running edit-distance comparisons against every
+      // unrelated title/tag token in a large global index.
+      (token[0] === variant[0] && oneEditAway(variant, token))
     ));
   const titleHits = terms.filter(term => termMatches(term, titleTokens)).length;
   const tagHits = terms.filter(term => termMatches(term, tagTokens)).length;

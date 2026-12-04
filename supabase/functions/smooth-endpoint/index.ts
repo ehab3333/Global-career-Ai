@@ -664,10 +664,11 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
 
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
+  const description = normalizeSearchText(job.description ?? "");
   const aliases = keywordRoleAliases(keyword, department).map(normalizeSearchText);
   const genericTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(query) ||
     /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(query);
-  const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags);
+  const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags + " " + description);
   const mentalHealthExplicit = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query) ||
     /\b(mental|behavioral|behavioural)\b/.test(normalizeSearchText(department));
   if (genericTherapist && mentalHealthContent && !mentalHealthExplicit) return 0;
@@ -679,14 +680,15 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   // otherwise valid occupation disappear from the global search.
   const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
   const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
-  // Exact title aliases rank highest. A strong approved skill/tag alias is still
-  // a valid lower-confidence match when the title uses a broader role name.
-  if (aliases.length && !titleAlias && !tagAlias) return 0;
-  if ((titleAlias || tagAlias) &&
+  const descriptionAlias = aliases.find(alias => containsSearchPhrase(description, alias));
+  // Title evidence ranks highest, then skills/tags. Description-only evidence
+  // remains a low-confidence discovery signal and cannot outrank either.
+  if ((titleAlias || tagAlias || descriptionAlias) &&
       !(/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query)) &&
-      /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
+      /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags + " " + description)) return 0;
   if (titleAlias) return 180 + Math.min(20, titleAlias.length);
   if (tagAlias) return 125 + Math.min(15, tagAlias.length);
+  if (descriptionAlias) return 55 + Math.min(10, descriptionAlias.length);
 
   // General occupation matching applies to every profession, not only a
   // hard-coded role list. Match titles/tags only; never description mentions.
@@ -727,6 +729,7 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   };
   const titleTokens = title.split(/\s+/).filter(Boolean);
   const tagTokens = tags.split(/\s+/).filter(Boolean);
+  const descriptionTokens = description.split(/\s+/).filter(Boolean);
   const termMatches = (term: string, tokens: string[]) =>
     variants(term).some(variant => tokens.some(token =>
       token === variant ||
@@ -737,15 +740,20 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     ));
   const titleHits = terms.filter(term => termMatches(term, titleTokens)).length;
   const tagHits = terms.filter(term => termMatches(term, tagTokens)).length;
-  // Require every meaningful term to appear in either the title or skills/tags.
-  // Title evidence receives the stronger weight; tags can rescue a skill query,
-  // but cannot promote a listing that contains none of the requested terms.
-  if (terms.some(term => !termMatches(term, titleTokens) && !termMatches(term, tagTokens))) return 0;
-  const coverage = (titleHits * 2 + tagHits * 1.5) / (terms.length * 2);
-  const minimumCoverage = terms.length === 1 ? 0.8 : 0.75;
-  if (coverage < minimumCoverage || (!titleHits && !tagHits)) return 0;
-  return (coverage >= 0.95 ? 80 : 40) + titleHits * 25 + tagHits * 12 +
-    (containsSearchPhrase(title, query) ? 50 : 0) + Math.round(coverage * 20);
+  const descriptionHits = terms.filter(term => termMatches(term, descriptionTokens)).length;
+  // Require every meaningful query term to be supported somewhere in the
+  // listing. Description evidence is intentionally much weaker than title/tags.
+  if (terms.some(term => !termMatches(term, titleTokens) && !termMatches(term, tagTokens) && !termMatches(term, descriptionTokens))) return 0;
+  const descriptionCoverage = descriptionHits / terms.length;
+  if (titleHits || tagHits) {
+    const coverage = (titleHits * 2 + tagHits * 1.5 + descriptionHits * 0.35) / (terms.length * 2);
+    if (coverage < (terms.length === 1 ? 0.8 : 0.65)) return 0;
+    return (coverage >= 0.95 ? 80 : 40) + titleHits * 25 + tagHits * 12 +
+      descriptionHits * 2 + (containsSearchPhrase(title, query) ? 50 : 0) + Math.round(coverage * 20);
+  }
+  if (descriptionCoverage < (terms.length === 1 ? 1 : 0.75)) return 0;
+  return 18 + Math.round(descriptionCoverage * 12);
+
 }
 function countryMatch(job: any, country: string): boolean {
   const requestedCountries = String(country ?? "").split(/[;|]/).map((value) => normalizeSearchText(value)).filter(Boolean);

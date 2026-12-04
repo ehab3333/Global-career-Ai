@@ -34,7 +34,7 @@ The checks used public guest access and did not sign in as a user, change any ac
 - Capacitor 9 Android platform generation: passed.
 - Capacitor 9 iOS platform generation: passed.
 - Capacitor web asset sync to both native platforms: passed.
-- Preview deployment served the root page, manifest, service worker, offline fallback and all three PNG icons with HTTP 200 and expected content types.
+- Both preview and production deployments served the root page, manifest, service worker, offline fallback and all three PNG icons with HTTP 200 and expected content types.
 
 The service worker is deliberately limited to the public app shell and static icons. Supabase authentication, REST and Edge Function requests are not cached.
 

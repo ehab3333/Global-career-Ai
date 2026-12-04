@@ -1422,6 +1422,70 @@ function normalizeHiltonJobs(data: any): any[] {
   );
 }
 
+
+// Generic adapters for employer-owned public career boards.
+async function fetchRegisteredEmployerJobs(sourceRow: any): Promise<any[]> {
+  const sourceName = clean(sourceRow?.name, 200), sourceUrl = clean(sourceRow?.source_url, 1000);
+  if (!sourceName || !isValidHttpUrl(sourceUrl)) return [];
+  const page = new URL(sourceUrl), host = page.hostname.toLowerCase().replace(/^www\./, "");
+  const slug = page.pathname.split("/").filter(Boolean)[0] || "";
+  if (!slug) return [];
+  let rows: any[] = [], provider = "";
+  if (host === "boards.greenhouse.io" || host === "job-boards.greenhouse.io" || host === "job-boards.eu.greenhouse.io") {
+    provider = "Greenhouse"; const apiHost = host.includes(".eu.") ? "boards-api.eu.greenhouse.io" : "boards-api.greenhouse.io";
+    const data = await fetchJson("https://" + apiHost + "/v1/boards/" + encodeURIComponent(slug) + "/jobs?content=true"); rows = Array.isArray(data?.jobs) ? data.jobs : [];
+  } else if (host === "jobs.lever.co" || host === "jobs.eu.lever.co") {
+    provider = "Lever"; const apiHost = host.includes(".eu.") ? "api.eu.lever.co" : "api.lever.co";
+    const data = await fetchJson("https://" + apiHost + "/v0/postings/" + encodeURIComponent(slug) + "?mode=json"); rows = Array.isArray(data) ? data : [];
+  } else if (host === "jobs.ashbyhq.com") {
+    const data = await fetchJson("https://api.ashbyhq.com/posting-api/job-board/" + encodeURIComponent(slug) + "?includeCompensation=true"); return normalizeAshby(data, sourceName);
+  } else if (host === "apply.workable.com") {
+    provider = "Workable"; const data = await fetchJson("https://apply.workable.com/api/v1/widget/accounts/" + encodeURIComponent(slug) + "?details=true"); rows = Array.isArray(data?.jobs) ? data.jobs : Array.isArray(data) ? data : [];
+  } else if (host === "jobs.smartrecruiters.com" || host === "careers.smartrecruiters.com") {
+    provider = "SmartRecruiters"; const data = await fetchJson("https://api.smartrecruiters.com/v1/companies/" + encodeURIComponent(slug) + "/postings?limit=100&offset=0"); rows = Array.isArray(data?.content) ? data.content : [];
+  } else if (host.endsWith(".recruitee.com")) {
+    provider = "Recruitee"; const account = host.split(".")[0]; const data = await fetchJson("https://" + account + ".recruitee.com/api/offers/"); rows = Array.isArray(data?.offers) ? data.offers : [];
+  } else return [];
+
+  return rows.map((row: any) => {
+    let title = "", company = sourceName.replace(/^.*?\s*-\s*/, ""), location = "", description = "", applyUrl = "", listingUrl = "", externalId = "";
+    let posted: any = null, employment: any[] = [], tags: any[] = [], remote = false, country = "";
+    if (provider === "Greenhouse") {
+      title = clean(row.title,250); company = clean(row.company_name || company,200); location = clean(row.location?.name,250);
+      description = clean(String(row.content || "").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&amp;/gi,"&").replace(/<[^>]*>/g," ").replace(/\s+/g," "),5000);
+      listingUrl = clean(row.absolute_url,1000); applyUrl = listingUrl; externalId = String(row.id || listingUrl); posted = dateOrNull(row.first_published || row.updated_at);
+      employment = arr(row.metadata?.employment_type); tags = [...arr(row.departments),...arr(row.offices)];
+    } else if (provider === "Lever") {
+      const cat = row.categories || {}; title = clean(row.text,250); company = clean(row.company || company,200);
+      location = clean([cat.location,...arr(cat.allLocations)].filter(Boolean).join(", "),250);
+      description = clean(String(row.descriptionPlain || row.descriptionBodyPlain || row.description || "").replace(/<[^>]*>/g," ").replace(/\s+/g," "),5000);
+      listingUrl = clean(row.hostedUrl,1000); applyUrl = clean(row.applyUrl,1000) || listingUrl; externalId = String(row.id || listingUrl);
+      const created = Number(row.createdAt); posted = created > 0 ? new Date(created < 1e12 ? created*1000 : created).toISOString() : null;
+      employment = arr(cat.commitment); tags = [...arr(cat.department),...arr(cat.team)]; remote = clean(row.workplaceType,40).toLowerCase() === "remote";
+    } else if (provider === "Workable") {
+      title = clean(row.title || row.name,250); company = clean(row.company?.name || row.company_name || company,200);
+      location = clean(row.location?.location_str || row.location || row.city,250); description = clean(String(row.description || row.description_text || "").replace(/<[^>]*>/g," ").replace(/\s+/g," "),5000);
+      listingUrl = clean(row.url || row.shortlink,1000); applyUrl = clean(row.application_url || row.url || row.shortlink,1000); externalId = String(row.shortcode || row.id || listingUrl);
+      posted = dateOrNull(row.created_at || row.published_at); employment = arr(row.employment_type || row.type); tags = [...arr(row.department),...arr(row.team)]; remote = row.remote === true || /remote/i.test(location);
+    } else if (provider === "SmartRecruiters") {
+      title = clean(row.name,250); company = clean(row.company?.name || company,200); location = clean([row.location?.city,row.location?.region,row.location?.country].filter(Boolean).join(", "),250);
+      country = clean(row.location?.country,100); listingUrl = clean(row.ref || ("https://jobs.smartrecruiters.com/" + encodeURIComponent(slug) + "/" + encodeURIComponent(String(row.id || ""))),1000);
+      applyUrl = listingUrl; externalId = String(row.id || listingUrl); posted = dateOrNull(row.releasedDate); employment = arr(row.typeOfEmployment?.label); tags = [row.department?.label,row.function?.label].filter(Boolean);
+      remote = row.location?.remote === true; description = clean(row.jobAd?.sections?.jobDescription?.text || row.jobAd?.sections?.qualifications?.text || "",5000);
+    } else if (provider === "Recruitee") {
+      title = clean(row.title,250); company = clean(row.company_name || company,200); location = clean(row.location || row.city,250);
+      description = clean(String([row.description,row.requirements].filter(Boolean).join(" ")).replace(/<[^>]*>/g," ").replace(/\s+/g," "),5000);
+      listingUrl = clean(row.careers_url || row.url,1000); applyUrl = listingUrl; externalId = String(row.id || listingUrl); posted = dateOrNull(row.published_at || row.created_at);
+      employment = arr(row.employment_type_code || row.employment_type); tags = [row.department].filter(Boolean); remote = row.remote === true || /remote/i.test(location);
+    }
+    const validApply = isValidHttpUrl(applyUrl) ? applyUrl : listingUrl;
+    if (!title || !company || description.length < 30 || !isValidHttpUrl(validApply) || !isValidHttpUrl(listingUrl)) return null;
+    if (provider === "Greenhouse" && !["job-boards.greenhouse.io","boards.greenhouse.io"].includes(new URL(listingUrl).hostname)) return null;
+    if (provider === "Lever" && !["jobs.lever.co","jobs.eu.lever.co"].includes(new URL(listingUrl).hostname)) return null;
+    return {source:sourceName,external_id:externalId,title,company,location:location || (remote ? "Remote" : "Location not specified"),raw_country:country,country:country || inferCountry(location,""),description,url:validApply,source_listing_url:listingUrl,type:employment,tags,seniority:"",posted,salary_min:null,salary_max:null,currency:null,remote,is_remote:remote};
+  }).filter(Boolean);
+}
+
 function normalizeLeverSpotify(data: any): any[] {
   const rows = Array.isArray(data) ? data : [];
   const countryNames: Record<string, string> = {
@@ -1835,7 +1899,7 @@ Deno.serve(async (req) => {
   try {
     const { data: sources, error: sourceError } = await admin
       .from("job_sources")
-      .select("name,source_url,sync_status")
+      .select("name,source_url,source_type,sync_status")
       .eq("is_enabled", true);
 
     if (sourceError) throw sourceError;
@@ -2054,6 +2118,19 @@ Deno.serve(async (req) => {
       }
     }
 
+
+    const fixedEmployerSources = new Set(["greenhouse - stripe", "lever - spotify"]);
+    for (const row of sources ?? []) {
+      const sourceName = clean(row.name, 200), sourceType = String(row.source_type ?? "").toLowerCase();
+      if (!["employer_ats","company_careers"].includes(sourceType) || fixedEmployerSources.has(sourceName.toLowerCase())) continue;
+      if (String(row.sync_status ?? "").toLowerCase() === "approval_required") continue;
+      const boardUrl = clean(row.source_url, 1000); if (!isValidHttpUrl(boardUrl)) continue;
+      const host = new URL(boardUrl).hostname.toLowerCase().replace(/^www\./, "");
+      const supported = ["boards.greenhouse.io","job-boards.greenhouse.io","job-boards.eu.greenhouse.io","jobs.lever.co","jobs.eu.lever.co","jobs.ashbyhq.com","apply.workable.com","jobs.smartrecruiters.com","careers.smartrecruiters.com"].includes(host) || host.endsWith(".recruitee.com");
+      if (!supported) continue;
+      tasks.push(fetchRegisteredEmployerJobs(row)); taskNames.push("Registered ATS: " + sourceName);
+    }
+
     const results = await Promise.allSettled(tasks);
 
     const rawJobs: any[] = [];
@@ -2112,6 +2189,8 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeMarriottJobs(value));
         } else if (source === "Hilton Careers") {
           rawJobs.push(...normalizeHiltonJobs(value));
+        } else if (source.startsWith("Registered ATS: ")) {
+          rawJobs.push(...(Array.isArray(value) ? value : []));
         } else if (source === "Lever - Spotify") {
           rawJobs.push(...normalizeLeverSpotify(value));
         } else if (source === "Himalayas") {

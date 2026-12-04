@@ -97,6 +97,7 @@ if (!searchEngineSource.includes('seenListingIdentities')) {
 }
 
 const employerSearchSource = runtimeSources.find(source => source.includes('async function searchJobs(')) || '';
+const appSource = employerSearchSource;
 if (!employerSearchSource.includes('descriptionScore') ||
     !employerSearchSource.includes('descriptionTokens')) {
   throw new Error('Verified employer job search must consider description evidence at a lower relevance weight.');

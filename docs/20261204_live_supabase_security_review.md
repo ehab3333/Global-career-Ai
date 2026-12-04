@@ -6,7 +6,7 @@ Project status: `ACTIVE_HEALTHY`, PostgreSQL 17.
 
 ## Production changes applied and verified
 
-Two additive, transactional migrations and two Edge Function updates were applied to the live project on 2026-12-04. No tables or user rows were deleted, truncated, reset, or rewritten.
+Two additive, transactional migrations and three Edge Function updates were applied to the live project on 2026-12-04. No tables or user rows were deleted, truncated, reset, or rewritten.
 
 1. `20261204070518_harden_search_entitlements_quota_and_privileges`
    - `search_jobs_ai` now requires an authenticated caller and an active/trialing subscription with a non-null future `current_period_end` inside the SECURITY DEFINER function itself. This closes the direct-RPC entitlement bypass, not merely the Edge Function route.
@@ -29,6 +29,11 @@ Two additive, transactional migrations and two Edge Function updates were applie
    - The manual `index` action now requires the server-controlled `app_metadata.role = admin` claim, closing the prior authenticated-user indexing/cost-abuse path.
    - Bounded background embedding indexing for subscriber searches is retained.
 
+5. Edge Function `stripe-webhook`, deployed as version 11:
+   - Supabase gateway JWT verification is disabled for this webhook endpoint (`verify_jwt=false`) because Stripe cannot supply a Supabase user JWT.
+   - The handler independently validates Stripe's signed raw request body before processing events.
+   - Existing user-subscription event handling is retained; employer subscription event handling is present in source but remains dormant until employer schema and price IDs are configured.
+
 Post-apply catalog verification:
 - Null-period subscription guard: PASS.
 - In-function paid-subscription guard on AI search: PASS.
@@ -43,6 +48,12 @@ Post-apply catalog verification:
 
 Canonical migration sources are committed under `supabase/migrations/`. The corresponding proposal files are retained under `docs/sql-proposals/` as review records.
 
+## Employer portal live-schema finding
+
+- The current live `employer_jobs_update_draft_member` policy has a `WITH CHECK` that permits both `draft` and `pending_review`. This confirms the direct browser submission bypass described in the employer design note.
+- The reviewed forward migration replaces that policy so browser updates remain drafts only, and routes paid submission through a service-role-only RPC that rechecks active owner/admin membership, company verification, accepted declaration, and a future active/trialing organization subscription.
+- This employer migration has deliberately **not** been applied yet because the corresponding frontend is on the draft PR and has not been deployed to Vercel. Applying it ahead of the frontend/function rollout would block the existing submit flow before the replacement path is live. No employer data or policies were changed in this step.
+
 ## Remaining security and release work
 
 - Supabase advisor still reports SECURITY DEFINER warnings for intentionally callable authenticated RPCs, including the quota reservation/finalization, save/track wrappers, employer registration/terms, and AI search. These endpoints require authenticated callers and use identity/ownership or in-function subscription checks; do not revoke them indiscriminately. Continue reviewing each function's body and caller contract.
@@ -56,7 +67,7 @@ Canonical migration sources are committed under `supabase/migrations/`. The corr
 
 ## Verification limits
 
-The production SQL changes and Edge Function deployments were applied and verified by re-fetching deployed source and checking catalog state. GitHub Actions run #104 passed all three build/type-check jobs before the AI Career Tools deployment; run #105 has passed the Edge Function Deno type-check job while Android/iOS build jobs were still running at the time of review. These checks do not replace authenticated end-to-end tests using a real free account and a real active subscriber, including direct RPC denial/allow tests and quota concurrency/failure-release tests. Interview Prep's recent source mitigation still needs runtime tests in Arabic and English. Career Advisor's earlier successful test remains accepted and was not reset.
+The production SQL changes and Edge Function deployments were applied and verified by re-fetching deployed source and checking catalog state. The Stripe webhook endpoint was confirmed at version 11 with gateway JWT verification disabled and in-handler Stripe signature verification present. GitHub Actions run #104 passed all three build/type-check jobs before the AI Career Tools deployment; run #105 has passed the Edge Function Deno type-check job while Android/iOS build jobs were still running at the time of review. These checks do not replace authenticated end-to-end tests using a real free account and a real active subscriber, including direct RPC denial/allow tests and quota concurrency/failure-release tests. Interview Prep's recent source mitigation still needs runtime tests in Arabic and English. Career Advisor's earlier successful test remains accepted and was not reset.
 
 ## Change-control record
 

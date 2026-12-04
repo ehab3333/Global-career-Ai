@@ -95,7 +95,7 @@ The current SQL proposal removes the excess defaults for objects created by `pos
 - [ ] Enable leaked-password protection and test sign-up/reset.
 - [ ] Verify each no-policy table is intentionally service/admin-only.
 - [ ] Resolve `supabase_admin` default ACLs using an authorized role.
-- [ ] Review the 13 missing FK indexes with workload-aware index design.
+- [ ] Review and apply the draft index proposal at `docs/sql-proposals/20261204_foreign_key_indexes.sql` with workload-aware index design.
 - [ ] Reassess unused indexes after meaningful production traffic.
 - [ ] Review the overlapping candidate-contact SELECT policies.
 - [ ] Re-run Supabase security and performance advisors after reviewed fixes.

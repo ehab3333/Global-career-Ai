@@ -794,8 +794,8 @@ function workModeMatch(job: any, requestedMode: string): boolean {
   const mode = normalizeSearchText(job.work_mode ?? job.workMode ?? "");
   const details = normalizeSearchText(`${job.title ?? ""} ${job.description ?? ""} ${job.type ?? ""}`);
   const hybrid = mode.includes("hybrid") || /\bhybrid\b/.test(details);
-  const remote = job.is_remote === true || mode.includes("remote") ||
-    /\b(remote|work from home|work from anywhere|distributed)\b/.test(details);
+  const remote = !hybrid && (mode.includes("remote") || job.is_remote === true ||
+    /\b(remote|work from home|work from anywhere|distributed)\b/.test(details));
   const onsite = mode.includes("on site") || mode.includes("onsite") ||
     /\b(on site|onsite|office based|in office)\b/.test(details);
   if (requested === "remote") return remote;

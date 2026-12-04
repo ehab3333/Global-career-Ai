@@ -2005,9 +2005,8 @@ function filterCareerSpecialties(){
  spec.disabled=!careerSpecialtyOptions.length;
  if(matches.includes(previous)&&!q)spec.value=previous;
  $("careerSpecialtyCount").textContent=q?matches.length+" matching specialties — search keyword: "+raw:"Showing "+careerSpecialtyOptions.length+" specialties";
- // Keep the typed term in the actual job-search field so Search Jobs uses it,
- // even when the user types a partial specialty instead of selecting a list item.
- $("keyword").value=raw||(spec.value||"");
+ // This field only filters the specialty dropdown. It must never
+ // overwrite the actual job-search keyword with a partial fragment.
 }
 function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v){$("keyword").value=v;$("careerSpecialtyFilter").value=v;}}
 window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.filterCareerSpecialties=filterCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;

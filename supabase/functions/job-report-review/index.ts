@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   const token = authHeader.replace(/^Bearer\\s+/i, "");
   if (!url || !anon || !service) return reply({ error: "Review service is not configured." }, 500);
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number; company_name?: string; job_title?: string; job_url?: string; organization_id?: string; employer_job_id?: string; complaint_type?: string; details?: string; requested_amount?: number; requested_currency?: string; evidence_url?: string; complaint_id?: string; company_action?: string } = {};
+  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number; company_name?: string; job_title?: string; job_url?: string; organization_id?: string; employer_job_id?: string; complaint_type?: string; details?: string; requested_amount?: number | string; requested_currency?: string; evidence_url?: string; complaint_id?: string; company_action?: string } = {};
   try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
 
   let isCronRequest = false;

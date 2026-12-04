@@ -6,8 +6,8 @@ Source: read-only retrieval of the original statement arrays from `supabase_migr
 
 ## Recovery result
 
-- The live project now reports 28 applied migration versions: 24 recovered historical migrations plus 4 approved forward migrations applied on 2026-12-04 (2 candidate-platform hardening and 2 employer billing/entitlement migrations).
-- All 24 original historical SQL migration files are present in `supabase/migrations/`; the 4 new forward migration files are also present and recorded separately below.
+- The live project now reports 29 applied migration versions: 24 recovered historical migrations plus 5 approved forward migrations applied on 2026-12-04 (2 candidate-platform hardening, 2 employer billing/entitlement, and 1 RLS policy consolidation migration).
+- All 24 original historical SQL migration files are present in `supabase/migrations/`; the 5 new forward migration files are also present and recorded separately below.
 - Every repository file was compared byte-for-byte with its corresponding database-stored statement array: **24/24 exact matches**.
 - The recovered SQL was scanned for common Stripe live-secret, Supabase secret-key, and PEM private-key patterns; no matches were found.
 - This confirms historical source recovery only. It does **not** prove that the migration sequence replays successfully on a clean database.
@@ -39,13 +39,17 @@ Source: read-only retrieval of the original statement arrays from `supabase_migr
 | 20261203192117 | allow_admin_verified_complaint_company_linking | Recovered and exact-match verified |
 | 20261203192153 | harden_complaint_reinstatement_and_job_linking | Recovered and exact-match verified |
 | 20261204070518 | 20261204_harden_search_entitlements_quota_and_privileges | Newly applied to live production; catalog-verified |
-| 20261204070522 | 20261204_add_missing_employer_and_candidate_fk_indexes | Newly applied to live production; all 13 indexes verified |\n| 20261204095044 | 20261204_employer_subscription_foundation | Newly applied to live production; employer subscription, billing-event, trial-claim tables and server-only RPCs verified |\n| 20261204095049 | 20261204_employer_trial_claim_release_state | Newly applied to live production; released-state handling and safe trial-claim reclamation verified |
+| 20261204070522 | 20261204_add_missing_employer_and_candidate_fk_indexes | Newly applied to live production; all 13 indexes verified |
+| 20261204095044 | 20261204_employer_subscription_foundation | Newly applied to live production; employer subscription, billing-event, trial-claim tables and server-only RPCs verified |
+| 20261204095049 | 20261204_employer_trial_claim_release_state | Newly applied to live production; released-state handling and safe trial-claim reclamation verified |
+| 20261204102945 | merge_candidate_contact_request_select_policies | Newly applied to live production; candidate and active employer visibility preserved in one SELECT policy |
 
 ## Remaining acceptance checks
 
 - [x] Recover the original SQL for every applied migration.
 - [x] Compare all 24 repository files with the original database-stored statements.
 - [x] Scan recovered SQL for common secret-key/private-key patterns.
+- [x] Consolidate duplicate permissive SELECT policies for candidate contact requests without changing their visibility predicates.
 - [ ] Compare all historical and forward migration effects with the current live schema and function dependencies.
 - [ ] Verify historical migration ordering and dependencies.
 - [ ] Rehearse the complete sequence on a clean disposable Supabase project.
@@ -58,4 +62,4 @@ Source: read-only retrieval of the original statement arrays from `supabase_migr
 - No paid temporary Supabase branch was created. A paid branch was explicitly declined.
 - Do not reset or modify the production database to test migrations.
 - Employer subscription foundation and trial-claim state migrations are now applied to production. Employer Edge Functions and frontend have been deployed; Stripe employer price IDs and signed webhook delivery for checkout.session.expired still require configuration and end-to-end test-mode validation.
-- The 24-file historical recovery was repository-only. Four new forward migrations were applied to live production and their canonical source files are committed in this directory.
+- The 24-file historical recovery was repository-only. Five new forward migrations were applied to live production and their canonical source files are committed in this directory.

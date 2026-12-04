@@ -10,6 +10,19 @@ function requireUser(){if(!currentUser){msg("authMessage","Please sign in first.
 function uuidOK(v){return typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);}
 function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function jobMatchesWorkMode(job,requestedMode){
+ if(!requestedMode||requestedMode==="Any Work Mode")return true;
+ const normalize=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+ const mode=normalize(job.work_mode||job.workMode||"");
+ const details=normalize([job.title,job.description,job.type].flat().join(" "));
+ const hybrid=mode.includes("hybrid")||/\\bhybrid\\b/.test(details);
+ const remote=!hybrid&&(mode.includes("remote")||job.is_remote===true||/\\b(remote|work from home|work from anywhere|distributed)\\b/.test(details));
+ const onsite=mode.includes("on site")||mode.includes("onsite")||/\\b(on site|onsite|office based|in office)\\b/.test(details);
+ if(requestedMode==="Remote")return remote;
+ if(requestedMode==="Hybrid")return hybrid;
+ if(requestedMode==="On-site")return onsite&&!remote&&!hybrid;
+ return true;
+}
 
 let authWorkspaceLoad=null;
 async function loadAuthenticatedWorkspace(){
@@ -760,7 +773,7 @@ async function searchJobs(page=1){
   // (including verified employer vacancies) have been merged and sorted.
   const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:1,page_size:200},signal:searchController.signal});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  const publicJobs=data.jobs||[];
+  const publicJobs=(data.jobs||[]).filter(job=>data.work_mode===work_mode||jobMatchesWorkMode(job,work_mode));
   const employerFeed=await client.from("employer_jobs")
    .select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)")
    .eq("status","published").order("published_at",{ascending:false}).limit(250);

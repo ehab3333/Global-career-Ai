@@ -70,7 +70,21 @@ The current SQL proposal removes the excess defaults for objects created by `pos
 
 ## Performance advisor findings
 
-- 13 foreign keys have no covering index. Review and add indexes after checking existing index definitions and query plans.
+- 13 foreign keys have no covering index. Catalog inspection confirmed these child columns:
+  - `candidate_consents(candidate_user_id)`
+  - `candidate_contact_requests(employer_job_id)`
+  - `candidate_contact_requests(requested_by)`
+  - `candidate_disclosure_audit(disclosed_by)`
+  - `candidate_disclosure_audit(organization_id)`
+  - `candidate_disclosure_audit(request_id)`
+  - `employer_complaint_audit(actor_user_id)`
+  - `employer_complaints(employer_job_id)`
+  - `employer_complaints(reviewed_by)`
+  - `employer_jobs(created_by)`
+  - `employer_organizations(created_by)`
+  - `employer_review_audit(actor_user_id)`
+  - `employer_terms_acceptances(user_id)`
+  Review and add indexes after checking existing index definitions and query plans.
 - 30 indexes are currently reported unused. Do not drop them based on this snapshot alone; the project is young and production query volume may be low.
 - One table, `public.candidate_contact_requests`, has two permissive SELECT policies for authenticated users. Review whether they can be consolidated without changing candidate/employer visibility.
 

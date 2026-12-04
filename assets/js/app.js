@@ -791,7 +791,7 @@ async function searchJobs(page=1){
     {test:/^(hotel manager|hospitality)$/,values:["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]}
    ];
    const roleAliases=roleAliasGroups.find(group=>group.test.test(query))?.values||[];
-   const requestedCountry=normalizeTerm(country);
+   const requestedCountries=country.split(/[;|]/).map(value=>normalizeTerm(value)).filter(Boolean);
    const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};
    const canonicalCountry=value=>countryAliases[normalizeTerm(value)]||normalizeTerm(value);
    internal=(employerFeed.data||[]).filter(j=>{
@@ -809,7 +809,7 @@ async function searchJobs(page=1){
        ));
     const mode=normalizeTerm(j.work_mode);
      const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
-     const countryMatch=!country||countryParts.includes(canonicalCountry(country));
+     const countryMatch=!requestedCountries.length||requestedCountries.some(requested=>countryParts.includes(canonicalCountry(requested)));
      const workModeMatch=work_mode==="Any Work Mode"||
       (work_mode==="Remote"?mode.includes("remote"):
        work_mode==="Hybrid"?mode.includes("hybrid"):

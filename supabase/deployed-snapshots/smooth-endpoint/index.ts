@@ -1954,7 +1954,11 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("arbeitnow")) {
-      for (const sourcePage of Array.from({ length: 5 }, (_, i) => i + 1)) {
+      // Arbeitnow is paginated and newest-first. Expand the number of pages
+      // according to the selected freshness window so broader searches do not
+      // stop after an arbitrary first five pages.
+      const sourcePageCount = dateRangeDays >= 28 ? 10 : dateRangeDays >= 14 ? 7 : dateRangeDays >= 7 ? 5 : dateRangeDays >= 3 ? 3 : 1;
+      for (const sourcePage of Array.from({ length: sourcePageCount }, (_, i) => i + 1)) {
         tasks.push(fetchJson(
           `https://www.arbeitnow.com/api/job-board-api?page=${sourcePage}`,
         ));

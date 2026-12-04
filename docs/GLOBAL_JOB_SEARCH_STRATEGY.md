@@ -158,3 +158,18 @@ A phase is not complete until:
 - no production quotas, subscription entitlements, employer RLS, or user data are changed unintentionally;
 - preview deployment is inspected and smoke-tested;
 - backend changes are tested against a staging function before production deployment.
+
+
+## 11. Implementation log — 2026-12-04
+
+Development-branch changes now in place:
+- Added this approved strategy as the canonical product/engineering reference.
+- Added multi-country search input using semicolon or vertical-bar separators (example: `Germany; France; UAE`); backend country matching accepts any selected country while preserving Worldwide as an explicit broad scope.
+- Country-specific source adapters now activate when their country is one of the selected countries, rather than only when it is the sole selected country.
+- Verified-employer matching now considers title and skills first, then description as lower-confidence evidence; this avoids dropping relevant employer listings whose job title differs from the candidate's search phrase.
+- Added static regression guards for multi-country behavior and employer description scoring.
+
+Not yet released:
+- These changes are on `unified-template-integration` only. A Vercel preview is being built from the latest development commit.
+- The Supabase Edge Function change has **not** been deployed to production. The current Vercel preview therefore still calls the existing production Edge Function until a staging function is available or a separate production deployment is explicitly approved.
+- Stable cursor/search-snapshot pagination, candidate-approved progressive broadening UI, multi-result categories, expanded source coverage and scheduled ingestion remain subsequent phases. They are not represented as completed.

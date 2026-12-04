@@ -121,16 +121,39 @@ const webhookHandler = withSupabase(
               `;
               if (consumed.length !== 1) throw new Error('Employer trial claim does not match completed checkout');
             } else {
-              await tx`
+              const checkoutSessionId = typeof session.id === 'string' ? session.id : null;
+              if (!checkoutSessionId) {
+                throw new Error('Expired employer checkout session is missing its session ID');
+              }
+              const released = await tx`
                 UPDATE private.employer_trial_claims
                 SET claim_status = 'released',
                     reserved_until = NULL,
-                    stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${typeof session.id === 'string' ? session.id : null})
+                    stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${checkoutSessionId})
                 WHERE organization_id = ${organizationId}::uuid
                   AND claim_id = ${trialClaimId}::uuid
-                  AND (stripe_checkout_session_id IS NULL OR stripe_checkout_session_id = ${typeof session.id === 'string' ? session.id : null})
+                  AND (stripe_checkout_session_id IS NULL OR stripe_checkout_session_id = ${checkoutSessionId})
                   AND claim_status = 'reserved'
+                RETURNING organization_id
               `;
+              if (released.length !== 1) {
+                // A completion webhook may have consumed this exact claim first.
+                // Accept only that same session; never silently acknowledge a mismatch.
+                const existing = await tx`
+                  SELECT claim_status
+                  FROM private.employer_trial_claims
+                  WHERE organization_id = ${organizationId}::uuid
+                    AND claim_id = ${trialClaimId}::uuid
+                    AND stripe_checkout_session_id = ${checkoutSessionId}
+                  FOR UPDATE
+                `;
+                if (
+                  existing.length !== 1 ||
+                  !['consumed', 'released'].includes(existing[0].claim_status)
+                ) {
+                  throw new Error('Expired employer checkout does not match an active or completed trial claim');
+                }
+              }
             }
           }
           await tx`

@@ -101,6 +101,17 @@ if (!employerSearchSource.includes('descriptionScore') ||
     !employerSearchSource.includes('descriptionTokens')) {
   throw new Error('Verified employer job search must consider description evidence at a lower relevance weight.');
 }
+if (appSource.includes('Limited visitor preview is active')) {
+  throw new Error('Guest preview messaging must not imply that registration unlocks search results.');
+}
+if (!appSource.includes('lastSearchDiagnostics=searchResponses.flatMap') ||
+    !appSource.includes('registration does not change these search results')) {
+  throw new Error('Zero-result search diagnostics and guest messaging are missing.');
+}
+if (!searchEngineSource.includes('const descriptionAlias = aliases.find') ||
+    !searchEngineSource.includes('const descriptionHits = terms.filter')) {
+  throw new Error('Backend role matching must include lower-weight description evidence.');
+}
 if (!employerSearchSource.includes('selectedCountries.length>5') ||
     !employerSearchSource.includes('searchPayloads=selectedCountries.length>1')) {
   throw new Error('Frontend multi-country fan-out and its bounded query count are missing.');

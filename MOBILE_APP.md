@@ -59,3 +59,33 @@ Build Android debug APK from Android Studio or run `cd android && ./gradlew asse
 - Capacitor asset sync to both platforms: passed.
 - Live website pages and public job-search API smoke test: passed (see release test notes).
 - Signed Android APK/AAB and iOS archive: not built in this Linux environment because Android JDK/SDK and macOS/Xcode are unavailable here. Store submission is not performed.
+
+
+## Cloud builds (no local Android SDK or Mac required)
+
+The repository includes `.github/workflows/mobile-build.yml`. It builds on GitHub-hosted runners:
+
+- Android: a debug APK (installable for device testing) and an unsigned release AAB.
+- iOS: an unsigned iOS Simulator app for build validation. This is not an IPA and cannot be installed on a physical iPhone.
+- Artifacts are retained for 14 days. Open the repository's **Actions** tab, choose **Mobile cloud builds**, and open the latest run to download its artifacts.
+
+The workflow runs automatically when mobile-related files are pushed to `project-completion` or `main`, and can also be started manually with **Run workflow**.
+
+### Release signing prerequisites
+
+A Play Store-ready AAB requires a persistent Android upload keystore. Add these GitHub Actions repository secrets only after creating and securely backing up your own keystore:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded keystore file
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+A distributable iPhone IPA requires an Apple Developer account, an Apple Distribution certificate exported as a password-protected `.p12`, and an App Store provisioning profile for `com.globalcareerai.app`. Add these repository secrets:
+
+- `APPLE_CERTIFICATE_BASE64`
+- `APPLE_CERTIFICATE_PASSWORD`
+- `APPLE_PROVISIONING_PROFILE_BASE64`
+- `APPLE_TEAM_ID`
+- `APPLE_KEYCHAIN_PASSWORD`
+
+Never commit certificates, provisioning profiles, keystores, passwords, or private keys to the repository or send them in chat. Without the corresponding signing secrets, the workflow intentionally skips signed store-release artifacts; it does not create throwaway signing keys that would prevent future app updates.

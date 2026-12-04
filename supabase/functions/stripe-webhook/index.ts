@@ -132,6 +132,28 @@ const webhookHandler = withSupabase(
           }
 
           let organizationId = metadataOrganizationId;
+          const trialClaimId = typeof subscription.metadata?.trial_claim_id === 'string'
+            ? subscription.metadata.trial_claim_id
+            : null;
+          if (subscription.trial_start) {
+            if (employerPlan.interval !== 'month' || !trialClaimId) {
+              throw new Error('Employer trial subscription missing valid monthly trial claim');
+            }
+            const consumed = await tx`
+              UPDATE private.employer_trial_claims
+              SET claim_status = 'consumed',
+                  reserved_until = NULL,
+                  stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${typeof subscription.metadata?.checkout_session_id === 'string' ? subscription.metadata.checkout_session_id : null}),
+                  consumed_at = COALESCE(consumed_at, now())
+              WHERE organization_id = ${metadataOrganizationId}::uuid
+                AND claim_id = ${trialClaimId}::uuid
+                AND (claim_status = 'reserved' OR claim_status = 'consumed')
+              RETURNING organization_id
+            `;
+            if (consumed.length !== 1) {
+              throw new Error('Employer trial claim does not match signed subscription metadata');
+            }
+          }
           if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
             const mappedOrganization = await tx`
               SELECT organization_id

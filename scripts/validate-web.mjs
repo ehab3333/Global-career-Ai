@@ -33,6 +33,17 @@ while (true) {
   cursor = close + 9;
 }
 
+// Release safety checks: do not load advertising technology before a certified CMP is configured.
+if (html.includes('pagead.googlesyndication.com/pagead/js/adsbygoogle.js')) {
+  throw new Error('AdSense must remain disabled until the certified CMP and consent flow are configured.');
+}
+if (!html.includes('href="/terms.html"') || !html.includes('href="/privacy.html"')) {
+  throw new Error('Signup must link to the published Terms and Privacy pages.');
+}
+if (html.includes('terms_version:"1.1-draft"') || html.includes('privacy_notice_version:"draft-2026-12-03"')) {
+  throw new Error('Signup consent metadata must not reference draft policy versions.');
+}
+
 if (process.exitCode) process.exit(process.exitCode);
 if (checked === 0) throw new Error('No inline JavaScript blocks were validated.');
 console.log(`Validated ${checked} inline JavaScript block(s).`);

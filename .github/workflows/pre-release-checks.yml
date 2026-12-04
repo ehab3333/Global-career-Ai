@@ -1,0 +1,65 @@
+name: Pre-release safety checks
+
+on:
+  push:
+    branches: [release-readiness]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'scripts/**'
+      - 'supabase/functions/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/pre-release-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pre-release-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web-validation:
+    name: Web syntax and release safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate inline JavaScript and release policies
+        run: npm run test:web
+      - name: Validate PWA manifest and service worker
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); console.log('PWA manifest JSON is valid.')"
+          node --check sw.js
+
+  edge-functions:
+    name: Supabase Edge Function type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Edge Function entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r file; do
+            echo "Checking $file"
+            deno check "$file"
+            count=$((count + 1))
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          test "$count" -eq 13
+          echo "Validated $count Edge Function entrypoints."

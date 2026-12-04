@@ -58,7 +58,7 @@ Keep provider event idempotency records in a private schema. Only the verified p
 - `stripe-webhook` now has a separate organization-subscription path using `subscription_data.metadata.organization_id`, dedicated employer price IDs, event ordering, and idempotent event records.
 - `employer-job-submit` authenticates the user JWT and calls the service-role-only `submit_employer_job_for_review` RPC. The RPC rechecks active owner/admin membership, company verification, current declaration acceptance, and active organization entitlement.
 - The browser employer workspace now includes monthly/annual checkout and existing-subscription management controls. Direct browser transition from draft to pending review is removed.
-- These flows depend on the SQL proposals under `docs/sql-proposals/`; they are not operational until the database migration is reconciled, reviewed, applied, and tested. Required deployment variables include `STRIPE_EMPLOYER_PRICE_MONTHLY` and `STRIPE_EMPLOYER_PRICE_ANNUAL`.
+- These flows depend on the SQL proposals under `docs/sql-proposals/`; they are not operational until the proposal is reviewed, added as a new forward migration after the recovered 24-migration history, applied, and tested. Required deployment variables include `STRIPE_EMPLOYER_PRICE_MONTHLY` and `STRIPE_EMPLOYER_PRICE_ANNUAL`.
 
 ## Required tests before release
 
@@ -74,4 +74,4 @@ Keep provider event idempotency records in a private schema. Only the verified p
 
 ## Migration and deployment gate
 
-The live Supabase project reports 24 applied migrations, while the repository currently contains only one original SQL migration body. Do not apply a guessed schema change. Recover the migration history or create a reviewed baseline, then add organization billing tables, indexes, constraints, RLS/grants, webhook event handling, and server-side entitlement checks in a tested forward migration. Rehearse on a disposable project before production.
+All 24 original applied migration files have been recovered and verified byte-for-byte against the database's stored migration statements. A clean replay on a disposable database is still outstanding. Do not add the employer billing proposal to the historical migration sequence; add it as a separately reviewed forward migration only after replay and schema comparison. Rehearse the combined migration set before production.

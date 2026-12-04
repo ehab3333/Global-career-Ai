@@ -2376,6 +2376,7 @@ Deno.serve(async (req) => {
     // Read recent active records in bounded pages to cover the whole searchable index.
     let usingCachedFallback = false;
     const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const publishedCutoff = new Date(postedCutoffMs).toISOString();
     const cacheSelect = "id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,source_published_at,last_seen_at";
     const cachePages = await Promise.all(
       [0, 1000, 2000, 3000].map((offset) =>
@@ -2384,7 +2385,9 @@ Deno.serve(async (req) => {
           .eq("status", "active")
           .eq("moderation_status", "clear")
           .gte("last_seen_at", cacheCutoff)
-          .order("last_seen_at", { ascending: false })
+          .gte("source_published_at", publishedCutoff)
+          .lte("source_published_at", new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
+          .order("source_published_at", { ascending: false })
           .range(offset, offset + 999)
       )
     );

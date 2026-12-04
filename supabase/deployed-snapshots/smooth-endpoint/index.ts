@@ -449,6 +449,9 @@ function isRemoteJob(job: any): boolean {
 
   if (job.source === "Jobicy") return true;
   if (job.remote === true) return true;
+  // Several remote-first feeds use "Worldwide" or "Global" as the
+  // eligibility location instead of the literal word "Remote".
+  if (/\b(worldwide|global|globally)\b/i.test(location)) return true;
 
   if (
     /(^|[^a-z])remote([^a-z]|$)|anywhere|home[- ]based|homeoffice|home office|work from home|fully remote|remote[- ]first|remote job|poste à distance|télétravail|travail à distance/i
@@ -1367,7 +1370,9 @@ function normalizeRemoteOk(data: any): any[] {
       salary_min: Number(j.salary_min) || null,
       salary_max: Number(j.salary_max) || null,
       currency: null,
-      remote: false,
+      // Remote OK is a remote-only job board; geographic labels such as
+      // "US Only" or "Worldwide" restrict eligibility, not work mode.
+      remote: true,
     };
     job.country = inferCountry(job.location, job.raw_country);
     job.is_remote = isRemoteJob(job);

@@ -589,7 +589,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
   document.querySelectorAll("header nav a[href^='#'],.hero a[href^='#']").forEach(a=>a.addEventListener("click",function(e){
    const id=this.getAttribute("href").slice(1);
    const target=document.getElementById(id);
-   if(target&&target.classList.contains("requires-auth")&&!window.currentUser){
+   if(target&&target.classList.contains("requires-auth")&&!currentUser){
     e.preventDefault();
     const message=document.getElementById("authMessage");
     if(message)message.textContent="Please sign in or create an account to use this section.";

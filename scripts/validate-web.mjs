@@ -83,7 +83,7 @@ const requiredIntegrationMarkers = [
   'id="aiCvConsent"'
 ];
 for (const marker of requiredIntegrationMarkers) {
-  const source = marker.startsWith('id=') ? html : allJavaScript;
+  const source = marker.startsWith('id=') ? html : marker === 'Unified responsive and interaction consistency' ? css : allJavaScript;
   if (!source.includes(marker)) throw new Error('Missing required integration feature: ' + marker);
 }
 if (allJavaScript.includes('document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true)')) {

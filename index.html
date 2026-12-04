@@ -160,6 +160,19 @@ main>section#home.tab-active{display:block!important}
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media(max-width:600px){input,select,textarea{font-size:16px}button,.button{min-height:44px}}
+
+/* Global job discovery: country shortcuts and richer listing metadata */
+.market-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 18px;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}
+.market-shortcuts .market-title{width:100%;font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.market-shortcuts button{background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:13px;padding:8px 13px;margin:0}
+.market-shortcuts button:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+.job-facts{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.job-fact{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;color:var(--text)}
+.job-fact.salary{border-color:#238b6b;color:#087d62;font-weight:700}
+.job-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.job-card-heading h3{flex:1;min-width:180px}
+.job-posted{font-size:11px;color:var(--muted);white-space:nowrap}
+.job-company{font-weight:700;color:var(--text)}
 </style>
 </head>
 <body>
@@ -443,6 +456,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div><label>Country / Work mode</label><input id="country" list="countryOptions" placeholder="e.g. Germany or Remote (blank = all)"><datalist id="countryOptions"><option value="Remote"><option value="Worldwide"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="Andorra"><option value="Angola"><option value="Antigua and Barbuda"><option value="Argentina"><option value="Armenia"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bahrain"><option value="Bangladesh"><option value="Barbados"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cabo Verde"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Colombia"><option value="Comoros"><option value="Republic of the Congo"><option value="Democratic Republic of the Congo"><option value="Côte d'Ivoire"><option value="Costa Rica"><option value="Croatia"><option value="Cuba"><option value="Cyprus"><option value="Czechia"><option value="Denmark"><option value="Djibouti"><option value="Dominica"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Fiji"><option value="Finland"><option value="France"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Greece"><option value="Grenada"><option value="Guatemala"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Jamaica"><option value="Japan"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kiribati"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Liechtenstein"><option value="Lithuania"><option value="Luxembourg"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Maldives"><option value="Mali"><option value="Malta"><option value="Marshall Islands"><option value="Mauritania"><option value="Mauritius"><option value="Mexico"><option value="Micronesia"><option value="Moldova"><option value="Monaco"><option value="Mongolia"><option value="Montenegro"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nauru"><option value="Nepal"><option value="Netherlands"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="North Korea"><option value="North Macedonia"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palau"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Qatar"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Saint Kitts and Nevis"><option value="Saint Lucia"><option value="Saint Vincent and the Grenadines"><option value="Samoa"><option value="San Marino"><option value="Sao Tome and Principe"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Seychelles"><option value="Sierra Leone"><option value="Singapore"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Tonga"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Tuvalu"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Vatican City"><option value="Venezuela"><option value="Vietnam"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"></datalist></div>
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
 </div>
+<div class="market-shortcuts" aria-label="Explore jobs by market"><div class="market-title">EXPLORE POPULAR JOB MARKETS</div><button type="button" onclick="searchJobsInMarket('Germany')">Germany</button><button type="button" onclick="searchJobsInMarket('United Kingdom')">United Kingdom</button><button type="button" onclick="searchJobsInMarket('France')">France</button><button type="button" onclick="searchJobsInMarket('Switzerland')">Switzerland</button><button type="button" onclick="searchJobsInMarket('Remote')">Remote &amp; Worldwide</button></div>
 <button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Search is open to visitors. Sign in only to use your personal career workspace.</div><div class="section-head" style="margin-top:12px"><div id="resultsSummary" class="small">Search results will appear here.</div><div style="display:flex;align-items:center;gap:8px"><label for="jobsPageSize" style="margin:0">Show</label><select id="jobsPageSize" style="width:auto;min-width:82px;margin:0" onchange="changeJobsPageSize()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select><span class="small">per page</span></div></div><div id="results"></div><div id="jobsPagination" class="pagination hidden" aria-label="Job search pages"></div>
 <details class="notice" id="employerComplaintPanel" style="margin-top:18px">
  <summary style="cursor:pointer;font-weight:700">Report a company or suspected fraud</summary>
@@ -1801,6 +1815,14 @@ async function searchJobs(page=1){
  }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}
 }
+function searchJobsInMarket(market){
+ $("country").value=market;
+ if(!$("keyword").value.trim()){
+  msg("searchMessage","Choose a job title or keyword, then select a market to search.","error");
+  $("keyword").focus();return;
+ }
+ searchJobs(1);
+}
 function renderJobsPagination(){
  const box=$("jobsPagination");box.innerHTML="";
  if(jobsTotalPages<=1){box.classList.add("hidden");return;}
@@ -1862,10 +1884,31 @@ function renderJobs(jobs){
   const originalApplyUrl=j.apply_url||j.url||j.source_url;
   if(!originalApplyUrl||safeUrl(originalApplyUrl)==="#")continue;
   const card=document.createElement("article");card.className="job";
-  const title=document.createElement("h3");title.textContent=j.title||"Untitled job";
-  const meta=document.createElement("p");const metaParts=[j.company||"Company not specified",j.location||"Location not specified"];if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
-  const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,300);
+  const heading=document.createElement("div");heading.className="job-card-heading";
+  const title=document.createElement("h3");title.textContent=j.title||j.job_title||"Untitled job";
+  const postedRaw=j.source_published_at||j.published_at||j.created_at;
+  const posted=document.createElement("span");posted.className="job-posted";
+  if(postedRaw&&!Number.isNaN(Date.parse(postedRaw)))posted.textContent="Posted "+new Date(postedRaw).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+  heading.append(title);if(posted.textContent)heading.append(posted);
+  const companyName=j.company||j.company_name||j.employer||"Company not specified";
+  const meta=document.createElement("p");meta.className="job-company";
+  const metaParts=[companyName,j.city||j.location||"Location not specified"];
+  if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);
+  if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
+  const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,300);
   const displayValue=(value)=>{if(value==null)return "";if(typeof value==="string"||typeof value==="number")return String(value);if(Array.isArray(value))return value.map(displayValue).filter(Boolean).join(", ");if(typeof value==="object")return displayValue(value.label??value.name??value.value??value.title??value.text??"");return "";};
+  const facts=document.createElement("div");facts.className="job-facts";
+  const addFact=(label,value,kind="")=>{const textValue=displayValue(value).trim();if(!textValue)return;const fact=document.createElement("span");fact.className="job-fact"+(kind?" "+kind:"");fact.textContent=label+": "+textValue;facts.append(fact);};
+  const salaryMin=j.salary_min, salaryMax=j.salary_max, currency=j.salary_currency||j.currency||"";
+  if(currency&&(salaryMin!=null||salaryMax!=null)){
+   const fmt=v=>typeof v==="number"?new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(v):displayValue(v);
+   const range=salaryMin!=null&&salaryMax!=null?fmt(salaryMin)+" – "+fmt(salaryMax):fmt(salaryMin??salaryMax);
+   addFact("Salary",range+" "+currency,"salary");
+  }
+  addFact("Employment",j.employment_type||j.type);
+  addFact("Experience",j.experience_level);
+  if(j.is_remote)addFact("Work mode","Remote");
+  addFact("Skills",j.skills);
   const sourceName=displayValue(j.source||j.source_name).trim();
   const typeValues=(Array.isArray(j.type)?j.type:[j.type]).map(displayValue).filter(Boolean);
   const tagValues=[...new Set([sourceName,...typeValues].filter(Boolean))];
@@ -1906,7 +1949,7 @@ function renderJobs(jobs){
    reportStatus.textContent="Thank you. Your report was submitted for review.";submit.disabled=true;reason.disabled=true;details.disabled=true;
   };
   report.append(reportTitle,reportForm);
-  card.append(title,meta,desc,tags,trust,actions,report);box.append(card);
+  card.append(heading,meta,desc,facts,tags,trust,actions,report);box.append(card);
  }
 }
 

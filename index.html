@@ -29,6 +29,7 @@
      crossorigin="anonymous"></script>
 <title>Global Career AI | Your Career. Your World.</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.117.2"></script>
 <!-- CV parsing happens locally in this browser. The original file is never uploaded. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -468,6 +469,52 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </main>
 <footer class="site-footer"><div class="footer-brand">© 2026 Global Career AI · Your Career. Your World.</div><nav class="footer-links" aria-label="Legal and information pages"><a class="footer-link" href="/about.html">About Us</a><a class="footer-link" href="/contact.html">Contact Us</a><a class="footer-link" href="/terms.html">Terms of Use</a><a class="footer-link" href="/privacy.html">Privacy Policy</a></nav><a class="footer-top-link" href="#home">Back to top ↑</a></footer>
 
+<script>
+/* Critical UI bootstrap: section controls must not depend on Supabase or other service scripts. */
+(function(){
+ function initGlobalCareerSectionControls(){
+  document.querySelectorAll("main > section.panel").forEach(function(panel){
+   if(panel.dataset.collapsibleReady==="1")return;
+   var heading=panel.firstElementChild;
+   var header=document.createElement("div");
+   header.className="service-header";
+   panel.insertBefore(header,heading);
+   if(heading && heading.classList.contains("section-head")){
+    header.appendChild(heading);
+   }else if(heading && heading.tagName==="H2"){
+    header.appendChild(heading);
+    var subtitle=header.nextElementSibling;
+    if(subtitle && subtitle.tagName==="P" && subtitle.classList.contains("muted"))header.appendChild(subtitle);
+   }else if(heading){header.appendChild(heading);}
+   var content=document.createElement("div");
+   content.className="service-content";
+   while(header.nextSibling)content.appendChild(header.nextSibling);
+   panel.appendChild(content);
+   var toggle=document.createElement("button");
+   toggle.type="button";
+   toggle.className="service-toggle";
+   toggle.textContent="+";
+   toggle.setAttribute("aria-expanded","false");
+   toggle.setAttribute("aria-label","Expand section");
+   toggle.title="Expand / collapse";
+   content.hidden=true;
+   panel.classList.add("is-collapsed","service-panel");
+   toggle.addEventListener("click",function(){
+    var expanded=toggle.getAttribute("aria-expanded")==="true";
+    toggle.setAttribute("aria-expanded",expanded?"false":"true");
+    toggle.textContent=expanded?"+":"−";
+    toggle.setAttribute("aria-label",expanded?"Expand section":"Collapse section");
+    content.hidden=expanded;
+    panel.classList.toggle("is-collapsed",expanded);
+   });
+   header.appendChild(toggle);
+   panel.dataset.collapsibleReady="1";
+  });
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initGlobalCareerSectionControls,{once:true});
+ else initGlobalCareerSectionControls();
+})();
+</script>
 <script>
 
 /* Native website translations: English and Arabic. Dynamic UI is observed too. */

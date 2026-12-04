@@ -1797,6 +1797,15 @@ Deno.serve(async (req) => {
   const specialty = clean(payload.specialty, 120);
   const country = clean(payload.country ?? payload.location, 100);
   const experience = clean(payload.experience, 50) || "Any Experience";
+  const requestedAgeDays = Number.parseInt(String(payload.date_range_days ?? "28"), 10);
+  const dateRangeDays = [1, 3, 7, 14, 28].includes(requestedAgeDays) ? requestedAgeDays : 28;
+  const postedCutoffMs = Date.now() - dateRangeDays * 24 * 60 * 60 * 1000;
+  const isWithinPostedRange = (job: any): boolean => {
+    const rawDate = job.posted ?? job.source_published_at ?? job.published_at ?? null;
+    if (!rawDate) return false;
+    const timestamp = new Date(rawDate).getTime();
+    return Number.isFinite(timestamp) && timestamp >= postedCutoffMs && timestamp <= Date.now() + 24 * 60 * 60 * 1000;
+  };
   const page = Math.max(1, Math.min(10000, Number.parseInt(String(payload.page ?? "1"), 10) || 1));
   const pageSize = Math.max(10, Math.min(50, Number.parseInt(String(payload.page_size ?? "20"), 10) || 20));
 
@@ -2204,6 +2213,7 @@ Deno.serve(async (req) => {
             job.url && isValidHttpUrl(job.url) &&
             ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
           job._relevance > 0 &&
+          isWithinPostedRange(job) &&
           countryMatch(job, country) &&
           experienceMatch(job, experience);
       });
@@ -2214,7 +2224,7 @@ Deno.serve(async (req) => {
     // Read recent active records in bounded pages to cover the whole searchable index.
     let usingCachedFallback = false;
     const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const cacheSelect = "id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at";
+    const cacheSelect = "id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,source_published_at,last_seen_at";
     const cachePages = await Promise.all(
       [0, 1000, 2000, 3000].map((offset) =>
         admin.from("jobs")
@@ -2249,6 +2259,8 @@ Deno.serve(async (req) => {
         type: arr(row.employment_type),
         tags: arr(row.skills),
         seniority: clean(row.experience_level, 100),
+        posted: row.source_published_at ?? null,
+        source_published_at: row.source_published_at ?? null,
         is_remote: row.is_remote === true,
         _cached_id: row.id,
       };
@@ -2267,6 +2279,7 @@ Deno.serve(async (req) => {
           job.url && isValidHttpUrl(job.url) &&
           ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
         job._relevance > 0 &&
+        isWithinPostedRange(job) &&
         countryMatch(job, country) &&
         experienceMatch(job, experience);
     });
@@ -2283,13 +2296,19 @@ Deno.serve(async (req) => {
         normalizeSearchText(job.location),
       ].join("|");
       const previous = deduplicated.get(key);
-      if (!previous || job._relevance > previous._relevance) {
+      const jobPosted = new Date(job.posted ?? job.source_published_at ?? 0).getTime() || 0;
+      const previousPosted = previous ? (new Date(previous.posted ?? previous.source_published_at ?? 0).getTime() || 0) : 0;
+      if (!previous || jobPosted > previousPosted || (jobPosted === previousPosted && job._relevance > previous._relevance)) {
         deduplicated.set(key, job);
       }
     }
 
     const filtered = [...deduplicated.values()]
-      .sort((a, b) => b._relevance - a._relevance)
+      .sort((a, b) => {
+        const aPosted = new Date(a.posted ?? a.source_published_at ?? 0).getTime() || 0;
+        const bPosted = new Date(b.posted ?? b.source_published_at ?? 0).getTime() || 0;
+        return bPosted - aPosted || b._relevance - a._relevance;
+      })
       .slice(0, 200);
 
     const normalized: any[] = [];
@@ -2378,6 +2397,8 @@ Deno.serve(async (req) => {
       specialty,
       country,
       experience,
+      date_range_days: dateRangeDays,
+      sort_by: "newest",
       total,
       page: safePage,
       page_size: pageSize,

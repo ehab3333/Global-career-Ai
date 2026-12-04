@@ -183,9 +183,9 @@ function validateInterviewRoleFit(output: string, jobData: any): { ok: boolean; 
   // Validate the actual interview questions, not answer frameworks or preparation tips.
   // Frameworks may legitimately discuss transferable topics without making them the
   // subject of the interview question.
-  const sections = output.split(/\\[\\[CATEGORY:[a-z_]+\\]\\]/).slice(1);
+  const sections = output.split(/\[\[CATEGORY:[a-z_]+\]\]/).slice(1);
   const questions = sections.map(section =>
-    section.split(/\\r?\\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
+    section.split(/\r?\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
   );
   const hasPricingScope = /pricing|monetization|monetisation|revenue model|price experiment|pricing experiment/i.test(vacancy);
   const unrequestedPricing = /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i;

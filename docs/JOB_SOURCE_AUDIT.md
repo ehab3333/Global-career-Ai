@@ -201,3 +201,90 @@ The following ATS vendors are useful discovery targets because they may expose e
 The v78 additive diagnostics patch is deployed and verified byte-for-byte against GitHub. Authenticated end-to-end website testing is still pending.
 
 This is an auditable inventory and an initial validation record, **not a claim that all 87 registered sources have been integrated or tested**. Production-ready sources remain a much smaller subset. The next work is to implement the diagnostics, test the existing candidate feeds one by one, obtain credentials/approvals where required, and add new adapters only after their legal and technical acceptance checks pass.
+
+
+---
+
+## Production re-audit — 2026-12-04 15:19 Africa/Cairo
+
+This section supersedes conflicting earlier snapshot statements above where explicitly noted.
+
+### Live production identity and repository divergence
+
+- Supabase Edge Function `smooth-endpoint`: **version 100**, `ACTIVE`, `verify_jwt=true` (retrieved 2026-12-04 15:19 Africa/Cairo).
+- Deployed entrypoint size: **100,626 characters**; deployed SHA-256 reported by Supabase: `08360b176ce689e7dbfeb805e87bb83b0c2a32e6e9796fc2260d93f2c22c8bc0`.
+- GitHub default-branch `supabase/functions/smooth-endpoint/index.ts`: **81,239 characters**, blob SHA `5de9a7bdce287428d54b1a33e7021265173adc75`.
+- **The deployed v100 code does NOT byte-match the GitHub default-branch file.** The previous statement claiming a verified exact match is stale and must not be relied upon. No deployment was attempted in this run: replacing the live 100,626-character function with the older 81,239-character repository file would be unsafe.
+- Both inspected versions contain the `source_diagnostics` concept, but feature parity and complete history have not yet been reconciled. Preserve the active v100 production function while reconciling source control. A full authenticated end-to-end invocation remains unavailable because no user JWT/invoke capability was provided.
+
+### Current database snapshot
+
+Read-only queries against `public.job_sources` and `public.jobs` returned:
+
+- **110 registry records** (2 active government portals; 6 connected public APIs; 11 connected employer ATS/career-site records; 3 connected records with unknown source class; 18 approval-required; 70 discovery).
+- **1,803 active job rows** across the following named sources at snapshot time:
+
+| Stored source name | Active jobs | Seen in last 24h | Latest seen (UTC) |
+|---|---:|---:|---|
+| Arbeitnow | 1,136 | 104 | 2026-12-04 12:02 |
+| Jobicy | 409 | 42 | 2026-12-04 12:02 |
+| Himalayas | 87 | 87 | 2026-12-04 13:17 |
+| YubHub | 75 | 66 | 2026-12-04 13:17 |
+| Sweden Platsbanken | 49 | 49 | 2026-12-03 14:26 |
+| USAJOBS | 32 | 32 | 2026-12-04 13:04 |
+| Hilton Careers | 24 | 24 | 2026-12-04 13:17 |
+| Remote OK | 8 | 8 | 2026-12-04 11:40 |
+| Greenhouse - Stripe | 7 | 7 | 2026-12-03 16:19 |
+| Ashby - Deepgram | 3 | 3 | 2026-12-03 16:19 |
+| Ashby - Vetcove | 2 | 2 | 2026-12-03 16:19 |
+| Lever - Spotify | 1 | 1 | 2026-12-03 21:25 |
+| Ashby - Goodie AI | 1 | 1 | 2026-12-03 16:19 |
+
+Counts are database records, not a fresh upstream fetch or proof of rights to republish. Current link-status distribution: reachable 1,242; not_checked 542; not_found 33; redirected 15; access_blocked 2. Do not present untested, redirected or blocked links as verified. The 33 not_found and 2 access_blocked links need exclusion/review under the existing safe policy; no rows were modified in this audit.
+
+Registry metadata remains incomplete: several connected rows have `last_sync_at=NULL` and `last_sync_count=0` despite matching jobs in `public.jobs`. Sync metadata therefore cannot currently be treated as an accurate per-source health ledger. In particular, the 11 Ashby records are registered/enabled, but only Deepgram, Vetcove and Goodie AI have nonzero stored jobs in this snapshot; each board still needs its own current HTTP/schema/apply-link check. Constructor, Hire Hangar, Hostinger, Linear, n8n, Perchwell, Reflow and Take In have no corresponding nonzero source count in this snapshot.
+
+### Classification rules and newly verified terms
+
+| Source / family | Classification | Official source and conditions |
+|---|---|---|
+| USAJOBS | **Documented API/Feed** | Official API requires registered API key and prescribed headers. Public federal vacancy data is expressly reusable commercially under OPM terms; retain attribution, official announcement link and retrieval date, and do not imply government endorsement. https://developer.usajobs.gov/guides/terms-of-service and https://developer.usajobs.gov/guides/authentication |
+| Sweden Platsbanken / JobTech | **Documented API/Feed** | Existing adapter and 49 active rows in snapshot. Keep source links and Swedish-language metadata; re-check current API contract and dataset licence on each material change. https://arbetsformedlingen.se/platsbanken/ |
+| Arbeitnow, Jobicy, Remote OK, Himalayas, YubHub | **Public API/feed in current integration** | Database contains current active rows; this audit did not re-fetch every provider endpoint or establish blanket commercial republication permission. Keep each provider's attribution, link, freshness and rate limits. Official terms: https://www.jobicy.com/terms ; https://himalayas.app/terms ; https://remoteok.com/faq ; https://yubhub.co/api/ |
+| Lever / Spotify | **Documented public employer-board API; reuse review** | Public endpoint previously returned JSON with hosted and apply URLs; current DB has 1 row. Board-specific feed, not global Lever search. https://github.com/lever/postings-api |
+| Ashby employer boards | **Documented public employer-board API; reuse review** | API documented by Ashby, but every board must be tested separately; retain only listed postings and original job/apply URLs. One successful Linear check from the prior audit does not validate the other ten. https://developers.ashbyhq.com/docs/public-job-posting-api |
+| Greenhouse / Stripe | **Requires written approval** | Endpoint availability is not permission. Keep ingestion blocked pending employer/vendor written commercial reuse permission. |
+| Adzuna | **Requires licence/approval** | Official terms limit commercial use to a 14-day evaluation for coverage/quality/usability; ongoing revenue/lead-generating product requires written licence. Displayed ads require specified Adzuna branding/link. Do not activate without agreement. https://developer.adzuna.com/docs/terms_of_service |
+| Careerjet free Job Search API | **Not permitted for this product's cached index model** | Terms prohibit storing job links/data, bulk extraction for independent job search services and AI/ML use; requires fixed outbound IP and referral model. A separate paid Job Data API is available for licensed commercial use, subject to price/contract. https://www.careerjet.com/partners/api/terms-and-conditions ; https://www.careerjet.com/recruiter/jobs-data-api |
+| Workable | **Approval / employer token required for documented account API** | Official help describes API token generated by the employer's Super Admin with `r_jobs` scope; not a universal anonymous global feed. Only use an employer-provided token or a separately documented public widget with reviewed terms. https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page |
+| Denmark Jobnet JobannonceService | **Requires onboarding/approval** | STAR describes a service for job-ad import/export by job portals, but new consumers must contact STAR and obtain technical documentation. Existing registry note names spoc@star.dk. No feed was invoked in this audit. https://star.dk/da/digital-service/saadan-arbejder-vi-med-it-i-styrelsen/oversigt-over-digitale-platforme-for-eksterne-brugere/styrelsen-for-arbejdsmarked-og-rekrutterings-webservices-og-wiki/jobnet-webservice |
+| Finland Job Market Finland | **Requires approval/credentials** | Official retrieval API requires KEHA activation, eligibility review, credentials and acceptance of API terms. https://tyomarkkinatori.fi/en/instructions-and-support/interfaces/interfaces-for-job-postings/terms-of-use-for-job-market-finlands-job-posting-apis |
+| Norway NAV Arbeidsplassen | **Requires private consumer JWT** | Keep disabled until NAV registration and consumer credential/JWT are supplied. Do not attempt auth bypass. https://arbeidsplassen.nav.no/vilkar-api |
+| Japan Hello Work | **Requires approved-provider access** | External XML provision is restricted to approved employment-information service organizations and credentials. https://www.hellowork.mhlw.go.jp/ |
+| EURES | **Official portal links only pending formal interface permission** | Do not use reverse-engineered endpoints as an approved commercial feed. https://eures.europa.eu/ |
+| Canada Job Bank | **Official portal links / partner approval pending** | No verified self-service public API/feed in this audit; retain official search destination until a formal partner feed and terms are confirmed. https://www.jobbank.gc.ca/jobsearch/ |
+| Marriott and Accor | **Official application links only until feed terms are validated** | Public careers destinations do not alone establish authorization for bulk commercial reuse. Hilton has 24 stored active jobs, but its Oracle-hosted endpoint's reuse terms also need written/vendor review before treating it as fully cleared. https://careers.marriott.com/jobs ; https://careers.accor.com/jobs ; https://jobs.hilton.com/ |
+
+### ATS expansion: what is and is not established
+
+Official vendor documentation is stronger evidence than third-party endpoint catalogues. Greenhouse, Lever and Ashby have public job-board/posting API documentation. Workable's official account API requires an employer-issued token. A third-party ATS endpoint roundup is useful for candidate discovery only; it does not grant reuse rights or prove the vendor supports an endpoint as a stable public API. Do not automatically add SmartRecruiters, Recruitee, Personio, Teamtailor, Workday, Rippling, Breezy HR or BambooHR from third-party snippets. Identify employer board, obtain vendor/employer terms, and test one board at a time before activation.
+
+Third-party discovery reference (not legal authorization): https://github.com/Mersetti/ats-job-board-apis
+
+### Work completed in this run and remaining blockers
+
+- Re-read the GitHub audit register and current GitHub Edge Function file.
+- Retrieved the complete active Supabase function metadata and confirmed v100 is active with JWT verification still on.
+- Compared deployed and GitHub function lengths and established a **material source-control divergence**. No production code was overwritten or deployed.
+- Queried current registry, job counts/recency and application-link states read-only. No jobs, source flags, quotas, subscriptions or user data were changed.
+- Researched official current terms for USAJOBS, Adzuna, Careerjet and Workable, plus STAR Jobnet service onboarding. The links above are source documentation, not endpoint test claims.
+- No authenticated end-to-end search was run. No new provider endpoint was promoted based solely on web availability.
+
+**Required before declaring the source file/code audit complete:**
+1. Reconcile the 100,626-character deployed v100 entrypoint with the 81,239-character GitHub default-branch file using the full deployed code as the production baseline; inspect commit history and all function dependencies before any write.
+2. Obtain a valid, short-lived user JWT or a safe authorized test invocation path for authenticated end-to-end tests. Do not request or store the user's password.
+3. Obtain written approval/licence or vendor credentials for blocked providers (Adzuna, Careerjet paid feed, NAV, Finland, Jobnet, EURES/Job Bank partner access, Stripe, etc.).
+4. Verify per-board HTTP status, response schema, listed/open status, original application URL and country/language/remote eligibility for each Ashby/ATS board.
+5. Repair sync metadata recording so `last_sync_at` and `last_sync_count` accurately represent completed validated fetches, not merely database rows.
+6. Audit all remaining government discovery rows individually. Their presence in the 110-row registry is not proof of an API, legal reuse or a tested integration.
+

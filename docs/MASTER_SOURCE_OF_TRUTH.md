@@ -100,3 +100,8 @@ See [EDGE_FUNCTION_USAGE_AUDIT_20261204.md](EDGE_FUNCTION_USAGE_AUDIT_20261204.m
 - Verify the deployed `ai-career-tools` source after the regex correction is deployed.
 - Run the full authenticated search and AI regression suite; source-level checks are not runtime proof.
 - Review the large frontend application module for further safe, responsibility-based module boundaries. Do not split it by arbitrary line ranges or duplicate business logic.
+
+
+## 8. Job search engine source of truth
+
+The public search pipeline, source registry, subscriber-only semantic matcher, current inventory snapshot, confirmed search inconsistencies, and approved improvement sequence are documented in [JOB_SEARCH_ENGINE_AUDIT_20261204.md](JOB_SEARCH_ENGINE_AUDIT_20261204.md). Keep `smooth-endpoint` as the single public search entrypoint unless a reviewed architecture change explicitly replaces it. Keep `ai-job-match` as a separate subscriber-only semantic capability; do not create a competing public search path. Any new provider must use the `job_sources` registry and shared normalization, eligibility, ranking, deduplication, and provenance rules.

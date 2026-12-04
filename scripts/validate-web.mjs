@@ -101,6 +101,10 @@ if (!employerSearchSource.includes('descriptionScore') ||
     !employerSearchSource.includes('descriptionTokens')) {
   throw new Error('Verified employer job search must consider description evidence at a lower relevance weight.');
 }
+if (!employerSearchSource.includes('selectedCountries.length>5') ||
+    !employerSearchSource.includes('searchPayloads=selectedCountries.length>1')) {
+  throw new Error('Frontend multi-country fan-out and its bounded query count are missing.');
+}
 
 for (const marker of ['work_mode', 'relevance_score', '__searchScore', 'jobMatchesWorkMode']) {
   if (!runtimeSources.some(source => source.includes(marker))) throw new Error('Missing unified job-search behavior: ' + marker);

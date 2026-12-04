@@ -1187,7 +1187,7 @@ function setupServicePanels(){
   panel.classList.add("service-panel");
  });
 }
-async function signIn(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return msg("authMessage","Enter email and password.","error");const {error}=await client.auth.signInWithPassword({email,password});if(error)return msg("authMessage",error.message,"error");await refreshUser();}
+
 async function signInWithPasskey(){const b=$("authMessage");msg("authMessage","Waiting for your device or password manager...");try{const {data,error}=await client.auth.signInWithPasskey();if(error)throw error;if(!data?.user)throw new Error("Passkey sign-in did not return a user session.");await refreshUser();msg("authMessage","Signed in securely with your passkey.","good");}catch(e){msg("authMessage","Passkey sign-in unavailable: "+(e?.message||"Please use email and password."),"error");}}
 async function registerPasskey(){if(!requireUser())return;const el=$("passkeyMessage");el.textContent="Follow your device prompt to create a passkey...";try{const {data,error}=await client.auth.registerPasskey();if(error)throw error;el.textContent="Passkey added successfully. Keep your password or account recovery method as a backup.";await listPasskeys();}catch(e){el.textContent="Could not add passkey: "+(e?.message||"Please try again or use a supported device/browser.");}}
 async function listPasskeys(){if(!requireUser())return;const el=$("passkeyList");el.textContent="Loading passkeys...";try{const {data,error}=await client.auth.passkey.list();if(error)throw error;el.textContent=data?.length?data.map(p=>(p.friendly_name||"Passkey")+" — added "+new Date(p.created_at).toLocaleDateString()).join("\n"):"No passkeys registered yet.";}catch(e){el.textContent="Could not load passkeys: "+(e?.message||"Try again later.");}}
@@ -2260,8 +2260,8 @@ document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="visible"&&isSiteAdmin())loadAdminSourceQuality();
 });
 startAdminQualityAutoRefresh();
-setupServicePanels();
-refreshUser();
+try{setupServicePanels();}catch(e){console.error("Section controls initialization failed:",e);}
+refreshUser().catch(e=>console.error("Initial session refresh failed:",e));
 </script>
 </body>
 </html>

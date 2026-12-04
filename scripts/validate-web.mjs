@@ -70,10 +70,10 @@ for (const functionName of ['renderJobsPagination', 'changeJobsPageSize']) {
 }
 
 
-const staticIds = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const staticIds = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
 const duplicateIds = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
 if (duplicateIds.length) throw new Error('Duplicate HTML id values: ' + [...new Set(duplicateIds)].join(', '));
-const declaredFunctions = [...html.matchAll(/\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map((match) => match[1]);
+const declaredFunctions = [...html.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]);
 const functionCounts = new Map();
 for (const name of declaredFunctions) functionCounts.set(name, (functionCounts.get(name) || 0) + 1);
 const duplicateFunctions = [...functionCounts].filter(([, count]) => count > 1).map(([name]) => name);

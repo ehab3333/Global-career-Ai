@@ -2,7 +2,7 @@ name: Mobile cloud builds
 
 on:
   push:
-    branches: [project-completion, main, unified-template-integration]
+    branches: [project-completion, main, unified-template-integration, canonical-source-unification]
     paths:
       - 'index.html'
       - 'package.json'
@@ -10,6 +10,15 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/**'
       - 'icons/**'
+      - 'assets/**'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'offline.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'about.html'
+      - 'contact.html'
+      - 'pricing.html'
       - 'supabase/functions/**'
       - '.github/workflows/mobile-build.yml'
   pull_request:

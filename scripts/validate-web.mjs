@@ -1,10 +1,15 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-let cursor = 0;
+const css = await readFile(new URL('../assets/css/app.css', import.meta.url), 'utf8');
+const runtimePaths = ['../assets/js/theme.js', '../assets/js/app.js', '../assets/js/install.js'];
+const runtimeNames = ['theme.js', 'app.js', 'install.js'];
+const runtimeSources = await Promise.all(runtimePaths.map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 let checked = 0;
+let cursor = 0;
 let blockNumber = 0;
+const inlineSources = [];
 
 while (true) {
   const open = html.indexOf('<script', cursor);
@@ -23,28 +28,49 @@ while (true) {
   if (!normalizedAttributes.includes('src=') && source.trim() &&
       (!type || ['text/javascript', 'application/javascript', 'module'].includes(type))) {
     try {
-      new vm.Script(source, { filename: `index.html:inline-script-${blockNumber}` });
+      new vm.Script(source, { filename: 'index.html:inline-script-' + blockNumber });
+      inlineSources.push(source);
       checked += 1;
     } catch (error) {
-      console.error(`Inline script ${blockNumber} failed syntax validation: ${error.message}`);
+      console.error('Inline script ' + blockNumber + ' failed syntax validation: ' + error.message);
       process.exitCode = 1;
     }
   }
   cursor = close + 9;
 }
 
-// Release safety checks: do not load advertising technology before a certified CMP is configured.
-if (html.includes('pagead.googlesyndication.com/pagead/js/adsbygoogle.js')) {
-  throw new Error('AdSense must remain disabled until the certified CMP and consent flow are configured.');
-}
-if (!html.includes('href="/terms.html"') || !html.includes('href="/privacy.html"')) {
-  throw new Error('Signup must link to the published Terms and Privacy pages.');
-}
-if (html.includes('terms_version:"1.1-draft"') || html.includes('privacy_notice_version:"draft-2026-12-03"')) {
-  throw new Error('Signup consent metadata must not reference draft policy versions.');
+for (let i = 0; i < runtimeSources.length; i++) {
+  try {
+    new vm.Script(runtimeSources[i], { filename: runtimeNames[i] });
+    checked += 1;
+  } catch (error) {
+    console.error(runtimeNames[i] + ' failed syntax validation: ' + error.message);
+    process.exitCode = 1;
+  }
 }
 
+if (!html.includes('href="/assets/css/app.css"')) throw new Error('Missing canonical shared stylesheet link.');
+for (const path of ['/assets/js/theme.js', '/assets/js/app.js', '/assets/js/install.js']) {
+  if (!html.includes('src="' + path + '"')) throw new Error('Missing canonical runtime asset: ' + path);
+}
+if ((html.match(/<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.117\.2["']/gi) || []).length !== 1) {
+  throw new Error('Expected exactly one primary Supabase SDK script request.');
+}
+if ((html.match(/https:\/\/unpkg\.com\/@supabase\/supabase-js@2\.117\.2/g) || []).length !== 1) {
+  throw new Error('Expected one conditional Supabase SDK fallback URL.');
+}
+if (/<style\b/i.test(html)) throw new Error('Runtime CSS must live in assets/css/app.css.');
+if (!css.trim()) throw new Error('Canonical stylesheet is empty.');
+const cssWithoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+let braceDepth = 0;
+for (const char of cssWithoutComments) {
+  if (char === '{') braceDepth++;
+  if (char === '}') braceDepth--;
+  if (braceDepth < 0) throw new Error('Canonical stylesheet has an unmatched closing brace.');
+}
+if (braceDepth !== 0) throw new Error('Canonical stylesheet has unbalanced braces.');
 
+const allJavaScript = runtimeSources.concat(inlineSources).join('\n');
 const requiredIntegrationMarkers = [
   'function hasAIConsent(action)',
   'async function generateAITool(action,jobId,button,statusBox)',
@@ -57,28 +83,70 @@ const requiredIntegrationMarkers = [
   'id="aiCvConsent"'
 ];
 for (const marker of requiredIntegrationMarkers) {
-  if (!html.includes(marker)) throw new Error('Missing required integration feature: ' + marker);
+  const source = marker.startsWith('id=') ? html : allJavaScript;
+  if (!source.includes(marker)) throw new Error('Missing required integration feature: ' + marker);
 }
-if (html.includes('document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true)')) {
+if (allJavaScript.includes('document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true)')) {
   throw new Error('A single AI action must not disable every job-card AI button.');
 }
 
-
 for (const functionName of ['renderJobsPagination', 'changeJobsPageSize']) {
-  const count = (html.match(new RegExp('function ' + functionName + '\\s*\\(', 'g')) || []).length;
+  const count = (allJavaScript.match(new RegExp('function ' + functionName + '\\s*\\(', 'g')) || []).length;
   if (count !== 1) throw new Error('Expected one definition of ' + functionName + ', found ' + count);
 }
 
-
-const staticIds = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const staticIds = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const duplicateIds = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
 if (duplicateIds.length) throw new Error('Duplicate HTML id values: ' + [...new Set(duplicateIds)].join(', '));
-const declaredFunctions = [...html.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]);
+
+const declaredFunctions = [...allJavaScript.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]);
 const functionCounts = new Map();
 for (const name of declaredFunctions) functionCounts.set(name, (functionCounts.get(name) || 0) + 1);
 const duplicateFunctions = [...functionCounts].filter(([, count]) => count > 1).map(([name]) => name);
 if (duplicateFunctions.length) throw new Error('Duplicate function declarations: ' + duplicateFunctions.join(', '));
 
+if (html.includes('pagead.googlesyndication.com/pagead/js/adsbygoogle.js')) {
+  throw new Error('AdSense must remain disabled until the certified CMP and consent flow are configured.');
+}
+if (!html.includes('href="/terms.html"') || !html.includes('href="/privacy.html"')) {
+  throw new Error('Signup must link to the published Terms and Privacy pages.');
+}
+if (html.includes('terms_version:"1.1-draft"') || html.includes('privacy_notice_version:"draft-2026-12-03"')) {
+  throw new Error('Signup consent metadata must not reference draft policy versions.');
+}
+
+for (const stalePath of ['../test', '../index-v2.html', '../index (3).html']) {
+  try {
+    await access(new URL(stalePath, import.meta.url));
+    throw new Error('Obsolete duplicate app file still exists: ' + stalePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+const functionRoot = new URL('../supabase/functions/', import.meta.url);
+const functionDirs = await readdir(functionRoot, { withFileTypes: true });
+const functionNames = [];
+for (const entry of functionDirs) {
+  if (!entry.isDirectory()) continue;
+  try {
+    await access(new URL('../supabase/functions/' + entry.name + '/index.ts', import.meta.url));
+    functionNames.push(entry.name);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+const expectedFunctions = [
+  'admin-management','ai-career-tools','ai-job-match','create-billing-portal',
+  'create-checkout-session','create-employer-billing-portal','create-employer-checkout-session',
+  'employer-admin-review','employer-job-submit','hyper-handler','job-report-review',
+  'smooth-endpoint','stripe-webhook'
+];
+functionNames.sort();
+if (JSON.stringify(functionNames) !== JSON.stringify(expectedFunctions.slice().sort())) {
+  throw new Error('Supabase runtime source inventory differs from the approved 13-function set: ' + functionNames.join(', '));
+}
+
 if (process.exitCode) process.exit(process.exitCode);
-if (checked === 0) throw new Error('No inline JavaScript blocks were validated.');
-console.log(`Validated ${checked} inline JavaScript block(s).`);
+if (checked !== 4) throw new Error('Expected 4 JavaScript sources to validate, checked ' + checked + '.');
+console.log('Validated ' + checked + ' JavaScript sources, shared CSS, unique UI identifiers/functions, and 13 Edge Function entrypoints.');

@@ -2,12 +2,19 @@ name: Pre-release safety checks
 
 on:
   push:
-    branches: [release-readiness, unified-template-integration]
+    branches: [release-readiness, unified-template-integration, canonical-source-unification]
     paths:
       - 'index.html'
       - 'privacy.html'
       - 'terms.html'
       - 'scripts/**'
+      - 'assets/**'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'offline.html'
+      - 'about.html'
+      - 'contact.html'
+      - 'pricing.html'
       - 'supabase/functions/**'
       - 'package.json'
       - 'package-lock.json'

@@ -1,3 +1,9 @@
+# Historical audit archive — superseded
+
+This document records a 2026-12-03 source and reliability review. Its deployed function versions and job counts are historical snapshots and must not be used as current production facts. For the current source layout and authoritative file paths, see [MASTER_SOURCE_OF_TRUTH.md](../MASTER_SOURCE_OF_TRUTH.md).
+
+---
+
 # Global Career AI — Source Integration & Reliability Audit
 
 **Date:** 2026-12-03  

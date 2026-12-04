@@ -1040,7 +1040,7 @@ function translateWebsiteText(root=document){
   if(el.matches('input[type="button"],input[type="submit"],input[type="reset"]'))attrs.push("value");
   for(const attr of attrs){
    if(!el.hasAttribute(attr))continue;
-   const originalKey="gcaiOriginal"+attr,translatedKey="gcaiTranslated"+attr,current=el.getAttribute(attr);
+   const attrKey=attr.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());const originalKey="gcaiOriginal"+attrKey,translatedKey="gcaiTranslated"+attrKey,current=el.getAttribute(attr);
    if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=gcaiEnglishSource(current);
    const original=el.dataset[originalKey];
    const translated=lang==="en"?original:translateSiteString(original);

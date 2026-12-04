@@ -1997,16 +1997,17 @@ function updateCareerSpecialties(){
  filterCareerSpecialties();
 }
 function filterCareerSpecialties(){
- const spec=$("careerSpecialty"),filter=$("careerSpecialtyFilter"),q=(filter.value||"").trim().toLocaleLowerCase();
+ const spec=$("careerSpecialty"),filter=$("careerSpecialtyFilter"),raw=(filter.value||"").trim(),q=raw.toLocaleLowerCase();
  const previous=spec.value;
  const matches=careerSpecialtyOptions.filter(name=>name.toLocaleLowerCase().includes(q));
  spec.innerHTML='<option value="">'+(matches.length?'Choose specialty':'No matching specialty')+'</option>';
  matches.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;spec.append(o);});
  spec.disabled=!careerSpecialtyOptions.length;
- if(matches.includes(previous))spec.value=previous;
- $("careerSpecialtyCount").textContent=q?matches.length+" matching specialties":"Showing "+careerSpecialtyOptions.length+" specialties";
- const exact=matches.find(name=>name.toLocaleLowerCase()===q);
- if(exact){spec.value=exact;$("keyword").value=exact;}
+ if(matches.includes(previous)&&!q)spec.value=previous;
+ $("careerSpecialtyCount").textContent=q?matches.length+" matching specialties — search keyword: "+raw:"Showing "+careerSpecialtyOptions.length+" specialties";
+ // Keep the typed term in the actual job-search field so Search Jobs uses it,
+ // even when the user types a partial specialty instead of selecting a list item.
+ $("keyword").value=raw||(spec.value||"");
 }
 function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v){$("keyword").value=v;$("careerSpecialtyFilter").value=v;}}
 window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.filterCareerSpecialties=filterCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;

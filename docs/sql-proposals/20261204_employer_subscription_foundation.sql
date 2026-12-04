@@ -192,7 +192,7 @@ begin
   set stripe_checkout_session_id = p_checkout_session_id
   where organization_id = p_organization_id
     and claim_id = p_claim_id
-    and claim_status = 'reserved'
+    and claim_status in ('reserved','consumed')
     and (stripe_checkout_session_id is null or stripe_checkout_session_id = p_checkout_session_id);
   get diagnostics v_count = row_count;
   return v_count = 1;

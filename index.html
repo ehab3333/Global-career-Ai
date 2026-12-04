@@ -468,7 +468,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <section class="panel" id="jobs">
 <h2>Global Job Finder</h2><p class="muted">Search global listings from connected sources. Visitors can preview matching opportunities; create an account to open full details and original application links.</p>
 <div class="grid">
-<div><label>Job title or keyword</label><input id="keyword" placeholder="e.g. Software Engineer"></div>
+<div style="grid-column:1/-1"><label for="careerField">Main career field</label><select id="careerField" onchange="updateCareerDepartments()"><option value="">Choose a career field</option><option value="engineering">Engineering & Construction</option><option value="healthcare">Healthcare & Wellness</option><option value="hospitality">Hospitality, Tourism & Recreation</option><option value="technology">Information Technology</option><option value="business">Business, Finance & Administration</option><option value="sales">Sales & Marketing</option><option value="education">Education & Research</option><option value="science">Science & Laboratory</option><option value="transport">Transport, Logistics & Supply Chain</option><option value="manufacturing">Manufacturing & Skilled Trades</option><option value="legal">Legal & Public Services</option><option value="creative">Media, Design & Creative</option><option value="agriculture">Agriculture & Environment</option><option value="customer">Customer Service & Support</option><option value="other">Other / General</option></select></div>
+<div><label for="careerDepartment">Department</label><select id="careerDepartment" disabled onchange="updateCareerSpecialties()"><option value="">Choose department first</option></select></div>
+<div><label for="careerSpecialty">Specialty / job family</label><select id="careerSpecialty" disabled onchange="applyCareerSpecialty()"><option value="">Choose specialty</option></select></div>
+<div style="grid-column:1/-1"><label for="keyword">Open job title / custom specialty (optional)</label><input id="keyword" placeholder="Type any job title or specialty not listed above"></div>
 <div><label>Country / Work mode</label><input id="country" list="countryOptions" placeholder="e.g. Germany or Remote (blank = all)"><datalist id="countryOptions"><option value="Remote"><option value="Worldwide"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="Andorra"><option value="Angola"><option value="Antigua and Barbuda"><option value="Argentina"><option value="Armenia"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bahrain"><option value="Bangladesh"><option value="Barbados"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cabo Verde"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Colombia"><option value="Comoros"><option value="Republic of the Congo"><option value="Democratic Republic of the Congo"><option value="Côte d'Ivoire"><option value="Costa Rica"><option value="Croatia"><option value="Cuba"><option value="Cyprus"><option value="Czechia"><option value="Denmark"><option value="Djibouti"><option value="Dominica"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Fiji"><option value="Finland"><option value="France"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Greece"><option value="Grenada"><option value="Guatemala"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Jamaica"><option value="Japan"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kiribati"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Liechtenstein"><option value="Lithuania"><option value="Luxembourg"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Maldives"><option value="Mali"><option value="Malta"><option value="Marshall Islands"><option value="Mauritania"><option value="Mauritius"><option value="Mexico"><option value="Micronesia"><option value="Moldova"><option value="Monaco"><option value="Mongolia"><option value="Montenegro"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nauru"><option value="Nepal"><option value="Netherlands"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="North Korea"><option value="North Macedonia"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palau"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Qatar"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Saint Kitts and Nevis"><option value="Saint Lucia"><option value="Saint Vincent and the Grenadines"><option value="Samoa"><option value="San Marino"><option value="Sao Tome and Principe"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Seychelles"><option value="Sierra Leone"><option value="Singapore"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Tonga"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Tuvalu"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Vatican City"><option value="Venezuela"><option value="Vietnam"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"></datalist></div>
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
 </div>
@@ -1913,10 +1916,90 @@ function splitCVSections(raw){
 }
 function clearCVFile(){$("cvUpload").value="";$("cvExtractMessage").textContent="Selected file cleared. No CV file is stored.";}
 
+const CAREER_TAXONOMY={
+engineering:{
+ "Civil & Structural Engineering":["Civil Engineer","Structural Engineer","Site Engineer","Geotechnical Engineer","Transportation Engineer","Quantity Surveyor","Construction Manager"],
+ "Mechanical & Industrial Engineering":["Mechanical Engineer","HVAC Engineer","Maintenance Engineer","Industrial Engineer","Production Engineer","Mechatronics Engineer"],
+ "Electrical & Electronics":["Electrical Engineer","Electronics Engineer","Power Systems Engineer","Instrumentation Engineer","Automation Engineer"],
+ "Architecture & Building Services":["Architect","Architectural Designer","BIM Engineer","Interior Architect","Building Services Engineer"],
+ "Project, Quality & Safety":["Project Engineer","Project Manager","QA QC Engineer","HSE Engineer","Planning Engineer"]
+},
+healthcare:{
+ "Medicine & Clinical Care":["Physician","General Practitioner","Specialist Doctor","Surgeon","Emergency Medicine Doctor","Intensive Care Physician"],
+ "Nursing & Patient Care":["Registered Nurse","Nurse","Nursing Assistant","Midwife","Patient Care Assistant"],
+ "Laboratory, Diagnostics & Imaging":["Medical Laboratory Scientist","Medical Laboratory Technician","Pathologist","Radiographer","Medical Imaging Technologist","Sonographer"],
+ "Physical, Sports & Rehabilitation Therapy":["Physical Therapist","Physiotherapist","Physiotherapy Assistant","Sports Therapist","Rehabilitation Therapist","Occupational Therapist","Speech Therapist"],
+ "Massage, Spa & Wellness Therapy":["Massage Therapist","Massage Practitioner","Spa Therapist","Spa Practitioner","Hydrotherapist","Wellness Therapist","Beauty Therapist","Spa Manager"],
+ "Mental & Behavioral Health":["Psychologist","Clinical Psychologist","Psychiatrist","Psychotherapist","Mental Health Counselor"],
+ "Pharmacy & Clinical Support":["Pharmacist","Clinical Pharmacist","Pharmacy Technician","Medical Assistant","Dental Assistant"],
+ "Hospital & Healthcare Management":["Hospital Manager","Healthcare Administrator","Clinical Operations Manager","Medical Receptionist","Patient Services Manager"],
+ "Recreation & Therapeutic Activities":["Recreational Therapist","Therapeutic Recreation Specialist","Activities Therapist","Recreation Coordinator","Child Life Specialist"],
+ "Nutrition & Public Health":["Dietitian","Nutritionist","Public Health Specialist","Epidemiologist"]
+},
+hospitality:{
+ "Hotel & Resort Operations":["Hotel Manager","Resort Manager","Front Office Manager","Guest Relations Manager","Rooms Division Manager"],
+ "Food & Beverage":["Restaurant Manager","Food and Beverage Manager","Chef","Sous Chef","Barista","Waiter"],
+ "Spa, Wellness & Fitness":["Spa Manager","Spa Director","Spa Therapist","Massage Therapist","Fitness Manager","Personal Trainer"],
+ "Recreation, Sports & Entertainment":["Recreation Manager","Recreation Therapist","Activities Manager","Sports Manager","Entertainment Manager","Kids Club Manager"],
+ "Travel & Events":["Travel Consultant","Tour Guide","Event Manager","Tourism Manager","Reservations Agent"]
+},
+technology:{
+ "Software & Web Development":["Software Engineer","Software Developer","Frontend Developer","Backend Developer","Full Stack Developer"],
+ "Data, AI & Analytics":["Data Analyst","Data Scientist","Machine Learning Engineer","AI Engineer","BI Analyst"],
+ "Cloud, Networks & Cybersecurity":["Cloud Engineer","DevOps Engineer","Network Engineer","Cybersecurity Analyst","System Administrator"],
+ "Product, UX & IT Management":["Product Manager","UX Designer","IT Manager","Technical Support Engineer"]
+},
+business:{
+ "Accounting & Finance":["Accountant","Financial Analyst","Finance Manager","Auditor","Payroll Specialist"],
+ "Human Resources & Recruitment":["HR Manager","HR Specialist","Recruiter","Talent Acquisition Specialist","Training Manager"],
+ "Administration & Operations":["Administrative Assistant","Operations Manager","Office Manager","Business Analyst","Procurement Specialist"],
+ "Banking & Insurance":["Banker","Risk Analyst","Insurance Specialist","Compliance Officer"]
+},
+sales:{
+ "Sales & Business Development":["Sales Manager","Sales Representative","Business Development Manager","Account Manager"],
+ "Marketing & Communications":["Marketing Manager","Digital Marketing Specialist","SEO Specialist","Content Marketing Manager","Public Relations Specialist"]
+},
+education:{
+ "Teaching & Academic":["Teacher","Lecturer","Professor","Academic Coordinator","School Principal"],
+ "Training & Learning":["Corporate Trainer","Learning and Development Specialist","Instructional Designer"]
+},
+science:{
+ "Laboratory & Research":["Research Scientist","Laboratory Technician","Research Assistant","Microbiologist","Biochemist"],
+ "Environmental & Applied Science":["Environmental Scientist","Environmental Engineer","Food Scientist","Quality Control Analyst"]
+},
+transport:{
+ "Logistics & Supply Chain":["Logistics Manager","Supply Chain Specialist","Warehouse Manager","Inventory Controller"],
+ "Transport & Fleet":["Fleet Manager","Transport Manager","Driver","Shipping Coordinator"]
+},
+manufacturing:{
+ "Production & Maintenance":["Production Supervisor","Maintenance Technician","Plant Manager","CNC Operator"],
+ "Skilled Trades":["Electrician","Plumber","Welder","Carpenter","Automotive Technician"]
+},
+legal:{"Legal & Compliance":["Lawyer","Legal Counsel","Paralegal","Compliance Specialist"],"Public & Community Services":["Public Administrator","Social Worker","Community Officer"]},
+creative:{"Design & Content":["Graphic Designer","UX Designer","Photographer","Video Editor"],"Media & Communications":["Journalist","Content Writer","Editor","Presenter"]},
+agriculture:{"Agriculture & Animal Care":["Agronomist","Farm Manager","Veterinarian","Animal Care Technician"],"Environment & Sustainability":["Environmental Specialist","Sustainability Manager","Conservation Officer"]},
+customer:{"Customer & Technical Support":["Customer Service Representative","Customer Support Specialist","Technical Support Specialist","Call Center Agent"]},
+other:{"General & Cross-industry":["General Manager","Coordinator","Specialist","Consultant","Supervisor"]}
+};
+function updateCareerDepartments(){
+ const field=$("careerField").value,dept=$("careerDepartment"),spec=$("careerSpecialty");
+ dept.innerHTML='<option value="">Choose department</option>';spec.innerHTML='<option value="">Choose specialty</option>';
+ spec.disabled=true;dept.disabled=!field;
+ Object.keys(CAREER_TAXONOMY[field]||{}).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;dept.append(o);});
+}
+function updateCareerSpecialties(){
+ const field=$("careerField").value,department=$("careerDepartment").value,spec=$("careerSpecialty");
+ spec.innerHTML='<option value="">Choose specialty</option>';const list=CAREER_TAXONOMY[field]?.[department]||[];
+ list.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;spec.append(o);});
+ spec.disabled=!list.length;
+}
+function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v)$("keyword").value=v;}
+window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;
+
 let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null;
 async function searchJobs(page=1){
-  const keyword=$("keyword").value.trim(),country=$("country").value.trim(),experience=$("experience").value;
- if(!keyword)return msg("searchMessage","Please enter a job title or keyword.","error");
+  const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value;
+ if(!keyword)return msg("searchMessage","Choose a career field and specialty, or type a job title in the open field.","error");
  jobsCurrentPage=Math.max(1,Number(page)||1);jobsPageSize=Number($("jobsPageSize")?.value||20);
  jobsSearchParams={keyword,country,experience};
  const b=$("searchButton");b.disabled=true;

@@ -71,6 +71,12 @@ for (const char of cssWithoutComments) {
 if (braceDepth !== 0) throw new Error('Canonical stylesheet has unbalanced braces.');
 
 const allJavaScript = runtimeSources.concat(inlineSources).join('\n');
+if (!html.includes('id="workMode"')) throw new Error('The independent job work-mode filter is missing.');
+const countryOptions = html.match(/<datalist id="countryOptions">([\\s\\S]*?)<\\/datalist>/)?.[1] || '';
+if (/<option value="(?:Remote|Worldwide)">/i.test(countryOptions)) throw new Error('Remote and Worldwide must not be represented as countries.');
+for (const marker of ['work_mode', 'relevance_score', '__searchScore']) {
+  if (!runtimeSources.join('\\n').includes(marker)) throw new Error('Missing unified job-search behavior: ' + marker);
+}
 const requiredIntegrationMarkers = [
   'function hasAIConsent(action)',
   'async function generateAITool(action,jobId,button,statusBox)',

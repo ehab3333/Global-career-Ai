@@ -163,7 +163,9 @@ Deno.serve(async (req: Request) => {
 
   const stripeResult = await stripeResponse.json();
   if (!stripeResponse.ok) {
-    if (trialClaimId) {
+    // A Stripe 5xx can be ambiguous: the session may have been created before
+    // the provider failed. Release the trial only for a definitive 4xx rejection.
+    if (trialClaimId && stripeResponse.status >= 400 && stripeResponse.status < 500) {
       await admin.rpc("release_employer_trial_claim", {
         p_organization_id: organizationId,
         p_claim_id: trialClaimId,

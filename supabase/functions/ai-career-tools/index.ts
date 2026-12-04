@@ -162,7 +162,7 @@ function validateInterviewPrep(output: string): { ok: boolean; reason: string } 
       const intersection = [...a].filter(x => b.has(x)).length;
       const union = new Set([...a, ...b]).size;
       const jaccard = intersection / Math.max(1, union);
-      if (intersection >= 4 && jaccard >= 0.72) {
+      // Avoid false positives from ordinary shared role vocabulary.\n      if (intersection >= 5 && jaccard >= 0.84) {
         return { ok: false, reason: 'duplicate_or_near_duplicate_questions' };
       }
     }
@@ -179,23 +179,27 @@ function validateInterviewRoleFit(output: string, jobData: any): { ok: boolean; 
   const productRole = /product manager|product management|product owner|product lead/i.test(title);
   if (!productRole) return { ok: true, reason: "not_product_role" };
 
+  // Validate the actual interview questions, not answer frameworks or preparation tips.
+  // Frameworks may legitimately discuss transferable topics without making them the
+  // subject of the interview question.
+  const sections = output.split(/\\[\\[CATEGORY:[a-z_]+\\]\\]/).slice(1);
+  const questions = sections.map(section =>
+    section.split(/\\r?\\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
+  );
   const hasPricingScope = /pricing|monetization|monetisation|revenue model|price experiment|pricing experiment/i.test(vacancy);
-  if (!hasPricingScope && /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i.test(output)) {
+  const unrequestedPricing = /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i;
+  if (!hasPricingScope && questions.some(question => unrequestedPricing.test(question))) {
     return { ok: false, reason: "product_role_unrequested_pricing_topic" };
   }
 
   const clinicalPractice = /(back pain|physiotherapy|physical therapy|treatment plan|diagnos(e|is)|treating patients|clinical scope of practice|clinical boundaries|clinical supervision|patient care duties|آلام الظهر|العلاج الطبيعي|خطة علاج|التشخيص|علاج المرضى|نطاق الممارسة السريرية|حدود الممارسة السريرية|الإشراف السريري|الرعاية السريرية)/i;
-  if (clinicalPractice.test(output)) {
+  if (questions.some(question => clinicalPractice.test(question))) {
     return { ok: false, reason: "non_clinical_product_role_received_clinical_practice_question" };
   }
 
-  const sections = output.split(/\[\[CATEGORY:[a-z_]+\]\]/).slice(1);
   const productQuestion = /(product|feature|roadmap|priorit|user|metric|experiment|discovery|launch|adoption|منتج|ميزة|خارطة|أولوية|مستخدم|مؤشر|تجربة|اكتشاف|إطلاق|تبنّي|تبني|بيانات)/i;
-  const roleSpecificCount = sections.filter(section => {
-    const firstLine = section.split(/\r?\n/).map((line: string) => line.trim()).find(Boolean) ?? "";
-    return productQuestion.test(firstLine);
-  }).length;
-  if (sections.length === 8 && roleSpecificCount < 5) {
+  const roleSpecificCount = questions.filter(question => productQuestion.test(question)).length;
+  if (questions.length === 8 && roleSpecificCount < 5) {
     return { ok: false, reason: "product_role_questions_not_specific_enough" };
   }
   return { ok: true, reason: "passed" };
@@ -615,7 +619,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
                 required_schema: { question: 'string', framework: 'string', tip: 'string' }
               }) }
             ];
-            parsedSection = await generateInterviewSectionWithFallback(attemptMessages, 420);
+            parsedSection = await generateInterviewSectionWithFallback(attemptMessages, 600);
           } catch (error) {
             lastSectionError = error instanceof Error ? error.message : 'unknown_error';
             console.error('Interview competency attempt failed:', task.category, attempt + 1, lastSectionError);
@@ -653,7 +657,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
             }) }
           ];
           try {
-            const retry = await generateWithFallback(retryMessages, 420);
+            const retry = await generateWithFallback(retryMessages, 600);
             sections[index] = { category: task.category, ...parseInterviewSection(retry.text) };
           } catch (error) {
             console.error('Interview targeted rewrite failed:', task.category, error instanceof Error ? error.message : 'unknown_error');

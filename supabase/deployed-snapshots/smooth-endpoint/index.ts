@@ -1925,7 +1925,7 @@ Deno.serve(async (req) => {
     return Number.isFinite(timestamp) && timestamp >= postedCutoffMs && timestamp <= Date.now() + 24 * 60 * 60 * 1000;
   };
   const page = Math.max(1, Math.min(10000, Number.parseInt(String(payload.page ?? "1"), 10) || 1));
-  const pageSize = Math.max(10, Math.min(50, Number.parseInt(String(payload.page_size ?? "20"), 10) || 20));
+  const pageSize = Math.max(10, Math.min(200, Number.parseInt(String(payload.page_size ?? "20"), 10) || 20));
 
   if (!keyword) {
     return json({
@@ -2569,6 +2569,7 @@ Deno.serve(async (req) => {
       location: job.location,
       country: job.country,
       is_remote: job.is_remote,
+      posted_at: dateOrNull(job.posted ?? job.source_published_at),
       apply_url: job.url,
       source_url: job.url,
       description: job.description,

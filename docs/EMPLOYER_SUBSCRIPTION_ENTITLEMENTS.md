@@ -108,3 +108,10 @@ All 24 original applied migration files have been recovered and verified byte-fo
 
 - The mobile validation workflow previously used `cancel-in-progress: true` for all updates to the same PR. Rapid commits therefore canceled Android/iOS build steps even after setup and Capacitor sync succeeded.
 - The workflow now queues newer commits instead of canceling an in-progress mobile build (`cancel-in-progress: false`). A complete Android/iOS build on the updated head is still pending; do not count canceled runs as passing.
+
+
+## Checkout session-to-trial claim binding
+
+- After Stripe returns a valid Checkout Session, the Edge Function attaches its session ID to the reserved organization trial claim through a service-role-only RPC.
+- Signed `checkout.session.completed` and `checkout.session.expired` events reconcile only the matching session ID (or attach it when the response-to-database step was interrupted). This prevents a different session carrying stale or mismatched metadata from consuming or releasing a claim.
+- If Stripe created a session but the attachment RPC fails, the endpoint does not release the claim; it returns a reconciliation-pending error and relies on the signed lifecycle webhook / lease recovery.

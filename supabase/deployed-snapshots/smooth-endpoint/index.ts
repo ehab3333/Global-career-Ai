@@ -668,9 +668,16 @@ function countryMatch(job: any, country: string): boolean {
   const requested = normalizeSearchText(country);
   if (["remote", "remote work", "work from anywhere"].includes(requested)) return job.is_remote === true;
   if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
-  // Jobicy applies the requested geo filter server-side and includes jobs
-  // explicitly marked as unrestricted/Anywhere in that country's results.
-  if (job.geo_eligible === true) return true;
+  // A provider request parameter is not proof that every returned listing
+  // is eligible for the requested country. Accept unrestricted listings only
+  // when the listing itself explicitly says Anywhere / Worldwide.
+  const explicitLocationParts = String(job.location ?? "")
+    .split(/[,;|/]/)
+    .map((part: string) => normalizeSearchText(part))
+    .filter(Boolean);
+  if (explicitLocationParts.some((part: string) =>
+    ["anywhere", "worldwide", "global", "work from anywhere", "all countries"].includes(part)
+  )) return true;
   const target = normalizeCountry(country) || country.trim();
   const targetNormalized = normalizeSearchText(target);
   const actual = job.country
@@ -2262,13 +2269,9 @@ Deno.serve(async (req) => {
         } else if (source === "Himalayas") {
           rawJobs.push(...normalizeHimalayas(value, country));
         } else if (source === "Jobicy") {
-          rawJobs.push(...normalizeJobicy(value).map((job: any) => ({
-            ...job,
-            // Jobicy's geo-filtered response is authoritative for country
-            // eligibility and includes unrestricted "Anywhere" vacancies.
-            geo_eligible: Boolean(country) &&
-              !["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country)),
-          })));
+          // Validate every returned listing against its own declared location.
+          // The API's geo parameter can return regional / multi-country matches.
+          rawJobs.push(...normalizeJobicy(value));
         } else if (source === "Arbeitnow") {
           rawJobs.push(...normalizeArbeitnow(value));
         } else if (source === "Remote OK") {
@@ -2435,15 +2438,21 @@ Deno.serve(async (req) => {
     usingCachedFallback = matchedJobs.length === 0 && cachedMatches.length > 0;
     matchedJobs = [...matchedJobs, ...cachedMatches];
 
-    // Merge the same vacancy when it appears under multiple source URLs/domains.
-    // Keep distinct jobs when title, employer, or location differs.
+    // Merge cross-source copies using normalized title, employer, and canonical
+    // country when available; otherwise use a cleaned location. This prevents
+    // "Germany", "Germany Office", and "Berlin, Germany" duplicates while
+    // preserving same-title roles in different countries.
     const deduplicated = new Map<string, any>();
     for (const job of matchedJobs) {
-      const key = [
-        normalizeSearchText(job.title),
-        normalizeSearchText(job.company),
-        normalizeSearchText(job.location),
-      ].join("|");
+      const canonicalTitle = normalizeSearchText(job.title);
+      const canonicalCompany = normalizeSearchText(job.company);
+      const explicitCountry = job.country
+        ? normalizeSearchText(normalizeCountry(String(job.country)) || String(job.country))
+        : normalizeSearchText(inferCountry(String(job.location ?? "")) ?? "");
+      const canonicalLocation = explicitCountry || normalizeSearchText(job.location)
+        .replace(/\b(remote|hybrid|on site|onsite|office|headquarters|hq)\b/g, " ")
+        .replace(/\s+/g, " ").trim();
+      const key = [canonicalTitle, canonicalCompany, canonicalLocation].join("|");
       const previous = deduplicated.get(key);
       const jobPosted = new Date(job.posted ?? job.source_published_at ?? 0).getTime() || 0;
       const previousPosted = previous ? (new Date(previous.posted ?? previous.source_published_at ?? 0).getTime() || 0) : 0;

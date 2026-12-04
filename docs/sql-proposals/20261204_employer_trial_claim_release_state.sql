@@ -83,6 +83,11 @@ begin
         created_at = pg_catalog.now(),
         consumed_at = null
     where private.employer_trial_claims.claim_status = 'released'
+       or (
+         private.employer_trial_claims.claim_status = 'reserved'
+         and private.employer_trial_claims.reserved_until <= pg_catalog.now()
+         and private.employer_trial_claims.stripe_checkout_session_id is null
+       )
   returning claim_id into v_claim;
 
   return pg_catalog.jsonb_build_object('acquired',v_claim = p_claim_id);

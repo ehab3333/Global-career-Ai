@@ -94,7 +94,7 @@ as $function$
 declare
   v_subscription private.employer_subscriptions%rowtype;
 begin
-  if auth.role() is distinct from 'service_role' then
+  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
   if p_organization_id is null or p_actor_user_id is null then
@@ -111,6 +111,16 @@ begin
       and o.verification_status = 'verified'
   ) then
     raise exception 'Verified organization and active owner/admin membership required' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.employer_terms_acceptances t
+    where t.organization_id = p_organization_id
+      and t.user_id = p_actor_user_id
+      and t.terms_version = '2026-12-03-v1'
+  ) then
+    raise exception 'Current employer declaration acceptance required' using errcode = '42501';
   end if;
 
   select * into v_subscription
@@ -153,7 +163,7 @@ as $function$
 declare
   v_job public.employer_jobs%rowtype;
 begin
-  if auth.role() is distinct from 'service_role' then
+  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
   if p_job_id is null or p_actor_user_id is null then

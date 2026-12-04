@@ -2,7 +2,7 @@ name: Mobile cloud builds
 
 on:
   push:
-    branches: [project-completion, main]
+    branches: [project-completion, main, unified-template-integration]
     paths:
       - 'index.html'
       - 'package.json'

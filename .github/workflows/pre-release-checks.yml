@@ -2,7 +2,7 @@ name: Pre-release safety checks
 
 on:
   push:
-    branches: [release-readiness]
+    branches: [release-readiness, unified-template-integration]
     paths:
       - 'index.html'
       - 'privacy.html'

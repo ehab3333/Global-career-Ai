@@ -183,9 +183,9 @@ function validateInterviewRoleFit(output: string, jobData: any): { ok: boolean; 
   // Validate the actual interview questions, not answer frameworks or preparation tips.
   // Frameworks may legitimately discuss transferable topics without making them the
   // subject of the interview question.
-  const sections = output.split(/\\[\\[CATEGORY:[a-z_]+\\]\\]/).slice(1);
+  const sections = output.split(/\[\[CATEGORY:[a-z_]+\]\]/).slice(1);
   const questions = sections.map(section =>
-    section.split(/\\r?\\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
+    section.split(/\r?\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
   );
   const hasPricingScope = /pricing|monetization|monetisation|revenue model|price experiment|pricing experiment/i.test(vacancy);
   const unrequestedPricing = /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i;
@@ -485,8 +485,18 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
       : Number.NaN;
     return Number.isFinite(periodEnd) && periodEnd > Date.now();
   });
-  if (!hasActiveSubscription) {
+  // Temporary admin testing access: trust only server-managed app_metadata from Auth.
+  // Never accept an admin flag from request JSON or user-editable user_metadata.
+  const appMetadata = authData.user.app_metadata ?? {};
+  const ADMIN_AI_TEST_ACCESS_UNTIL = Date.parse('2026-12-11T23:59:59Z');
+  const isSuperAdmin = appMetadata.role === 'admin' &&
+    appMetadata.admin_level === 'super_admin' &&
+    Date.now() < ADMIN_AI_TEST_ACCESS_UNTIL;
+  if (!hasActiveSubscription && !isSuperAdmin) {
     return jsonResponse({ error: 'subscription_required', message: 'AI tools are available to active subscribers. You can still create and export a CV manually for free.' }, 403);
+  }
+  if (!hasActiveSubscription && isSuperAdmin) {
+    console.log('AI admin testing access used');
   }
   const [careerResult, profileResult] = await Promise.all([
     supabase.from('career_profiles').select('headline, summary, skills, experience, education, links, data_confirmed_at').eq('user_id', userId).maybeSingle(),

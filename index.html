@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Global Career AI — discover global jobs, build your CV and track applications.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Global Career AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://global-career-ai.vercel.app/">
@@ -224,6 +231,11 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 .connected-market-list summary{cursor:pointer;color:var(--text);font-size:13px;font-weight:650;padding:5px 2px;list-style-position:inside}
 .connected-market-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .connected-market-buttons button{margin:0}
+
+/* Installable app entry point */
+.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:76px;height:40px;min-height:40px;margin:0;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 68%,transparent);color:var(--text);font-size:12px;font-weight:700;white-space:nowrap;backdrop-filter:blur(12px)}
+.install-app-button:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+@media(max-width:380px){.install-app-button{min-width:40px;width:40px;padding:0}.install-app-button span{display:none}}
 </style>
 </head>
 <body>
@@ -243,6 +255,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </nav>
 <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme">☀️ Light</button>
 <div class="header-actions">
+ <button id="installAppButton" class="install-app-button" type="button" aria-label="Install Global Career AI" title="Install Global Career AI">↓ <span>Install</span></button>
  <div class="site-language" id="siteLanguagePicker">
   <button id="siteLanguageShort" class="language-short" type="button" aria-label="Choose website language" aria-controls="siteLanguage" aria-expanded="false" onclick="toggleLanguagePicker()">EN</button>
   <select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value);closeLanguagePicker()" oninput="applySiteLanguage(this.value);closeLanguagePicker()"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select>
@@ -2972,5 +2985,15 @@ startAdminQualityAutoRefresh();
 try{setupServicePanels();}catch(e){console.error("Section controls initialization failed:",e);}
 refreshUser().catch(e=>console.error("Initial session refresh failed:",e));
 </script>
+<script>(() => {
+const button=document.getElementById('installAppButton');if(!button)return;let installPrompt=null;
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone())button.hidden=true;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;button.hidden=false;});
+window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;});
+button.addEventListener('click',async()=>{if(standalone()){button.hidden=true;return;}if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}
+const ua=navigator.userAgent||'';const apple=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+alert(apple?'Install Global Career AI on iPhone/iPad:\n1. Open this page in Safari.\n2. Tap Share.\n3. Choose “Add to Home Screen”.\n4. Enable “Open as Web App” if shown, then tap Add.':'To install Global Career AI, open your browser menu and choose “Install app” or “Add to Home screen”.');});
+if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA service worker registration failed:',e)));
+})();</script>
 </body>
 </html>

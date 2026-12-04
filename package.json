@@ -8,7 +8,11 @@
     "mobile:prepare": "node scripts/prepare-mobile.mjs",
     "mobile:sync": "npm run mobile:prepare && cap sync",
     "android:open": "cap open android",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "test:web": "node scripts/validate-web.mjs",
+    "mobile:doctor": "cap doctor",
+    "android:debug": "npm run mobile:sync && cd android && ./gradlew assembleDebug",
+    "ios:sync": "npm run mobile:sync"
   },
   "dependencies": {
     "@capacitor/core": "^9.0.0"

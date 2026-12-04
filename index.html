@@ -2048,7 +2048,18 @@ async function searchJobs(page=1){
   $("resultsSummary").textContent=`Showing ${lastJobs.length} results on this page · ${Number(data.total||0)+employerVacancyCount} matching opportunities in total`;
   renderJobsPagination();
   msg("searchMessage",data.access==="guest_preview"?`Found ${Number(data.total||0)+employerVacancyCount} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${Number(data.total||0)+employerVacancyCount} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
-  if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
+  const sourceStats=new Map();
+  for(const d of (data.source_diagnostics||[])){
+   const key=d.source||"Unknown";const current=sourceStats.get(key)||{fetched:0,normalized:0,errors:0};
+   current.fetched+=Number(d.fetched_count||0);current.normalized+=Number(d.normalized_count||0);
+   if(d.status==="request_failed"||d.status==="invalid_response")current.errors++;
+   sourceStats.set(key,current);
+  }
+  if(sourceStats.size){
+   const details=[...sourceStats.entries()].map(([name,v])=>`${name}: ${v.normalized} usable/${v.fetched} fetched${v.errors?" (error)":""}`).join(" · ");
+   $("searchMessage").textContent+=" Feed check: "+details+".";
+  }
+  if(data.warnings?.length)$("searchMessage").textContent+=" Warnings: "+data.warnings.join(" · ");
  }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}
 }

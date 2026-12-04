@@ -10,7 +10,9 @@ Read [docs/MASTER_SOURCE_OF_TRUTH.md](docs/MASTER_SOURCE_OF_TRUTH.md) before cha
 
 - Page structure: `index.html`
 - Shared styles: `assets/css/app.css`
-- Frontend logic and translations: `assets/js/app.js`
+- Translation dictionaries: `assets/js/translations-data.js`
+- Translation engine and language persistence: `assets/js/translations.js`
+- Frontend business logic and AI interactions: `assets/js/app.js`
 - Theme and section navigation: `assets/js/theme.js`
 - PWA install and service-worker registration: `assets/js/install.js`
 - Supabase runtime functions: one `supabase/functions/<name>/index.ts` per active function

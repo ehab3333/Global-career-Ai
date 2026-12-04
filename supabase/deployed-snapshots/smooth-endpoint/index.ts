@@ -2090,6 +2090,24 @@ async function saveJob(admin: any, job: any): Promise<string | null> {
   throw inserted.error;
 }
 
+async function hashSearchRateKey(identity: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(identity),
+  );
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -2195,6 +2213,57 @@ Deno.serve(async (req) => {
       }, 500);
     }
     isTestAccount = data === true;
+  }
+
+  // Durable search abuse protection. Only an HMAC hash of the client IP/user
+  // identity is stored in the private rate-limit table; raw IPs are never saved.
+  const forwardedIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+  const clientIp = req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-real-ip")?.trim() || forwardedIp;
+  const rateLimitChecks: Array<{ key: string; perMinute: number; perHour: number }> = [];
+  if (clientIp) {
+    rateLimitChecks.push({
+      key: `ip:${clientIp}`,
+      perMinute: authenticatedUser ? 60 : 12,
+      perHour: authenticatedUser ? 600 : 120,
+    });
+  }
+  if (authenticatedUser) {
+    rateLimitChecks.push({
+      key: `user:${authenticatedUser.id}`,
+      perMinute: isTestAccount ? 60 : 30,
+      perHour: isTestAccount ? 1000 : 300,
+    });
+  }
+
+  for (const check of rateLimitChecks) {
+    const keyHash = await hashSearchRateKey(check.key, serviceKey);
+    const { data: limitData, error: limitError } = await admin.rpc(
+      "consume_guest_search_rate_limit",
+      {
+        p_key_hash: keyHash,
+        p_per_minute: check.perMinute,
+        p_per_hour: check.perHour,
+      },
+    );
+    if (limitError) {
+      console.error("Search rate-limit check failed:", limitError);
+      return json({
+        success: false,
+        code: "search_rate_limit_unavailable",
+        message: "Search is temporarily unavailable. Please try again shortly.",
+      }, 503);
+    }
+    const limit = Array.isArray(limitData) ? limitData[0] : limitData;
+    if (!limit?.allowed) {
+      const retryAfter = Math.max(1, Number(limit?.retry_after_seconds) || 60);
+      return json({
+        success: false,
+        code: "search_rate_limited",
+        message: "Too many searches. Please wait a moment and try again.",
+        retry_after_seconds: retryAfter,
+      }, 429);
+    }
   }
 
   try {

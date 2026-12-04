@@ -8,6 +8,7 @@ on:
       - 'privacy.html'
       - 'terms.html'
       - 'scripts/**'
+      - 'supabase/functions/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/pre-release-checks.yml'
@@ -39,3 +40,26 @@ jobs:
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); console.log('PWA manifest JSON is valid.')"
           node --check sw.js
+
+  edge-functions:
+    name: Supabase Edge Function type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Edge Function entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r file; do
+            echo "Checking $file"
+            deno check "$file"
+            count=$((count + 1))
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          test "$count" -eq 13
+          echo "Validated $count Edge Function entrypoints."

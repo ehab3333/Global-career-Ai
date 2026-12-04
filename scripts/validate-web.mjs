@@ -81,6 +81,16 @@ if (countryOptions.includes('<option value="Remote">') || countryOptions.include
   throw new Error('Remote and Worldwide must not be represented as countries.');
 }
 
+const searchEngineSource = await readFile(new URL('../supabase/functions/smooth-endpoint/index.ts', import.meta.url), 'utf8');
+if (!searchEngineSource.includes('canonicalLocationParts') ||
+    !searchEngineSource.includes('locationParts.filter') ||
+    !searchEngineSource.includes('canonicalLocationParts.join("|")')) {
+  throw new Error('Cross-source deduplication must preserve city-level location distinctions.');
+}
+if (!searchEngineSource.includes('seenListingIdentities')) {
+  throw new Error('Search deduplication must retain source-native listing identity checks.');
+}
+
 for (const marker of ['work_mode', 'relevance_score', '__searchScore', 'jobMatchesWorkMode']) {
   if (!runtimeSources.some(source => source.includes(marker))) throw new Error('Missing unified job-search behavior: ' + marker);
 }

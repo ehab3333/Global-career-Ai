@@ -459,12 +459,11 @@ function normalizeSearchText(value: unknown): string {
 function keywordRoleAliases(keyword: string, department = ""): string[] {
   const q = normalizeSearchText(keyword);
   const d = normalizeSearchText(department);
-  const isTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(q) ||
+  const isTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta|physiotherapeut(?:in)?|masseur|masseuse|masseurin)\b/.test(q) ||
+    /\bspa therapeut(?:in)?\b/.test(q) ||
     /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(q);
   const explicitMental = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(q) ||
     /\b(mental|behavioral|behavioural)\b/.test(d);
-  const explicitSpecialty = /\b(massage|spa|physical|physio|sports|rehabilitation|occupational|speech|recreational|respiratory|art|music|hydro|beauty|wellness)\b/.test(q) ||
-    /(علاج طبيعي|معالج طبيعي|معالجة طبيعية|تدليك|مدلك|مدلكة)/.test(q);
   const therapistFamilies: Record<string, string[]> = {
     spa: ["spa therapist","spa therapy","spa practitioner","spa therapeut","spa therapeutin","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist","masajista","مدلك","مدلكة"],
     physical: ["physical therapist","physiotherapist","physiotherapy","physical therapy","physiotherapeut","physiotherapeutin","kinésithérapeute","fisioterapeuta","sports therapist","athletic therapist","rehabilitation therapist","rehabilitation physiotherapist","occupational therapist","hand therapist","معالج طبيعي","معالجة طبيعية","أخصائي علاج طبيعي","اخصائي علاج طبيعي"],
@@ -480,9 +479,9 @@ function keywordRoleAliases(keyword: string, department = ""): string[] {
     return therapistFamilies.all;
   }
   const groups: [RegExp, string[]][] = [
-    [/\b(massage therapist|massage therapy|massage practitioner|massage)\b/, ["massage therapist","massage therapy","massage practitioner","masseur","masseuse","masseurin","spa therapeut","spa therapeutin","massage therapist spa","spa massage therapist","body therapist","bodywork therapist"]],
+    [/\b(massage therapist|massage therapy|massage practitioner|massage|masseur|masseuse|masseurin)\b/, ["massage therapist","massage therapy","massage practitioner","masseur","masseuse","masseurin","spa therapeut","spa therapeutin","massage therapist spa","spa massage therapist","body therapist","bodywork therapist","masajista","مدلك","مدلكة"]],
     [/\b(spa therapist|spa therapy|spa practitioner|spa)\b/, ["spa therapist","spa therapeut","spa therapeutin","spa therapeut/in","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist"]],
-    [/\b(physical therapist|physiotherapist|physiotherapy|physical therapy)\b/, ["physical therapist","physiotherapist","physiotherapy","physical therapy","sports therapist","rehabilitation therapist","rehabilitation physiotherapist"]],
+    [/\b(physical therapist|physiotherapist|physiotherapy|physical therapy|physiotherapeutin|physiotherapeut)\b/, ["physical therapist","physiotherapist","physiotherapy","physical therapy","physiotherapeut","physiotherapeutin","kinésithérapeute","fisioterapeuta","sports therapist","rehabilitation therapist","rehabilitation physiotherapist"]],
     [/\b(sports therapist|sports therapy|sports rehabilitation)\b/, ["sports therapist","sports therapy","sports rehabilitation","athletic therapist","rehabilitation therapist","physical therapist"]],
     [/\b(rehabilitation therapist|rehabilitation therapy|rehabilitation)\b/, ["rehabilitation therapist","rehabilitation therapy","rehabilitation specialist","physical therapist","physiotherapist","occupational therapist"]],
     [/\b(occupational therapist|occupational therapy)\b/, ["occupational therapist","occupational therapy","occupational therapy assistant"]],

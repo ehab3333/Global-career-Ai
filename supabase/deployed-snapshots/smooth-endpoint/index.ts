@@ -1957,19 +1957,27 @@ Deno.serve(async (req) => {
   try {
     const { data: sources, error: sourceError } = await admin
       .from("job_sources")
-      .select("name,source_url,source_type,sync_status")
-      .eq("is_enabled", true);
+      .select("name,source_url,source_type,sync_status,is_enabled,source_identity_status,source_class");
 
     if (sourceError) throw sourceError;
 
     // A public endpoint does not automatically grant commercial republication rights.
     // Never ingest a source whose registry explicitly requires written approval.
-    const approvalBlockedSources = (sources ?? []).filter(
-      (s: any) => String(s.sync_status ?? "").toLowerCase() === "approval_required",
+    const restrictedSources = (sources ?? []).filter((s: any) =>
+      s.is_enabled !== true ||
+      String(s.sync_status ?? "").toLowerCase() === "approval_required"
+    );
+    const approvalBlockedSources = restrictedSources.filter(
+      (s: any) =>
+        s.is_enabled === true &&
+        String(s.sync_status ?? "").toLowerCase() === "approval_required",
     );
     const enabled = new Set(
       (sources ?? [])
-        .filter((s: any) => String(s.sync_status ?? "").toLowerCase() !== "approval_required")
+        .filter((s: any) =>
+          s.is_enabled === true &&
+          String(s.sync_status ?? "").toLowerCase() !== "approval_required"
+        )
         .map((s: any) => String(s.name).toLowerCase()),
     );
 
@@ -2173,7 +2181,7 @@ Deno.serve(async (req) => {
     // after its individual registry row has been explicitly enabled/reviewed.
     for (const row of sources ?? []) {
       const sourceName = clean(row.name, 200);
-      if (!sourceName.toLowerCase().startsWith("ashby - ")) continue;
+      if (row.is_enabled !== true || !sourceName.toLowerCase().startsWith("ashby - ")) continue;
       try {
         const boardUrl = new URL(String(row.source_url ?? ""));
         if (boardUrl.hostname.toLowerCase() !== "jobs.ashbyhq.com") {
@@ -2197,7 +2205,7 @@ Deno.serve(async (req) => {
     const fixedEmployerSources = new Set(["greenhouse - stripe", "lever - spotify"]);
     for (const row of sources ?? []) {
       const sourceName = clean(row.name, 200), sourceType = String(row.source_type ?? "").toLowerCase();
-      if (!["employer_ats","company_careers"].includes(sourceType) || fixedEmployerSources.has(sourceName.toLowerCase())) continue;
+      if (row.is_enabled !== true || !["employer_ats","company_careers"].includes(sourceType) || fixedEmployerSources.has(sourceName.toLowerCase())) continue;
       if (String(row.sync_status ?? "").toLowerCase() === "approval_required") continue;
       const boardUrl = clean(row.source_url, 1000); if (!isValidHttpUrl(boardUrl)) continue;
       const host = new URL(boardUrl).hostname.toLowerCase().replace(/^www\./, "");
@@ -2401,9 +2409,21 @@ Deno.serve(async (req) => {
       sourceErrors.push("Some saved job-index pages could not be loaded");
     }
     const cachedRows = cachePages.flatMap((page: any) => page.data ?? []);
-    const approvalBlockedSourceNames = new Set(
-      approvalBlockedSources.map((source: any) => normalizeSearchText(source.name)),
+    // Cached records must obey the same source registry policy as live feeds.
+    // Otherwise a source disabled for legal, quality, or operational reasons
+    // can continue leaking old rows into search results.
+    const restrictedSourceNames = new Set(
+      restrictedSources.map((source: any) => normalizeSearchText(source.name)),
     );
+    const cachedSourceAliases: Record<string, string> = {
+      "usajobs": "united states usajobs",
+    };
+    const isRestrictedCachedSource = (sourceValue: unknown): boolean => {
+      let sourceName = normalizeSearchText(sourceValue);
+      sourceName = sourceName.replace(/^registered ats\s+/, "");
+      sourceName = cachedSourceAliases[sourceName] ?? sourceName;
+      return restrictedSourceNames.has(sourceName);
+    };
     const cachedJobs = cachedRows.map((row: any) => {
       const cached: any = {
         id: row.id,
@@ -2433,7 +2453,7 @@ Deno.serve(async (req) => {
       const blocked = (sourceId && blockedSourceIds.has(sourceId)) ||
         blockedUrls.has(normalizeJobUrl(job.url));
       return !blocked &&
-        !approvalBlockedSourceNames.has(normalizeSearchText(job.source)) &&
+        !isRestrictedCachedSource(job.source) &&
         Boolean(job.title && job.company && job.description &&
           job.url && isValidHttpUrl(job.url) &&
           ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&

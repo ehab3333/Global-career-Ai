@@ -1,105 +1,50 @@
-# Live Supabase security and performance advisor review
+# Live Supabase security and performance review
 
 Project: `wnmyermxwujdgfqmlngx`  
-Reviewed: 2026-12-04  
-Method: read-only Supabase advisor calls and catalog queries. No live schema, data, auth setting, or secret was changed.
+Reviewed and remediated: 2026-12-04  
+Project status: `ACTIVE_HEALTHY`, PostgreSQL 17.
 
-## Verified project state
+## Production changes applied and verified
 
-- Project status: `ACTIVE_HEALTHY`.
-- PostgreSQL: 17.
-- The only listed development branch is the default `main` preview branch and it reports `MIGRATIONS_FAILED`. It is not a valid clean-replay rehearsal environment.
-- No paid branch was created.
+Two additive, transactional migrations were applied to the live project on 2026-12-04. No tables or user rows were deleted, truncated, reset, or rewritten.
 
-## Security advisor findings
+1. `20261204070518_harden_search_entitlements_quota_and_privileges`
+   - `search_jobs_ai` now requires an authenticated caller and an active/trialing subscription with a non-null future `current_period_end` inside the SECURITY DEFINER function itself. This closes the direct-RPC entitlement bypass, not merely the Edge Function route.
+   - `claim_free_opportunity` now treats a subscription as valid only when its period end is non-null and in the future; the null-period bypass is closed.
+   - `reserve_ai_generation_quota_v1` now enforces four daily reservations for regular accounts, retaining the explicitly allowlisted test-account exemption.
+   - `search_jobs_ai` is executable only by `authenticated`; `anon` and PUBLIC execution are revoked.
+   - `claim_free_opportunity` is no longer directly executable by API roles; the authenticated save/track SECURITY DEFINER wrappers call it internally.
+   - Excess `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` table privileges were revoked from `anon` and `authenticated` on existing `public` tables and from future `public` tables created by `postgres`.
 
-### 1. SECURITY DEFINER RPCs callable by authenticated users — 7 warnings
+2. `20261204070522_add_missing_employer_and_candidate_fk_indexes`
+   - Added all 13 previously missing foreign-key indexes after confirming affected tables were small (24-80 kB).
 
-The following functions are currently executable by `authenticated`:
+Post-apply catalog verification:
+- Null-period subscription guard: PASS.
+- In-function paid-subscription guard on AI search: PASS.
+- Four-per-day database quota: PASS.
+- `search_jobs_ai` grants: authenticated=YES, anon=NO, PUBLIC=NO.
+- `claim_free_opportunity` grants: authenticated=NO, anon=NO, PUBLIC=NO.
+- All 13 expected foreign-key indexes present: PASS.
+- Supabase migration history now contains the 24 recovered historical migrations plus these 2 production migrations (26 total).
 
-- `accept_employer_terms(uuid, boolean)`
-- `finalize_ai_generation_quota_v1(uuid, boolean)`
-- `register_employer_organization(text, text, text, text, text, boolean)`
-- `reserve_ai_generation_quota_v1()`
-- `save_job_with_quota(uuid)`
-- `search_jobs_ai(vector, text, text, boolean, text, integer)`
-- `track_job_with_quota(uuid)`
+Canonical migration sources are committed under `supabase/migrations/`. The corresponding proposal files are retained under `docs/sql-proposals/` as review records.
 
-Catalog inspection confirmed that these functions use `auth.uid()` and/or membership/ownership checks. The first six user-facing RPC patterns are intentionally called from authenticated sessions and should not be blindly revoked or converted to SECURITY INVOKER: they rely on controlled SECURITY DEFINER access to private data and quota/claim tables. Keep strict ownership checks and a fixed/empty search_path.
+## Remaining security and release work
 
-**Important unresolved exposure:** the live `search_jobs_ai` body currently checks that the caller is authenticated but does not itself check paid subscription entitlement. The Edge Function checks subscription, but a caller can invoke the RPC directly. The existing SQL proposal adds an active/trialing subscription check with a non-null future `current_period_end`. Keep authenticated RPC access only if that in-function entitlement gate is included and verified. Do not deploy the proposed function replacement until the clean-replay and review gate is met.
+- Supabase advisor still reports SECURITY DEFINER warnings for intentionally callable authenticated RPCs, including the quota reservation/finalization, save/track wrappers, employer registration/terms, and AI search. These endpoints require authenticated callers and use identity/ownership or in-function subscription checks; do not revoke them indiscriminately. Continue reviewing each function's body and caller contract.
+- The 16 RLS-enabled/no-policy findings remain informational and require table-by-table confirmation of intended service/admin-only access. No broad policies were added.
+- Leaked-password protection remains disabled; the current available project-management connection does not expose the Auth password-security setting. Enable it in Supabase Auth settings and test signup/password reset.
+- Excess default ACLs belonging to `supabase_admin` remain unresolved. The connected `postgres` role is not a member of `supabase_admin`; use an authorized owner/admin path or Supabase support. The migration only removes excess existing grants and `postgres`-owned defaults.
+- Two permissive SELECT policies remain on `public.candidate_contact_requests`; review consolidation without changing candidate/employer visibility.
+- 43 indexes are now reported unused in this young project. Do not drop them based on low-traffic statistics alone.
+- Employer subscription/billing schema and Stripe price/secret setup remain separate, unapplied work. Do not enable paid employer checkout until schema, webhook, and test-mode lifecycle validation are complete.
+- Rehearse the complete 26-migration history on a clean disposable database before treating the repo's preview branch as a reliable release rehearsal. The existing preview branch previously reported `MIGRATIONS_FAILED`; no reset was performed.
 
-### 2. AI quota mismatch
+## Verification limits
 
-The live `reserve_ai_generation_quota_v1()` currently enforces eight generations per day for regular accounts. The agreed policy and Edge Function response are four per day. The existing SQL proposal changes the database reservation limit to four and preserves the authorized test-account exemption. The database-side change remains unapplied; do not claim the live quota is already four.
+The production SQL changes were applied and verified through catalog queries. These checks do not replace authenticated end-to-end tests using a real free account and a real active subscriber, including direct RPC denial/allow tests and quota concurrency/failure-release tests. Interview Prep's recent source mitigation still needs runtime tests in Arabic and English. Career Advisor's earlier successful test remains accepted and was not reset.
 
-### 3. Leaked-password protection disabled
+## Change-control record
 
-Supabase Auth's leaked-password protection is disabled. Enable it in the Auth password/security settings after confirming compatibility with the current sign-up and password-reset UX. This is an Auth configuration change and is not included in the SQL proposal.
-
-### 4. RLS-enabled tables with no policies — 16 informational findings
-
-The advisor reports RLS enabled with no policies for:
-
-- `private.ai_generation_reservations`
-- `private.ai_generation_usage`
-- `private.ai_provider_usage`
-- `private.guest_search_rate_limits`
-- `private.job_embeddings`
-- `private.stripe_billing`
-- `private.stripe_webhook_events`
-- `private.test_accounts`
-- `public.admin_audit_logs`
-- `public.candidate_disclosure_audit`
-- `public.employer_complaint_audit`
-- `public.employer_complaints`
-- `public.employer_review_audit`
-- `public.job_link_check_history`
-- `public.job_moderation_audit`
-- `public.job_sources`
-
-No-policy RLS denies access to ordinary API roles; this can be the intended service-only/admin-only posture. Before changing anything, verify each table's intended reader/writer (Edge Functions, admin functions, ingestion jobs, or browser UI). Do not add broad authenticated policies merely to silence the advisor.
-
-## Privilege/default-ACL review
-
-A read-only catalog query confirmed excessive future-table default privileges for both `anon` and `authenticated` under the `postgres` owner: `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN`.
-
-It also confirmed broad default privileges for objects created by `supabase_admin` in `public`, including table CRUD/maintenance privileges, sequence SELECT/USAGE/UPDATE, and function EXECUTE for `anon` and `authenticated`.
-
-The current SQL proposal removes the excess defaults for objects created by `postgres`, but does not fix the `supabase_admin` defaults. A catalog check confirmed the connected `postgres` role is not a member of `supabase_admin`; therefore it cannot alter that role's default ACLs. This needs an appropriately authorized owner/admin session or Supabase support path. Do not claim that the full default-ACL issue is fixed by the existing proposal.
-
-## Performance advisor findings
-
-- 13 foreign keys have no covering index. Catalog inspection confirmed these child columns:
-  - `candidate_consents(candidate_user_id)`
-  - `candidate_contact_requests(employer_job_id)`
-  - `candidate_contact_requests(requested_by)`
-  - `candidate_disclosure_audit(disclosed_by)`
-  - `candidate_disclosure_audit(organization_id)`
-  - `candidate_disclosure_audit(request_id)`
-  - `employer_complaint_audit(actor_user_id)`
-  - `employer_complaints(employer_job_id)`
-  - `employer_complaints(reviewed_by)`
-  - `employer_jobs(created_by)`
-  - `employer_organizations(created_by)`
-  - `employer_review_audit(actor_user_id)`
-  - `employer_terms_acceptances(user_id)`
-  Review and add indexes after checking existing index definitions and query plans.
-- 30 indexes are currently reported unused. Do not drop them based on this snapshot alone; the project is young and production query volume may be low.
-- One table, `public.candidate_contact_requests`, has two permissive SELECT policies for authenticated users. Review whether they can be consolidated without changing candidate/employer visibility.
-
-## Release actions
-
-- [ ] Add and verify the paid entitlement check inside `search_jobs_ai` before release.
-- [ ] Apply the four-per-day reservation limit only after the migration/replay gate.
-- [ ] Enable leaked-password protection and test sign-up/reset.
-- [ ] Verify each no-policy table is intentionally service/admin-only.
-- [ ] Resolve `supabase_admin` default ACLs using an authorized role.
-- [ ] Review and apply the draft index proposal at `docs/sql-proposals/20261204_foreign_key_indexes.sql` with workload-aware index design.
-- [ ] Reassess unused indexes after meaningful production traffic.
-- [ ] Review the overlapping candidate-contact SELECT policies.
-- [ ] Re-run Supabase security and performance advisors after reviewed fixes.
-
-## Safety boundary
-
-This document is a read-only audit record. No production SQL was executed for mutation, no policies or grants were changed, and no secrets or Auth settings were changed. The SQL proposal remains a review artifact outside the historical migration directory.
+Production database changes above were explicitly approved by the project owner in chat. No production Vercel deployment, PR merge, Stripe activation, secret change, Auth setting change, or user-data reset was performed.

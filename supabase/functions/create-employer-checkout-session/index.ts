@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
     form.set("subscription_data[metadata][trial_claim_id]", trialClaimId);
     form.set("metadata[trial_claim_id]", trialClaimId);
   }
-  // Bound the Stripe checkout lifetime to the reservation window.
+  // Bound the Stripe checkout lifetime to 30 minutes; the longer claim lease is released by signed checkout lifecycle webhooks.
   form.set("expires_at", String(Math.floor(Date.now() / 1000) + 30 * 60));
 
   const requestId = typeof body.idempotency_key === "string" && /^[0-9a-f-]{36}$/i.test(body.idempotency_key)

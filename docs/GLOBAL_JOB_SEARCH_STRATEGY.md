@@ -164,7 +164,7 @@ A phase is not complete until:
 
 Development-branch changes now in place:
 - Added this approved strategy as the canonical product/engineering reference.
-- Added multi-country search input using semicolon or vertical-bar separators (example: `Germany; France; UAE`); backend country matching accepts any selected country while preserving Worldwide as an explicit broad scope.
+- Added multi-country search input using semicolon or vertical-bar separators (example: `Germany; France; UAE`); the frontend fans out one bounded request per country (maximum five) so it remains compatible with the currently deployed Edge Function, while the development backend also supports multi-country matching in a single request. Worldwide remains an explicit broad scope.
 - Country-specific source adapters now activate when their country is one of the selected countries, rather than only when it is the sole selected country.
 - Verified-employer matching now considers title and skills first, then description as lower-confidence evidence; this avoids dropping relevant employer listings whose job title differs from the candidate's search phrase.
 - Added static regression guards for multi-country behavior and employer description scoring.

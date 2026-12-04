@@ -416,7 +416,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <label class="checkline"><input id="aiConsent" type="checkbox"><span>I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.</span></label></div>
 <div class="grid"><div><label>AI response language</label><select id="aiOutputLanguage"><option value="auto" selected>Auto — match the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
-<button onclick="generateStandaloneAI('career_advisor')">Ask AI Career Advisor</button>
+<button id="careerAdvisorButton" onclick="generateStandaloneAI('career_advisor','careerAdvisorButton')">Ask AI Career Advisor</button>
 <div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
 </section>
 
@@ -437,7 +437,7 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <section class="panel requires-auth" id="cv">
 <h2>AI CV Builder</h2><p class="muted">Generate an international, ATS-friendly CV using only your reviewed and confirmed profile.</p>
 <div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
-<button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
+<button id="aiCvGenerateButton" onclick="generateStandaloneAI('cv_builder','aiCvGenerateButton')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
 <div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
 <hr style="border-color:var(--line);margin:20px 0">
@@ -1550,8 +1550,9 @@ function renderJobs(jobs){
   const actions=document.createElement("div");actions.className="actions";const apply=document.createElement("a");apply.href=safeUrl(originalApplyUrl);apply.target="_blank";apply.rel="noopener noreferrer";apply.className="button";apply.textContent="Apply at original source";
   const save=document.createElement("button");save.className="green";save.textContent="Save Job";save.onclick=()=>saveJob(j);
   const track=document.createElement("button");track.className="secondary";track.textContent="Track Job";track.onclick=()=>trackJob(j);
-  const valid=uuidOK(j.id);const cover=document.createElement("button");cover.className="ai-button";cover.textContent="AI Cover Letter";cover.disabled=!valid;cover.dataset.jobId=valid?j.id:"";cover.onclick=()=>generateAITool("cover_letter",j.id);
-  const interview=document.createElement("button");interview.className="ai-button secondary";interview.textContent="Interview Prep";interview.disabled=!valid;interview.dataset.jobId=valid?j.id:"";interview.onclick=()=>generateAITool("interview_prep",j.id);
+  const valid=uuidOK(j.id);const aiStatus=document.createElement("div");aiStatus.className="notice small";aiStatus.setAttribute("aria-live","polite");aiStatus.hidden=true;
+  const cover=document.createElement("button");cover.type="button";cover.className="ai-button";cover.textContent="AI Cover Letter";cover.disabled=!valid;cover.dataset.jobId=valid?j.id:"";cover.onclick=()=>generateAITool("cover_letter",j.id,cover,aiStatus);
+  const interview=document.createElement("button");interview.type="button";interview.className="ai-button secondary";interview.textContent="Interview Prep";interview.disabled=!valid;interview.dataset.jobId=valid?j.id:"";interview.onclick=()=>generateAITool("interview_prep",j.id,interview,aiStatus);
   actions.append(apply,save,track,cover,interview);
   const report=document.createElement("details");report.className="report-box";
   const reportTitle=document.createElement("summary");reportTitle.textContent="Report this listing";
@@ -1571,7 +1572,7 @@ function renderJobs(jobs){
    reportStatus.textContent="Thank you. Your report was submitted for review.";submit.disabled=true;reason.disabled=true;details.disabled=true;
   };
   report.append(reportTitle,reportForm);
-  card.append(title,meta,desc,tags,trust,actions,report);box.append(card);
+  card.append(title,meta,desc,tags,trust,actions,aiStatus,report);box.append(card);
  }
 }
 
@@ -2050,23 +2051,41 @@ async function callAITool(action,jobId=null,extra={}){
  if(!result.trim())throw new Error(data?.error||"The AI service returned an empty response.");
  return result;
 }
-async function generateAITool(action,jobId){
- if(!requireUser())return;if(!uuidOK(jobId))return msg("aiOutput","This job has no valid database ID. Search again and select a current job.","error");
- if(!$("aiConsent").checked)return msg("aiOutput","Please check the consent box before using AI.","error");
- document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true);msg("aiOutput","Generating your result. Please wait...");
- try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("aiOutput",result+"\n\nPlease verify every detail before using this draft.","good");await loadAIHistory();}
- catch(e){msg("aiOutput","AI generation failed: "+e.message,"error");}
- finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
+async function generateAITool(action,jobId,button,statusBox){
+ const show=(message,isError=false)=>{if(statusBox){statusBox.hidden=false;statusBox.textContent=message;statusBox.className="notice small"+(isError?" error":"");}};
+ if(!requireUser()){show("Please sign in before using AI.",true);return;}
+ if(!uuidOK(jobId)){show("This job has no valid database ID. Refresh the job search and try again.",true);return;}
+ if(!$("aiConsent")?.checked){show("Please enable AI consent in the AI Career Advisor section first.",true);$("aiConsent")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+ if(button?.disabled)return;
+ const originalText=button?.textContent||"Generate";
+ if(button){button.disabled=true;button.textContent=action==="cover_letter"?"Generating...":"Preparing...";button.setAttribute("aria-busy","true");}
+ show(action==="cover_letter"?"Generating your tailored cover letter. Please wait...":"Preparing role-specific interview questions. Please wait...");
+ try{
+  const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage")?.value||"auto"});
+  show(result+"\n\nPlease verify every detail before using this draft.");
+  await loadAIHistory();
+ }catch(error){show("AI generation failed: "+(error?.message||"Unknown error. Please try again."),true);}
+ finally{if(button){button.disabled=false;button.textContent=originalText;button.removeAttribute("aria-busy");}}
 }
-async function generateStandaloneAI(action){
- if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+async function generateStandaloneAI(action,buttonId){
  if(!["career_advisor","cv_builder"].includes(action))return;
- if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
- try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:"auto"}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
+ const outputId=action==="cv_builder"?"aiCvOutput":"standaloneOutput",output=$(outputId),button=buttonId?$(buttonId):null;
+ const show=(message,isError=false)=>{if(output){output.textContent=message;output.className="notice"+(isError?" error":"");}};
+ if(!requireUser()){show("Please sign in before using this AI tool.",true);return;}
+ if(!$("aiConsent")?.checked){show("Please enable AI consent in the AI Career Advisor section first.",true);$("aiConsent")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+ if(action==="career_advisor"&&!$("advisorQuestion")?.value.trim()){show("Enter your career question first.",true);$("advisorQuestion")?.focus();return;}
+ if(button?.disabled)return;
+ const originalText=button?.textContent||"";
+ if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.textContent=action==="cv_builder"?"Generating CV...":"Generating advice...";}
+ show(action==="cv_builder"?"Generating your CV from confirmed data. Please wait...":"Preparing career advice from your confirmed profile. Please wait...");
+ try{
+  const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:$("aiOutputLanguage")?.value||"auto"}:{output_language:$("cvOutputLanguage").value};
   const result=await callAITool(action,null,extra);
-  if(action==="cv_builder"){$("aiCvOutput").textContent=result+"\n\nReview every detail before using this CV.";window.lastAICVText=result;}
-  else msg("standaloneOutput",result+"\n\nReview the result carefully. It must reflect only your real information.","good");await loadAIHistory();
- }catch(e){if(action==="cv_builder")msg("aiCvOutput","AI CV generation failed: "+e.message,"error");else msg("standaloneOutput","AI request failed: "+e.message,"error");}
+  show(result+"\n\n"+(action==="cv_builder"?"Review every detail before using this CV.":"Review the result carefully. It must reflect only your real information."));
+  if(action==="cv_builder")window.lastAICVText=result;
+  await loadAIHistory();
+ }catch(error){show((action==="cv_builder"?"AI CV generation failed: ":"AI request failed: ")+(error?.message||"Unknown error. Please try again."),true);}
+ finally{if(button){button.disabled=false;button.textContent=originalText;button.removeAttribute("aria-busy");}}
 }
 function downloadAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const blob=new Blob([t],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function printAICV(){const t=window.lastAICVText||$("aiCvOutput").textContent;if(!t||t.startsWith("Your AI-generated"))return alert("Generate your CV draft first.");const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save your CV as PDF.");const esc=t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Professional CV</title><style>body{font:11pt Arial,sans-serif;line-height:1.45;color:#111;max-width:800px;margin:35px auto;white-space:pre-wrap}h1{font-size:20pt}</style></head><body>"+esc+"</body></html>");w.document.close();w.focus();w.print();}

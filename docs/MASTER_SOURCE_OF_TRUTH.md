@@ -90,7 +90,11 @@ Before a source change is accepted:
 5. Relevant functional tests cover search, pagination, account flows, language switching, AI consent, subscription entitlements, AI quota reservation/finalization, employer controls and mobile navigation.
 6. A Vercel preview and authenticated end-to-end tests pass before any production promotion.
 
-## 8. Known follow-up items from the baseline audit
+## 8. Edge Function usage and cleanup decisions
+
+See [EDGE_FUNCTION_USAGE_AUDIT_20261204.md](EDGE_FUNCTION_USAGE_AUDIT_20261204.md) for the last-24-hour usage inventory. It identifies a generic demo endpoint and three dormant candidate endpoints. None were removed because a 24-hour absence does not prove there are no external or historical consumers.
+
+## 9. Known follow-up items from the baseline audit
 
 - Generate and commit a package lockfile so CI/mobile builds use reproducible dependency resolution.
 - Verify the deployed `ai-career-tools` source after the regex correction is deployed.

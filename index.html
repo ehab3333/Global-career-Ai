@@ -1928,6 +1928,20 @@ async function searchJobs(page=1){
   const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize},signal:searchController.signal});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
   lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
+  // Add verified employer-posted vacancies to the same global search results.
+  if(jobsCurrentPage===1){
+   const employerFeed=await client.from("employer_jobs").select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)").eq("status","published").order("published_at",{ascending:false}).limit(250);
+   if(!employerFeed.error){
+    const term=keyword.toLowerCase();
+    const internal=(employerFeed.data||[]).filter(j=>{
+     const hay=[j.title,j.description,(j.skills||[]).join(" "),j.employer_organizations?.display_name].join(" ").toLowerCase();
+     const countryMatch=!country||(/^(remote|worldwide|anywhere|global)$/i.test(country)?j.work_mode==="remote":[j.country,j.city].join(" ").toLowerCase().includes(country.toLowerCase()));
+     return countryMatch&&hay.includes(term);
+    }).map(j=>({...j,is_employer_job:true,company:j.employer_organizations?.display_name||"Verified employer",source:"Global Career AI · Verified Employer"}));
+    const existing=new Set(lastJobs.map(j=>String(j.id)));
+    lastJobs=[...lastJobs,...internal.filter(j=>!existing.has(String(j.id)))];
+   }else console.warn("Employer vacancy feed unavailable:",employerFeed.error.message);
+  }
   renderJobs(lastJobs);fillAIJobOptions();
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
   $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
@@ -1979,6 +1993,23 @@ async function generateStandaloneJobAI(action){
  catch(e){msg("jobAIOutput","AI generation failed: "+(e.message||"Please try again."),"error");}
  finally{if(button)button.disabled=false;}
 }
+async function applyToEmployerJob(jobId){
+ if(!requireUser())return;
+ const cover=window.prompt("Add a short cover letter (optional):","")||"";
+ const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
+ if(profileResult.error)return msg("searchMessage","Could not load your profile: "+profileResult.error.message,"error");
+ const profile=profileResult.data;
+ const share=!!profile?.data_confirmed_at&&window.confirm("Would you like to share your confirmed professional profile (headline, summary, skills and experience) with this employer as part of your application? Your contact details will not be shared.");
+ const snapshot=share?{headline:profile.headline||"",summary:profile.summary||"",skills:profile.skills||[],experience:profile.experience||[],education:profile.education||[]}:null;
+ const inserted=await client.from("employer_job_applications").insert({employer_job_id:jobId,candidate_user_id:currentUser.id,status:"submitted",cover_letter:cover.trim()||null,profile_shared:share,profile_snapshot:snapshot});
+ if(inserted.error){
+  msg("searchMessage",inserted.error.code==="23505"?"You have already applied for this vacancy.":"Could not submit your application: "+inserted.error.message,"error");
+  return;
+ }
+ msg("searchMessage","Your application was submitted to the verified employer. You can manage your application status in your account.","good");
+}
+window.applyToEmployerJob=applyToEmployerJob;
+
 function renderJobs(jobs){
  const box=$("results");box.innerHTML="";if(!jobs.length){
   const note=document.createElement("p");note.textContent=currentUser?"No matching listings were found in the connected feeds. You can also search these platforms directly; their results open on the original platform.":"No matching listings were found in the connected feeds for this search.";
@@ -1993,6 +2024,16 @@ function renderJobs(jobs){
   if(currentUser)box.append(note,links);else box.append(note);return;
 }
  for(const j of jobs){
+  if(j.is_employer_job){
+   const card=document.createElement("article");card.className="job";
+   const title=document.createElement("h3");title.textContent=j.title||"Employer vacancy";
+   const meta=document.createElement("p");meta.className="job-company";meta.textContent=[j.company,j.city,j.country,j.work_mode,j.employment_type?.replaceAll("_"," ")].filter(Boolean).join(" · ");
+   const desc=document.createElement("p");desc.textContent=String(j.description||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,320);
+   const badge=document.createElement("span");badge.className="trust-label official";badge.textContent="Verified employer · Posted on Global Career AI";
+   const actions=document.createElement("div");actions.className="actions";
+   const apply=document.createElement("button");apply.type="button";apply.textContent=currentUser?"Apply to this job":"Sign in to apply";apply.onclick=()=>currentUser?applyToEmployerJob(j.id):toggleAccountDrawer();
+   actions.append(apply);card.append(title,meta,badge,desc,actions);box.append(card);continue;
+  }
   if(!currentUser){
    const card=document.createElement("article");card.className="job preview-job";
    const title=document.createElement("h3");title.textContent=j.title||"Untitled opportunity";

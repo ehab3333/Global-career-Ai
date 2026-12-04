@@ -798,12 +798,14 @@ async function searchJobs(page=1){
     const publishedAt=j.published_at||j.created_at;
     const publishedMs=publishedAt?new Date(publishedAt).getTime():NaN;
     if(!Number.isFinite(publishedMs)||publishedMs<Date.now()-date_range_days*86400000||publishedMs>Date.now()+86400000)return false;
-    const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
+    const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" ")),description=normalizeTerm(j.description||"");
+    const titleTokens=title.split(" "),skillTokens=skills.split(" "),descriptionTokens=description.split(" ");
     const roleMatch=roleAliases.length
-     ? roleAliases.some(alias=>title.includes(normalizeTerm(alias))||skills.includes(normalizeTerm(alias)))
+     ? roleAliases.some(alias=>title.includes(normalizeTerm(alias))||skills.includes(normalizeTerm(alias))||description.includes(normalizeTerm(alias)))
      : (terms.length>0&&(
-        terms.every(term=>title.split(" ").includes(term))||
-        terms.every(term=>skills.split(" ").includes(term))
+        terms.every(term=>titleTokens.includes(term))||
+        terms.every(term=>skillTokens.includes(term))||
+        terms.every(term=>titleTokens.includes(term)||skillTokens.includes(term)||descriptionTokens.includes(term))
        ));
     const mode=normalizeTerm(j.work_mode);
      const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
@@ -813,8 +815,9 @@ async function searchJobs(page=1){
        work_mode==="Hybrid"?mode.includes("hybrid"):
        work_mode==="On-site"?["on site","onsite","office"].includes(mode):true);
      const titleScore=roleAliases.some(alias=>title.includes(normalizeTerm(alias)))?180:(title.includes(query)?150:0);
-     const skillScore=roleAliases.some(alias=>skills.includes(normalizeTerm(alias)))?95:(terms.filter(term=>skills.split(" ").includes(term)).length*12);
-     j.__searchScore=titleScore||skillScore;
+     const skillScore=roleAliases.some(alias=>skills.includes(normalizeTerm(alias)))?95:(terms.filter(term=>skillTokens.includes(term)).length*12);
+     const descriptionScore=roleAliases.some(alias=>description.includes(normalizeTerm(alias)))?35:(terms.filter(term=>descriptionTokens.includes(term)).length*3);
+     j.__searchScore=titleScore||skillScore||descriptionScore;
      return roleMatch&&countryMatch&&workModeMatch;
    }).map(j=>({
     ...j,company:j.employer_organizations?.display_name||"Verified employer",

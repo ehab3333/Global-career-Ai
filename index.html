@@ -338,8 +338,19 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
   </div>
   <h3>Your job listings</h3>
   <div id="employerJobsList" class="muted">Select a company to view its jobs.</div>
+  <div id="employerApplicantsPanel" class="notice hidden" aria-live="polite"></div>
+  <div class="divider"></div>
+  <h3>Global candidate search</h3>
+  <p class="small">Search confirmed, anonymized professional profiles using role, skills, experience, industry and location. Only candidates who explicitly opted in are discoverable. Contact details remain private until the candidate approves a request.</p>
+  <div class="employer-grid">
+   <div><label for="employerCandidateKeyword">Role, skill or keyword</label><input id="employerCandidateKeyword" maxlength="120" placeholder="e.g. Spa Manager, Physiotherapist, Hotel Operations"></div>
+   <div><label for="employerCandidateCountry">Country (optional)</label><input id="employerCandidateCountry" maxlength="100" placeholder="e.g. Germany"></div>
+   <div><label for="employerCandidateIndustry">Industry (optional)</label><input id="employerCandidateIndustry" maxlength="100" placeholder="e.g. Hospitality"></div>
+   <div><label for="employerCandidateExperience">Minimum years of experience</label><input id="employerCandidateExperience" type="number" min="0" max="60" step="1" placeholder="Any"></div>
+  </div>
+  <div class="actions"><button type="button" onclick="searchEmployerCandidates()">Search candidates</button><button type="button" class="secondary" onclick="clearEmployerCandidateSearch()">Clear</button></div>
+  <div id="employerCandidateResults" class="muted" aria-live="polite">Enter a role or skill to discover opted-in candidates.</div>
  </div>
- <p class="small">Candidate discovery and contact requests will be enabled only after the anonymous matching and consent-controlled disclosure workflow has been completed and security-tested.</p>
 </section>
 
 <section class="panel hidden" id="adminReports">
@@ -1562,14 +1573,79 @@ async function loadEmployerJobs(){
  const result=await client.from("employer_jobs").select("id,title,country,city,work_mode,employment_type,status,created_at,published_at").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100);
  if(result.error){box.textContent="Could not load company jobs: "+result.error.message;return;}
  box.innerHTML="";
+ $("employerApplicantsPanel").classList.add("hidden");
  if(!result.data?.length){box.textContent="No jobs have been created for this company yet.";return;}
+ const ids=result.data.map(j=>j.id);
+ const apps=await client.from("employer_job_applications").select("id,employer_job_id,status").in("employer_job_id",ids);
+ if(apps.error){box.textContent="Jobs loaded, but applicant counts could not be loaded: "+apps.error.message;return;}
+ const counts={};for(const a of apps.data||[])counts[a.employer_job_id]=(counts[a.employer_job_id]||0)+1;
  for(const job of result.data){
   const card=document.createElement("article");card.className="employer-job-card";
   const title=document.createElement("h3");title.textContent=job.title;
   const meta=document.createElement("p");meta.className="small";meta.textContent=[job.city,job.country,job.work_mode,job.employment_type?.replaceAll("_"," "),job.status?.replaceAll("_"," "),new Date(job.created_at).toLocaleDateString()].filter(Boolean).join(" · ");
-  card.append(title,meta);box.append(card);
+  const actions=document.createElement("div");actions.className="actions";
+  const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View applications ("+(counts[job.id]||0)+")";view.onclick=()=>viewEmployerJobApplicants(job.id,job.title);
+  actions.append(view);card.append(title,meta,actions);box.append(card);
  }
 }
+async function viewEmployerJobApplicants(jobId,jobTitle){
+ if(!requireUser())return;
+ const panel=$("employerApplicantsPanel");panel.classList.remove("hidden");panel.textContent="Loading applications for "+jobTitle+"…";
+ const result=await client.from("employer_job_applications").select("id,candidate_user_id,status,cover_letter,profile_shared,profile_snapshot,created_at").eq("employer_job_id",jobId).order("created_at",{ascending:false}).limit(100);
+ if(result.error){panel.textContent="Could not load applications: "+result.error.message;return;}
+ panel.innerHTML="";
+ const heading=document.createElement("h3");heading.textContent="Applications · "+jobTitle;panel.append(heading);
+ if(!result.data?.length){const empty=document.createElement("p");empty.textContent="No applications have been received for this vacancy yet.";panel.append(empty);return;}
+ for(const app of result.data){
+  const card=document.createElement("article");card.className="employer-job-card";
+  const h=document.createElement("strong");h.textContent="Candidate "+String(app.candidate_user_id).slice(0,8);
+  const meta=document.createElement("p");meta.className="small";meta.textContent=(app.status||"submitted")+" · "+new Date(app.created_at).toLocaleString();
+  card.append(h,meta);
+  if(app.cover_letter){const letter=document.createElement("p");letter.textContent=app.cover_letter;card.append(letter);}
+  if(app.profile_shared&&app.profile_snapshot){
+   const p=app.profile_snapshot;
+   const profile=document.createElement("div");profile.className="notice";
+   const headline=document.createElement("strong");headline.textContent=p.headline||"Shared professional profile";profile.append(headline);
+   if(p.summary){const summary=document.createElement("p");summary.textContent=p.summary;profile.append(summary);}
+   if(Array.isArray(p.skills)&&p.skills.length){const skills=document.createElement("p");skills.className="small";skills.textContent="Skills: "+p.skills.join(", ");profile.append(skills);}
+   card.append(profile);
+  }else{const privacy=document.createElement("p");privacy.className="small";privacy.textContent="Candidate chose not to share their full professional profile with this application.";card.append(privacy);}
+  const controls=document.createElement("div");controls.className="actions";
+  const select=document.createElement("select");
+  for(const [v,label] of [["submitted","Submitted"],["reviewing","Under review"],["shortlisted","Shortlisted"],["interview","Interview"],["rejected","Rejected"],["hired","Hired"]]){const o=document.createElement("option");o.value=v;o.textContent=label;select.append(o);}
+  select.value=app.status;
+  const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Update status";
+  save.onclick=async()=>{save.disabled=true;const update=await client.from("employer_job_applications").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",app.id);save.disabled=false;if(update.error){msg("employerPortalMessage","Could not update applicant status: "+update.error.message,"error");return;}msg("employerPortalMessage","Applicant status updated.","good");await viewEmployerJobApplicants(jobId,jobTitle);await loadEmployerJobs();};
+  controls.append(select,save);card.append(controls);panel.append(card);
+ }
+}
+async function searchEmployerCandidates(){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ const box=$("employerCandidateResults");if(!org)return msg("employerPortalMessage","Select a company first.","error");
+ const keyword=$("employerCandidateKeyword").value.trim();
+ if(keyword.length<2)return msg("employerPortalMessage","Enter at least two characters for candidate search.","error");
+ box.textContent="Searching anonymized, opt-in professional profiles…";
+ const experienceRaw=$("employerCandidateExperience").value;
+ const result=await client.rpc("search_employer_candidates",{p_organization_id:org.id,p_keyword:keyword,p_country:$("employerCandidateCountry").value.trim()||null,p_industry:$("employerCandidateIndustry").value.trim()||null,p_min_experience:experienceRaw===""?null:Number(experienceRaw),p_page:1,p_page_size:20});
+ if(result.error){box.textContent=/subscription/i.test(result.error.message)?"Candidate search requires an active employer subscription. Use the company subscription panel above to activate the 30-day trial or a paid plan.":"Candidate search is unavailable: "+result.error.message;return;}
+ box.innerHTML="";
+ if(!result.data?.length){box.textContent="No matching candidates have opted in yet. Search by a broader role, skill, industry or country.";return;}
+ for(const person of result.data){
+  const card=document.createElement("article");card.className="employer-job-card";
+  const title=document.createElement("h3");title.textContent=person.headline||person.target_role||"Professional";
+  const meta=document.createElement("p");meta.className="small";meta.textContent=[person.country,person.industry,person.specialty,person.experience_years!=null?person.experience_years+" years experience":""].filter(Boolean).join(" · ");
+  const skills=document.createElement("p");skills.textContent=(person.skills||[]).join(", ");
+  const summary=document.createElement("p");summary.textContent=person.summary||"";
+  const score=document.createElement("span");score.className="tag";score.textContent="Match score "+person.match_score;
+  const request=document.createElement("button");request.type="button";request.className="secondary";request.textContent="Request candidate contact";
+  request.onclick=async()=>{request.disabled=true;const inserted=await client.from("candidate_contact_requests").insert({organization_id:org.id,candidate_user_id:person.candidate_ref,requested_by:currentUser.id,requested_fields:["email","phone"],message:"We found your anonymized professional profile relevant to a role. Please review this request and decide whether to share contact details."});request.disabled=false;if(inserted.error){msg("employerPortalMessage","Could not send consent request: "+inserted.error.message,"error");return;}request.textContent="Consent request sent";request.disabled=true;};
+  card.append(title,meta,skills,summary,score,request);box.append(card);
+ }
+}
+function clearEmployerCandidateSearch(){["employerCandidateKeyword","employerCandidateCountry","employerCandidateIndustry","employerCandidateExperience"].forEach(id=>$(id).value="");$("employerCandidateResults").textContent="Enter a role or skill to discover opted-in candidates.";}
+window.viewEmployerJobApplicants=viewEmployerJobApplicants;
+window.searchEmployerCandidates=searchEmployerCandidates;
 async function saveEmployerJob(submitForReview){
  const statusId="employerPortalMessage";
  const composer=$("employerJobComposer");

@@ -1571,28 +1571,69 @@ async function loadEmployerJobs(){
  }
 }
 async function saveEmployerJob(submitForReview){
+ const statusId="employerPortalMessage";
+ const composer=$("employerJobComposer");
  if(!requireUser())return;
  const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
- if(!org||org.verification_status!=="verified")return msg("employerPortalMessage","Only verified companies can submit job listings.","error");
- const title=$("employerJobTitle").value.trim(),country=$("employerJobCountry").value.trim(),description=$("employerJobDescription").value.trim();
- if(!title||!country||description.length<80)return msg("employerPortalMessage","Enter the job title, country and a detailed description (at least 80 characters).","error");
- const skills=[...new Set($("employerJobSkills").value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean))].slice(0,50);
- const payload={organization_id:org.id,created_by:currentUser.id,title,description,country,city:$("employerJobCity").value.trim()||null,work_mode:$("employerJobWorkMode").value,employment_type:$("employerJobType").value,experience_level:$("employerJobExperience").value.trim()||null,skills,status:"draft"};
- const buttons=$("employerJobComposer").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+ if(!org){msg(statusId,"Select or reload your company before creating a job.","error");return;}
+ if(org.verification_status!=="verified"){msg(statusId,"Only verified companies can create job listings.","error");return;}
+ const title=$("employerJobTitle")?.value.trim()||"";
+ const country=$("employerJobCountry")?.value.trim()||"";
+ const description=$("employerJobDescription")?.value.trim()||"";
+ if(!title||!country||description.length<80){
+  msg(statusId,"Complete the job title and country, and enter a description of at least 80 characters.","error");
+  return;
+ }
+ const skills=[...new Set(($("employerJobSkills")?.value||"").split(/[,;\\n]/).map(v=>v.trim()).filter(Boolean))].slice(0,50);
+ const payload={
+  organization_id:org.id,created_by:currentUser.id,title,description,country,
+  city:$("employerJobCity")?.value.trim()||null,
+  work_mode:$("employerJobWorkMode")?.value||"onsite",
+  employment_type:$("employerJobType")?.value||"full_time",
+  experience_level:$("employerJobExperience")?.value.trim()||null,
+  skills,status:"draft"
+ };
+ const buttons=composer?composer.querySelectorAll("button"):[];
+ buttons.forEach(b=>b.disabled=true);
+ msg(statusId,submitForReview?"Saving the job draft before submission…":"Saving job draft…");
  try{
   const created=await client.from("employer_jobs").insert(payload).select("id").single();
-  if(created.error)throw created.error;
+  if(created.error)throw new Error("Draft save failed: "+created.error.message);
   if(submitForReview){
    const submitted=await client.functions.invoke("employer-job-submit",{body:{job_id:created.data.id}});
-   if(submitted.error)throw submitted.error;
-   if(submitted.data?.ok!==true||submitted.data?.status!=="pending_review")throw new Error(submitted.data?.error||"The job could not be submitted for review.");
+   if(submitted.error){
+    const detail=submitted.error.message||"Submission request failed.";
+    if(/403|subscription|required|employer_subscription_required/i.test(detail)){
+     msg(statusId,"Your job was saved as a draft, but submission for review requires an active employer subscription or the 30-day trial. Configure/activate the company trial to continue. Draft ID: "+created.data.id,"error");
+     await loadEmployerJobs();
+     return;
+    }
+    throw new Error("Draft saved, but submission failed: "+detail+" (Draft ID: "+created.data.id+")");
+   }
+   if(submitted.data?.ok!==true||submitted.data?.status!=="pending_review"){
+    const reason=submitted.data?.error||"The review request was not accepted.";
+    if(reason==="employer_subscription_required"){
+     msg(statusId,"Your job was saved as a draft. An active employer subscription or trial is required to submit it for review. Draft ID: "+created.data.id,"error");
+     await loadEmployerJobs();
+     return;
+    }
+    throw new Error("Draft saved, but submission failed: "+reason+" (Draft ID: "+created.data.id+")");
+   }
+   msg(statusId,"Job submitted for review. It will remain private until approved.","good");
+  }else{
+   msg(statusId,"Job saved successfully as a private draft.","good");
   }
-  ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>$(id).value="");
-  msg("employerPortalMessage",submitForReview?"Job submitted for review. It is not public until approved.":"Job saved as a private draft.","good");
+  ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>{if($(id))$(id).value="";});
   await loadEmployerJobs();
- }catch(error){msg("employerPortalMessage",error.message||"Could not save this job.","error");}
- finally{buttons.forEach(b=>b.disabled=false);}
+ }catch(error){
+  console.error("Employer job save failed:",error);
+  msg(statusId,error.message||"Could not save this job. Check your connection and try again.","error");
+  try{await loadEmployerJobs();}catch(refreshError){console.error("Employer jobs refresh failed:",refreshError);}
+ }finally{
+  buttons.forEach(b=>b.disabled=false);
+ }
 }
+window.saveEmployerJob=saveEmployerJob;
 
 function parseParagraphs(text){return String(text||"").split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean);}
 function parseExperience(text){

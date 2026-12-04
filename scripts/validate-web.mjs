@@ -81,7 +81,7 @@ if (countryOptions.includes('<option value="Remote">') || countryOptions.include
   throw new Error('Remote and Worldwide must not be represented as countries.');
 }
 
-for (const marker of ['work_mode', 'relevance_score', '__searchScore']) {
+for (const marker of ['work_mode', 'relevance_score', '__searchScore', 'jobMatchesWorkMode']) {
   if (!runtimeSources.some(source => source.includes(marker))) throw new Error('Missing unified job-search behavior: ' + marker);
 }
 const requiredIntegrationMarkers = [

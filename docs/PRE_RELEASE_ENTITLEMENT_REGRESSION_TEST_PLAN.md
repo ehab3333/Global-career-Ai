@@ -2,14 +2,14 @@
 
 Status: test plan only. No production tests that mutate user data, no payment test events, and no live database changes have been performed.
 
-## A. Migration recovery gate
+## A. Migration recovery and replay gate
 
-- [ ] Recover the original SQL body for each of the 23 missing applied migrations from source control, backups, project artifacts, or an authorized database backup.
-- [ ] Compare each recovered migration with the live schema, including constraints, indexes, triggers, functions, grants, default privileges, and RLS policies.
-- [ ] Do not mark a reconstructed migration as original unless its exact body is verified.
-- [ ] If exact bodies cannot be recovered, prepare a separately reviewed baseline from a schema-only dump and document that it is a new baseline, not historical source.
-- [ ] Rehearse baseline plus forward migrations on a disposable database.
-- [ ] Confirm a clean reset/rebuild reproduces the intended schema before merging migration files.
+- [x] Recover all 24 original applied migration SQL bodies into `supabase/migrations/`.
+- [x] Compare all 24 repository files byte-for-byte with the stored `supabase_migrations.schema_migrations.statements` arrays.
+- [ ] Rehearse all 24 migrations in order on a clean, disposable database.
+- [ ] Compare the replayed schema with the live schema, including constraints, indexes, triggers, functions, grants, default privileges, and RLS policies.
+- [ ] Confirm a clean rebuild reproduces the intended schema before merging new forward migrations.
+- [ ] Keep new entitlement/employer SQL proposals outside `supabase/migrations/` until separately reviewed and rehearsed.
 
 ## B. AI and subscription entitlement
 
@@ -46,6 +46,7 @@ Status: test plan only. No production tests that mutate user data, no payment te
 - [ ] Concurrent save/track calls cannot exceed the cap.
 
 ## C. Employer organization billing and authorization
+
 - [ ] Employer job submission UI calls the `employer-job-submit` Edge Function; it never directly updates a job to `pending_review`.
 - [ ] The Edge Function rejects missing/invalid JWTs, wrong origins, malformed job IDs, and unconfigured secrets.
 - [ ] The Edge Function verifies the user token independently, then calls the server-only `submit_employer_job_for_review` RPC.
@@ -53,8 +54,6 @@ Status: test plan only. No production tests that mutate user data, no payment te
 - [ ] A successful submit changes exactly one owned draft to `pending_review`; duplicate submits are safely rejected.
 - [ ] Direct authenticated REST updates from `draft` to `pending_review` are rejected by RLS.
 - [ ] A free company can still register and save/edit drafts; payment is required only when using paid recruitment actions.
-
-
 - [ ] Company registration and acceptance of the single bilingual declaration work without forcing payment during registration.
 - [ ] Draft creation/editing remains available only to active organization members with appropriate role and verified organization state.
 - [ ] Browser cannot change a draft directly to pending_review, published, or any paid workflow state.
@@ -82,14 +81,14 @@ Status: test plan only. No production tests that mutate user data, no payment te
 - [ ] Duplicate checkout attempts are blocked safely.
 - [ ] Billing portal access is restricted to the authenticated subscription owner or organization billing owner.
 - [ ] Webhook retries and duplicate events do not duplicate subscription state.
-- [ ] Android debug APK and iOS simulator builds pass CI.
+- [x] GitHub Actions run #93 passed Android debug APK build, iOS simulator build, and 12 Supabase Edge Function Deno type checks.
 - [ ] Physical-device login, deep links, upload/parse CV, PDF export, and billing return paths are tested before store submission.
 
 ## Release gates
 
-1. Migration source/baseline is reproducible.
+1. Migration replay and schema comparison are reproducible.
 2. Database entitlement checks and RLS regression tests pass.
-3. Employer server-side submission endpoint and webhook idempotency are implemented.
+3. Employer server-side submission endpoint and webhook idempotency are implemented and database-backed.
 4. Stripe test-mode end-to-end checks pass.
 5. Interview preparation regression suite passes.
 6. CI Android, iOS, and Deno checks pass.

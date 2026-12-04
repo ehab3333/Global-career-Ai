@@ -588,6 +588,14 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
   show(initial,false);
   document.querySelectorAll("header nav a[href^='#'],.hero a[href^='#']").forEach(a=>a.addEventListener("click",function(e){
    const id=this.getAttribute("href").slice(1);
+   const target=document.getElementById(id);
+   if(target&&target.classList.contains("requires-auth")&&!window.currentUser){
+    e.preventDefault();
+    const message=document.getElementById("authMessage");
+    if(message)message.textContent="Please sign in or create an account to use this section.";
+    if(typeof window.toggleAccountDrawer==="function")window.toggleAccountDrawer();
+    return;
+   }
    if(show(id,true)){e.preventDefault();}
   }));
   window.addEventListener("popstate",()=>show(location.hash.slice(1)||"home",false));
@@ -1360,7 +1368,7 @@ window.openEmployerPortalFromNav=openEmployerPortalFromNav;
 function renderAuth(){
  syncAdminUI();
  document.querySelectorAll(".requires-auth").forEach(el=>el.classList.toggle("hidden",!currentUser));
- document.querySelectorAll(".requires-auth-nav").forEach(el=>el.classList.toggle("hidden",!currentUser));
+ // Keep the complete navigation visible for guests; protected sections prompt sign-in when opened.
  $("authForms").classList.toggle("hidden",!!currentUser);$("userArea").classList.toggle("hidden",!currentUser);$("accountBadge").textContent=currentUser?"Signed in":"Not signed in";
  if(currentUser){$("userInfo").textContent="Logged in: "+currentUser.email;msg("authMessage","Your account is ready.","good");}else msg("authMessage","Create an account or sign in to get started.");
 }

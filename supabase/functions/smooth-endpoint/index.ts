@@ -668,7 +668,7 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   const aliases = keywordRoleAliases(keyword, department).map(normalizeSearchText);
   const genericTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(query) ||
     /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(query);
-  const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags + " " + description);
+  const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags);
   const mentalHealthExplicit = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query) ||
     /\b(mental|behavioral|behavioural)\b/.test(normalizeSearchText(department));
   if (genericTherapist && mentalHealthContent && !mentalHealthExplicit) return 0;
@@ -691,7 +691,7 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   if (descriptionAlias) return 55 + Math.min(10, descriptionAlias.length);
 
   // General occupation matching applies to every profession, not only a
-  // hard-coded role list. Match titles/tags only; never description mentions.
+  // hard-coded role list. Title and tags dominate; description is low-weight fallback evidence.
   const stopWords = new Set(["a","an","and","at","for","from","in","of","on","or","the","to","with","der","die","das","und","im","mit"]);
   const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;

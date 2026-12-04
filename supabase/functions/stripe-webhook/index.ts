@@ -45,7 +45,9 @@ const webhookHandler = withSupabase(
     const annualPriceId = Deno.env.get('STRIPE_PRICE_ANNUAL');
     const employerMonthlyPriceId = Deno.env.get('STRIPE_EMPLOYER_PRICE_MONTHLY');
     const employerAnnualPriceId = Deno.env.get('STRIPE_EMPLOYER_PRICE_ANNUAL');
-    if (!stripeKey || !signingSecret || !monthlyPriceId || !annualPriceId) {
+    // Employer subscriptions must remain independently operable when candidate plan prices are not configured.
+    // Missing candidate price mappings simply leave candidate subscription events unmapped below.
+    if (!stripeKey || !signingSecret) {
       return jsonResponse({ error: 'billing_not_configured' }, 503);
     }
 

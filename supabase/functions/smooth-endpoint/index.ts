@@ -679,15 +679,14 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   // otherwise valid occupation disappear from the global search.
   const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
   const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
-  // When a known occupation family exists, its approved title synonyms are
-  // authoritative; broad token overlap must not mix adjacent professions.
-  if (aliases.length && !titleAlias) return 0;
+  // Exact title aliases rank highest. A strong approved skill/tag alias is still
+  // a valid lower-confidence match when the title uses a broader role name.
+  if (aliases.length && !titleAlias && !tagAlias) return 0;
   if ((titleAlias || tagAlias) &&
       !(/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query)) &&
       /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
-  if (titleAlias) {
-    return 180 + Math.min(20, titleAlias.length);
-  }
+  if (titleAlias) return 180 + Math.min(20, titleAlias.length);
+  if (tagAlias) return 125 + Math.min(15, tagAlias.length);
 
   // General occupation matching applies to every profession, not only a
   // hard-coded role list. Match titles/tags only; never description mentions.
@@ -738,9 +737,10 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     ));
   const titleHits = terms.filter(term => termMatches(term, titleTokens)).length;
   const tagHits = terms.filter(term => termMatches(term, tagTokens)).length;
-  // Require every meaningful search term to be represented in the title.
-  // Tags may improve ranking, but cannot turn an unrelated title into a match.
-  if (titleHits < terms.length) return 0;
+  // Require every meaningful term to appear in either the title or skills/tags.
+  // Title evidence receives the stronger weight; tags can rescue a skill query,
+  // but cannot promote a listing that contains none of the requested terms.
+  if (terms.some(term => !termMatches(term, titleTokens) && !termMatches(term, tagTokens))) return 0;
   const coverage = (titleHits * 2 + tagHits * 1.5) / (terms.length * 2);
   const minimumCoverage = terms.length === 1 ? 0.8 : 0.75;
   if (coverage < minimumCoverage || (!titleHits && !tagHits)) return 0;
@@ -750,7 +750,6 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
 function countryMatch(job: any, country: string): boolean {
   if (!country) return true;
   const requested = normalizeSearchText(country);
-  if (["remote", "remote work", "work from anywhere"].includes(requested)) return job.is_remote === true;
   if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
   // A provider request parameter is not proof that every returned listing
   // is eligible for the requested country. Accept unrestricted listings only
@@ -787,6 +786,20 @@ function countryMatch(job: any, country: string): boolean {
     )?.[1];
     return normalizeSearchText(knownCityCountry) === targetNormalized;
   });
+}
+
+function workModeMatch(job: any, requestedMode: string): boolean {
+  const requested = normalizeSearchText(requestedMode);
+  if (!requested || requested === "any work mode") return true;
+  const mode = normalizeSearchText(job.work_mode ?? job.workMode ?? "");
+  const details = normalizeSearchText(`${job.title ?? ""} ${job.description ?? ""} ${job.type ?? ""}`);
+  const hybrid = mode.includes("hybrid") || /\\bhybrid\\b/.test(details);
+  const remote = job.is_remote === true || mode.includes("remote") ||
+    /\\b(remote|work from home|work from anywhere|distributed)\\b/.test(details);
+  if (requested === "remote") return remote;
+  if (requested === "hybrid") return hybrid;
+  if (requested === "on site" || requested === "onsite") return !remote && !hybrid;
+  return true;
 }
 
 function experienceMatch(job: any, experience: string): boolean {
@@ -2173,6 +2186,7 @@ Deno.serve(async (req) => {
   const careerField = clean(payload.career_field, 100);
   const specialty = clean(payload.specialty, 120);
   const country = clean(payload.country ?? payload.location, 100);
+  const workMode = clean(payload.work_mode, 40) || "Any Work Mode";
   const experience = clean(payload.experience, 50) || "Any Experience";
   const requestedAgeDays = Number.parseInt(String(payload.date_range_days ?? "28"), 10);
   const dateRangeDays = [1, 3, 7, 14, 28].includes(requestedAgeDays) ? requestedAgeDays : 28;
@@ -2696,6 +2710,7 @@ Deno.serve(async (req) => {
           job._relevance > 0 &&
           isWithinPostedRange(job) &&
           countryMatch(job, country) &&
+          workModeMatch(job, workMode) &&
           experienceMatch(job, experience);
       });
 
@@ -2781,6 +2796,7 @@ Deno.serve(async (req) => {
         job._relevance > 0 &&
         isWithinPostedRange(job) &&
         countryMatch(job, country) &&
+        workModeMatch(job, workMode) &&
         experienceMatch(job, experience);
     });
     usingCachedFallback = matchedJobs.length === 0 && cachedMatches.length > 0;
@@ -2823,9 +2839,9 @@ Deno.serve(async (req) => {
 
     const filtered = [...deduplicated.values()]
       .sort((a, b) => {
-        const aPosted = new Date(a.posted ?? a.source_published_at ?? 0).getTime() || 0;
-        const bPosted = new Date(b.posted ?? b.source_published_at ?? 0).getTime() || 0;
-        return bPosted - aPosted || b._relevance - a._relevance;
+        return (b._relevance - a._relevance) ||
+          ((new Date(b.posted ?? b.source_published_at ?? 0).getTime() || 0) -
+           (new Date(a.posted ?? a.source_published_at ?? 0).getTime() || 0));
       })
       .slice(0, 200);
 
@@ -2925,6 +2941,7 @@ Deno.serve(async (req) => {
       location: job.location,
       country: job.country,
       is_remote: job.is_remote,
+      relevance_score: job._relevance,
       posted_at: dateOrNull(job.posted ?? job.source_published_at),
       apply_url: job.url,
       source_url: job.url,
@@ -2958,6 +2975,7 @@ Deno.serve(async (req) => {
       department,
       specialty,
       country,
+      work_mode: workMode,
       experience,
       date_range_days: dateRangeDays,
       sort_by: "newest",

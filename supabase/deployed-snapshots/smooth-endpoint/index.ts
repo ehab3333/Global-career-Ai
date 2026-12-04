@@ -600,20 +600,20 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   const recreationQuery = /\b(recreation|recreational|leisure|activities|guest activities|sports and recreation|spa and recreation|entertainment manager|animation manager)\b/.test(query);
   if (recreationQuery && /\b(recreat(?:ion|ional)|leisure|activities coordinator|activity coordinator)\b/.test(title)) return 150;
 
-  // A job must match its title or professional tags. A passing mention in
-  // the description is never enough to qualify an unrelated occupation.
-  if (aliases.length) {
-    const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
-    const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
-    if (!titleAlias && !tagAlias) return 0;
-
-    if (!/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query) &&
-        /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
-
+  // Exact aliases get the strongest score, but a typo must not make an
+  // otherwise valid occupation disappear from the global search.
+  const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
+  const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
+  if ((titleAlias || tagAlias) &&
+      !(/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query)) &&
+      /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
+  if (titleAlias || tagAlias) {
     return titleAlias ? 180 + Math.min(20, titleAlias.length)
       : 120 + Math.min(15, (tagAlias ?? "").length);
   }
 
+  // General occupation matching applies to every profession, not only a
+  // hard-coded role list. Match titles/tags only; never description mentions.
   const stopWords = new Set(["a","an","and","at","for","from","in","of","on","or","the","to","with","der","die","das","und","im","mit"]);
   const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
@@ -621,6 +621,7 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     const values = new Set([term]);
     const singular = term.replace(/(ies)$/, "y").replace(/(ches|shes|xes|zes|sses)$/, (m) => m.slice(0, -2)).replace(/s$/, "");
     if (singular && singular !== term && singular.length > 2) values.add(singular);
+    if (/ing$/.test(term) && term.length > 7) values.add(term.slice(0, -3));
     const irregular: Record<string, string[]> = {
       nurses: ["nurse"], therapists: ["therapist"], developers: ["developer"],
       engineers: ["engineer"], analysts: ["analyst"], managers: ["manager"],
@@ -634,10 +635,31 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     for (const value of irregular[term] ?? []) values.add(value);
     return [...values];
   };
-  const titleHits = terms.filter(term => variants(term).some(v => containsSearchPhrase(title, v))).length;
-  const tagHits = terms.filter(term => variants(term).some(v => containsSearchPhrase(tags, v))).length;
+  const oneEditAway = (a: string, b: string): boolean => {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 5) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else { i++; j++; }
+    }
+    if (i < a.length || j < b.length) edits++;
+    return edits <= 1;
+  };
+  const titleTokens = title.split(/\s+/).filter(Boolean);
+  const tagTokens = tags.split(/\s+/).filter(Boolean);
+  const termMatches = (term: string, tokens: string[]) =>
+    variants(term).some(variant => tokens.some(token =>
+      token === variant || oneEditAway(variant, token)
+    ));
+  const titleHits = terms.filter(term => termMatches(term, titleTokens)).length;
+  const tagHits = terms.filter(term => termMatches(term, tagTokens)).length;
   const coverage = (titleHits * 2 + tagHits * 1.5) / (terms.length * 2);
-  if (coverage < 0.5 || (!titleHits && !tagHits)) return 0;
+  const minimumCoverage = terms.length === 1 ? 0.8 : 0.75;
+  if (coverage < minimumCoverage || (!titleHits && !tagHits)) return 0;
   return (coverage >= 0.95 ? 80 : 40) + titleHits * 25 + tagHits * 12 +
     (containsSearchPhrase(title, query) ? 50 : 0) + Math.round(coverage * 20);
 }

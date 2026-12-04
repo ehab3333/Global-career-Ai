@@ -178,5 +178,18 @@ Deno.serve(async (req: Request) => {
     // Do not release on an ambiguous response; the session may already exist.
     return reply({ error: "checkout_session_creation_failed" }, 502);
   }
+  if (trialClaimId) {
+    const { data: attached, error: attachError } = await admin.rpc("attach_employer_trial_checkout_session", {
+      p_organization_id: organizationId,
+      p_claim_id: trialClaimId,
+      p_checkout_session_id: stripeResult.id,
+    });
+    if (attachError || attached !== true) {
+      // Stripe has already created the session. Keep the claim reserved and let
+      // the signed lifecycle webhook reconcile it; never release on ambiguity.
+      console.error("Employer checkout session claim attachment failed:", attachError?.code ?? "claim_mismatch");
+      return reply({ error: "checkout_session_reconciliation_pending" }, 503);
+    }
+  }
   return reply({ checkout_url: stripeResult.url, session_id: stripeResult.id });
 });

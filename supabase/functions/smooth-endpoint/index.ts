@@ -2202,7 +2202,10 @@ Deno.serve(async (req) => {
   const dateRangeDays = [1, 3, 7, 14, 28].includes(requestedAgeDays) ? requestedAgeDays : 28;
   const postedCutoffMs = Date.now() - dateRangeDays * 24 * 60 * 60 * 1000;
   const isWithinPostedRange = (job: any): boolean => {
-    const rawDate = job.posted ?? job.source_published_at ?? job.published_at ?? null;
+    // A source may omit its publication date. For cached listings only,
+    // use last_seen_at as a freshness check without presenting it as the
+    // publication date to the user.
+    const rawDate = job.posted ?? job.source_published_at ?? job.published_at ?? job.freshness_checked_at ?? null;
     if (!rawDate) return false;
     const normalizedDate = dateOrNull(rawDate);
     if (!normalizedDate) return false;
@@ -2743,9 +2746,10 @@ Deno.serve(async (req) => {
           .not("description", "is", null)
           .neq("description", "")
           .gte("last_seen_at", cacheCutoff)
-          .gte("source_published_at", publishedCutoff)
-          .lte("source_published_at", new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
-          .order("source_published_at", { ascending: false })
+          .or(
+            `and(source_published_at.gte.${publishedCutoff},source_published_at.lte.${new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()}),and(source_published_at.is.null,last_seen_at.gte.${publishedCutoff})`,
+          )
+          .order("source_published_at", { ascending: false, nullsFirst: false })
           .range(offset, offset + 999)
       )
     );
@@ -2786,6 +2790,7 @@ Deno.serve(async (req) => {
         seniority: clean(row.experience_level, 100),
         posted: row.source_published_at ?? null,
         source_published_at: row.source_published_at ?? null,
+        freshness_checked_at: row.source_published_at ?? row.last_seen_at ?? null,
         is_remote: row.is_remote === true,
         description: workMode === "Any Work Mode" ? "" : clean(row.description, 5000),
         _cached_id: row.id,

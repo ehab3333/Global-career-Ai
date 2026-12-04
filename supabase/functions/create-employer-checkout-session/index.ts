@@ -161,7 +161,15 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "payment_provider_unavailable" }, 502);
   }
 
-  const stripeResult = await stripeResponse.json();
+  let stripeResult: { id?: unknown; url?: unknown; error?: unknown };
+  try {
+    stripeResult = await stripeResponse.json();
+  } catch {
+    // A non-JSON response does not prove that Stripe rejected session creation.
+    // Keep the trial reservation for signed webhook reconciliation.
+    console.error("Employer Stripe checkout returned a non-JSON response");
+    return reply({ error: "checkout_session_reconciliation_pending" }, 503);
+  }
   if (!stripeResponse.ok) {
     // A Stripe 5xx can be ambiguous: the session may have been created before
     // the provider failed. Release the trial only for a definitive 4xx rejection.

@@ -2384,7 +2384,7 @@ async function callAITool(action,jobId=null,extra={}){
  confirmedCareerProfile=profileResult.data;
  const body={action,consent:true,...extra};if(jobId)body.job_id=jobId;
  const {data,error}=await client.functions.invoke("ai-career-tools",{body});
- if(error){let detail=error.message||"AI request failed.";try{const b=await error.context?.json?.();if(b?.error)detail=b.error;}catch(_){}throw new Error(detail);}
+ if(error){let detail=error.message||"AI request failed.";try{const b=await error.context?.json?.();if(b?.error==="subscription_required")detail="This AI feature requires an active subscription. Manual CV creation and export remain free.";else if(b?.message)detail=b.message;else if(b?.error)detail=b.error;}catch(_){}throw new Error(detail);}
  const result=typeof data?.text==="string"?data.text:(typeof data?.result==="string"?data.result:"");
  if(!result.trim())throw new Error(data?.error||"The AI service returned an empty response.");
  return result;

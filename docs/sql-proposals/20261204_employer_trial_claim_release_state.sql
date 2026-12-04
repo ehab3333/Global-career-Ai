@@ -10,6 +10,8 @@ alter table private.employer_trial_claims
 
 alter table private.employer_trial_claims
   drop constraint if exists employer_trial_claim_status_check;
+alter table private.employer_trial_claims
+  drop constraint if exists employer_trial_claims_claim_status_check;
 
 alter table private.employer_trial_claims
   add constraint employer_trial_claim_state_check check (

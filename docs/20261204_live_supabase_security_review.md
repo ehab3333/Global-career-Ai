@@ -37,6 +37,7 @@ Post-apply catalog verification:
 - `claim_free_opportunity` grants: authenticated=NO, anon=NO, PUBLIC=NO.
 - All 13 expected foreign-key indexes present: PASS.
 - A read-only synthetic-user direct-RPC smoke test with no subscription returned zero AI-search rows: PASS.
+- The production `subscriptions` table currently contains zero rows, so an active-subscriber positive-path test cannot yet be performed without creating a test subscription; no synthetic subscription was inserted.
 - Save/track wrappers and quota reserve/finalize RPCs retain authenticated execution; internal claim helper owner matches save/track function owners, so wrapper calls remain valid.
 - Supabase migration history now contains the 24 recovered historical migrations plus these 2 production migrations (26 total).
 

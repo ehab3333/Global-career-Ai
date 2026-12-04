@@ -2829,8 +2829,17 @@ Deno.serve(async (req) => {
         : normalizeSearchText(inferCountry(String(job.location ?? "")) ?? "");
       const locationParts = String(job.location ?? "").split(/[,;|/]/)
         .map((part: string) => normalizeSearchText(part)).filter(Boolean);
-      const canonicalLocation = explicitCountry ||
-        (locationParts.length >= 5 ? "multi-country" : locationParts.join(" "));
+      // Keep city-level distinctions even when a country is known. A country-only
+      // key incorrectly collapses separate requisitions in Berlin and Munich.
+      const canonicalLocationParts = [...new Set([
+        explicitCountry,
+        ...locationParts.filter((part) =>
+          !/^(remote|hybrid|on site|onsite|office|worldwide|global)$/i.test(part)
+        ),
+      ].filter(Boolean))].sort();
+      const canonicalLocation = canonicalLocationParts.length >= 5
+        ? "multi-country:" + canonicalLocationParts.join("|")
+        : canonicalLocationParts.join("|");
       const key = [canonicalTitle, canonicalCompany, canonicalLocation].join("|");
       const previous = deduplicated.get(key);
       const jobPosted = new Date(job.posted ?? job.source_published_at ?? 0).getTime() || 0;

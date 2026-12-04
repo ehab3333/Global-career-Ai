@@ -168,6 +168,40 @@ $function$;
 revoke all on function public.acquire_employer_trial_claim(uuid,uuid,uuid) from public, anon, authenticated;
 grant execute on function public.acquire_employer_trial_claim(uuid,uuid,uuid) to service_role;
 
+create or replace function public.attach_employer_trial_checkout_session(
+  p_organization_id uuid,
+  p_claim_id uuid,
+  p_checkout_session_id text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_count integer;
+begin
+  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_claim_id is null
+     or p_checkout_session_id is null or pg_catalog.length(p_checkout_session_id) > 255 then
+    raise exception 'Organization, claim and checkout session are required' using errcode = '22023';
+  end if;
+  update private.employer_trial_claims
+  set stripe_checkout_session_id = p_checkout_session_id
+  where organization_id = p_organization_id
+    and claim_id = p_claim_id
+    and claim_status = 'reserved'
+    and (stripe_checkout_session_id is null or stripe_checkout_session_id = p_checkout_session_id);
+  get diagnostics v_count = row_count;
+  return v_count = 1;
+end;
+$function$;
+
+revoke all on function public.attach_employer_trial_checkout_session(uuid,uuid,text) from public, anon, authenticated;
+grant execute on function public.attach_employer_trial_checkout_session(uuid,uuid,text) to service_role;
+
 create or replace function public.release_employer_trial_claim(
   p_organization_id uuid,
   p_claim_id uuid

@@ -73,9 +73,6 @@ if (braceDepth !== 0) throw new Error('Canonical stylesheet has unbalanced brace
 const allJavaScript = runtimeSources.concat(inlineSources).join('\n');
 if (!html.includes('id="workMode"')) throw new Error('The independent job work-mode filter is missing.');
 if (!html.includes('Germany; France; UAE')) throw new Error('The multi-country search hint is missing.');
-if (!searchEngineSource.includes('requestedCountries = String(country ?? "").split(/[;|]/)')) {
-  throw new Error('Backend multi-country matching is missing.');
-}
 
 const countryOptionsStart = html.indexOf('<datalist id="countryOptions">');
 const countryOptionsEnd = html.indexOf('</datalist>', countryOptionsStart);
@@ -87,6 +84,9 @@ if (countryOptions.includes('<option value="Remote">') || countryOptions.include
 }
 
 const searchEngineSource = await readFile(new URL('../supabase/functions/smooth-endpoint/index.ts', import.meta.url), 'utf8');
+if (!searchEngineSource.includes('requestedCountries = String(country ?? "").split(/[;|]/)')) {
+  throw new Error('Backend multi-country matching is missing.');
+}
 if (!searchEngineSource.includes('canonicalLocationParts') ||
     !searchEngineSource.includes('locationParts.filter') ||
     !searchEngineSource.includes('canonicalLocationParts.join("|")')) {

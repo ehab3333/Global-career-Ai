@@ -1,7 +1,7 @@
--- REVIEW DRAFT ONLY. Not an applied migration.
--- All 24 historical migration bodies have been recovered and verified byte-for-byte.
--- This proposal remains outside supabase/migrations until the historical sequence
--- is replayed and reconciled on a clean disposable database, then separately reviewed.
+-- APPLIED TO LIVE PRODUCTION on 2026-12-04 as migration
+-- 20261204070518_harden_search_entitlements_quota_and_privileges.
+-- Canonical migration source: supabase/migrations/20261204070518_harden_search_entitlements_quota_and_privileges.sql.
+-- Retained here as the review/proposal record; do not re-apply manually.
 -- Policy: advanced AI match is subscriber-only; valid subscription needs active/trialing
 -- status and non-null future period end; save/track remains capped at five;
 -- authorized test accounts retain their exemption; regular AI quota is four/day.

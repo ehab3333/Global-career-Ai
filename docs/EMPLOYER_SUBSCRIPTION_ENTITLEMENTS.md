@@ -93,7 +93,7 @@ All 24 original applied migration files have been recovered and verified byte-fo
 
 - Added a private organization-keyed trial-claim table and service-role-only acquire/release RPCs to the SQL proposal.
 - The monthly checkout Edge Function now atomically reserves the organization's only trial before creating a Stripe session; annual plans never reserve or receive a trial.
-- Stripe Checkout sessions are configured to expire after 30 minutes; the database reservation lease is 24 hours as a recovery backstop. A definitive Stripe 4xx rejection releases the reservation. Network timeouts, malformed success responses, and Stripe 5xx responses retain the lease because the session-creation outcome may be ambiguous.
+- Stripe Checkout sessions are configured to expire after 31 minutes (approximately 30 minutes, with a one-minute API-arrival safety buffer); the database reservation lease is 24 hours as a recovery backstop. A definitive Stripe 4xx rejection releases the reservation. Network timeouts, malformed success responses, and Stripe 5xx responses retain the lease because the session-creation outcome may be ambiguous.
 - The trial claim ID is attached to signed Stripe subscription metadata. The webhook consumes the matching claim transactionally and rejects a trial subscription whose claim does not match the organization.
 - These are branch/source changes only. The SQL remains a proposal; no production schema, Stripe configuration, checkout or webhook deployment was changed.
 
@@ -102,3 +102,9 @@ All 24 original applied migration files have been recovered and verified byte-fo
 
 - Stripe Dashboard webhook configuration must subscribe to `checkout.session.completed` and `checkout.session.expired` in addition to the existing subscription lifecycle events; otherwise abandoned trial reservations are reclaimed only by the 24-hour lease. This event configuration has not been changed in production.
 - CI run #114 was cancelled before jobs were created/started. Do not count it as a passing build; the previous complete pass remains run #109 (3/3).
+
+
+## CI reliability adjustment (2026-12-04)
+
+- The mobile validation workflow previously used `cancel-in-progress: true` for all updates to the same PR. Rapid commits therefore canceled Android/iOS build steps even after setup and Capacitor sync succeeded.
+- The workflow now queues newer commits instead of canceling an in-progress mobile build (`cancel-in-progress: false`). A complete Android/iOS build on the updated head is still pending; do not count canceled runs as passing.

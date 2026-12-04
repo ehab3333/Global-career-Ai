@@ -162,3 +162,27 @@ Use observable public product behavior and published technical documentation fro
 - No database schema/data changes, quota reset, or subscription change.
 - No source was enabled or disabled.
 - No user-facing search behavior was changed by this audit document.
+
+## Implementation progress — first search-quality pass
+
+The following changes have now been committed on the canonical development branch:
+
+- Added a separate Country control and Work mode control (Any Work Mode, Remote, Hybrid, On-site). Remote and Worldwide are no longer represented as country datalist entries.
+- Updated market shortcuts so Remote selects the work-mode filter, while Worldwide clears the country filter without forcing remote-only eligibility.
+- Sent `work_mode` as an independent request field to `smooth-endpoint`.
+- Added one shared backend work-mode predicate for both live provider results and cached database results. On-site results require positive evidence of an on-site mode; unknown mode is not silently treated as on-site. For explicit work-mode filtering, cached descriptions are loaded to improve hybrid/on-site detection.
+- Fixed the known occupation-alias guard: an approved alias found in skills/tags can now qualify as a lower-confidence match when the title is broader, while title aliases retain the higher score.
+- General keyword matching now allows all meaningful query terms to be represented across title and skills/tags, rather than requiring every term to occur in the title.
+- Changed backend and frontend ordering to relevance first, then publication date; the API includes a numeric `relevance_score` for deterministic client ordering.
+- Added Arabic translations for the new filters and shortcuts.
+- Extended `scripts/validate-web.mjs` to reject Remote/Worldwide in the country list and require the independent work-mode and relevance-ranking markers.
+
+### Still open — not represented as completed
+
+- The public endpoint still caps its final ranked candidate pool at 200. The current 10/20/50 UI pagination remains client-side over that pool. True stable server-side pagination/search snapshots are still required.
+- Verified employer jobs are still fetched and ranked in a separate browser-side query. They have not yet been moved into the common server-side candidate pipeline.
+- The advanced semantic matcher still has its separate eligibility predicate and request-time embedding-indexing behavior.
+- Source ingestion is still coupled to user search traffic; a scheduled provider-refresh worker and source health budgets are not yet implemented.
+- Cross-source deduplication still needs canonical application URL identity and conservative multi-location/requisition handling.
+
+These changes are development-branch source only. They have not been deployed to the production website or Supabase Edge Functions. They must pass the repository pre-release workflow and preview smoke tests before any release.

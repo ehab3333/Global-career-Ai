@@ -33,8 +33,18 @@ const arr = (value: unknown): string[] => {
 };
 
 const dateOrNull = (value: unknown): string | null => {
-  if (!value) return null;
-  const d = new Date(String(value));
+  if (value == null || value === "") return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  let d: Date;
+  // Public job APIs frequently publish Unix seconds, while others use
+  // milliseconds or ISO strings. Normalize all three before freshness checks.
+  if (typeof value === "number" || /^\d{10,13}$/.test(raw)) {
+    const epoch = Number(raw);
+    d = new Date(epoch < 1e12 ? epoch * 1000 : epoch);
+  } else {
+    d = new Date(raw);
+  }
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
 
@@ -465,11 +475,11 @@ function keywordRoleAliases(keyword: string, department = ""): string[] {
   const explicitMental = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(q) ||
     /\b(mental|behavioral|behavioural)\b/.test(d);
   const therapistFamilies: Record<string, string[]> = {
-    spa: ["spa therapist","spa therapy","spa practitioner","spa therapeut","spa therapeutin","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist","masajista","مدلك","مدلكة"],
-    physical: ["physical therapist","physiotherapist","physiotherapy","physical therapy","physiotherapeut","physiotherapeutin","kinésithérapeute","fisioterapeuta","sports therapist","athletic therapist","rehabilitation therapist","rehabilitation physiotherapist","occupational therapist","hand therapist","معالج طبيعي","معالجة طبيعية","أخصائي علاج طبيعي","اخصائي علاج طبيعي"],
+    spa: ["spa therapist","spa therapy","spa practitioner","spa therapeut","spa therapeutin","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist","masajista","terapeuta de spa","masajista profesional","مدلك","مدلكة"],
+    physical: ["physical therapist","physiotherapist","physiotherapy","physical therapy","physiotherapeut","physiotherapeutin","kinésithérapeute","fisioterapeuta","fisioterapista","terapeuta ocupacional","physiothérapeute","sports therapist","athletic therapist","rehabilitation therapist","rehabilitation physiotherapist","occupational therapist","hand therapist","معالج طبيعي","معالجة طبيعية","أخصائي علاج طبيعي","اخصائي علاج طبيعي"],
     recreation: ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist","leisure therapist","art therapist","music therapist"],
     mental: ["mental health therapist","psychotherapist","psychological therapist","counselor","counsellor","clinical psychologist","behavioral therapist","behavioural therapist"],
-    all: ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","respiratory therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant","masseur","masseuse","masseurin","spa therapeutin","physiotherapeutin","kinésithérapeute","fisioterapeuta"]
+    all: ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","respiratory therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant","masseur","masseuse","masseurin","spa therapeutin","physiotherapeutin","kinésithérapeute","fisioterapeuta","terapeuta","terapeuta ocupacional","masajista","fisioterapista","physiothérapeute","Physiotherapeut","Physiotherapeutin","Krankengymnast","مدلك","مدلكة","معالج طبيعي","أخصائي علاج طبيعي"]
   };
   if (isTherapist) {
     if (explicitMental) return therapistFamilies.mental;
@@ -488,28 +498,28 @@ function keywordRoleAliases(keyword: string, department = ""): string[] {
     [/\b(recreational therapist|therapeutic recreation|recreation therapy)\b/, ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist"]],
     [/\b(therapist|therapy)\b/, ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant"]],
     [/\b(laboratory|medical laboratory|lab technician|medical technologist)\b/, ["medical laboratory","medical laboratory scientist","medical laboratory technician","lab technician","medical technologist","clinical laboratory scientist"]],
-    [/\b(nurse|nursing)\b/, ["nurse","nursing","registered nurse","staff nurse","nursing assistant"]],
+    [/\b(nurse|nursing)\b/, ["nurse","nursing","registered nurse","staff nurse","nursing assistant","enfermero","enfermera","enfermeria","Pflegefachkraft","Krankenschwester","Krankenpfleger","infirmier","infirmière","infermiere","enfermeiro","ممرض","ممرضة"]],
     [/\b(physician|doctor|medical doctor)\b/, ["physician","medical doctor","doctor","general practitioner","medical specialist"]],
-    [/\b(engineer|engineering)\b/, ["engineer","engineering","engineering specialist","engineering technician"]],
-    [/\b(civil engineer|civil engineering)\b/, ["civil engineer","civil engineering","structural engineer","site engineer","construction engineer"]],
-    [/\b(mechanical engineer|mechanical engineering)\b/, ["mechanical engineer","mechanical engineering","hvac engineer","maintenance engineer"]],
-    [/\b(electrical engineer|electrical engineering)\b/, ["electrical engineer","electrical engineering","electronic engineer","power systems engineer"]],
-    [/\b(architect|architecture)\b/, ["architect","architecture","architectural designer","bim architect"]],
-    [/\b(hotel manager|hospitality|hotel operations)\b/, ["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]],
+    [/\b(engineer|engineering)\b/, ["engineer","engineering","engineering specialist","engineering technician","ingeniero","ingeniera","ingenieria","Ingenieur","Ingenieurin","ingénieur","ingénieure","ingegnere","engenheiro","مهندس"]],
+    [/\b(civil engineer|civil engineering)\b/, ["civil engineer","civil engineering","structural engineer","site engineer","construction engineer","ingeniero civil","ingeniera civil","ingeniero de obra civil","Bauingenieur","Bauingenieurin","ingénieur civil","ingegnere civile","engenheiro civil","مهندس مدني"]],
+    [/\b(mechanical engineer|mechanical engineering)\b/, ["mechanical engineer","mechanical engineering","hvac engineer","maintenance engineer","ingeniero mecanico","ingeniera mecanica","Maschinenbauingenieur","Maschinenbauingenieurin","ingénieur mécanique","ingegnere meccanico","engenheiro mecânico","مهندس ميكانيكا"]],
+    [/\b(electrical engineer|electrical engineering)\b/, ["electrical engineer","electrical engineering","electronic engineer","power systems engineer","ingeniero electrico","ingeniera electrica","Elektroingenieur","Elektroingenieurin","ingénieur électricien","ingegnere elettrico","engenheiro eletricista","مهندس كهرباء"]],
+    [/\b(architect|architecture)\b/, ["architect","architecture","architectural designer","bim architect","arquitecto","arquitecta","Architekt","Architektin","architecte","architetto","arquiteto","مهندس معماري"]],
+    [/\b(hotel manager|hospitality|hotel operations)\b/, ["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager","gerente de hotel","director de hotel","Hoteldirektor","Hotelmanager","directeur d'hôtel","مدير فندق"]],
     [/\b(spa manager|spa director)\b/, ["spa manager","spa director","spa operations manager","wellness manager","spa supervisor"]],
-    [/\b(product manager|product management|product owner|product lead)\b/, ["product manager", "product management", "product owner", "product lead"]],
-    [/\b(software engineer|software developer|software development)\b/, ["software engineer", "software developer", "software development"]],
+    [/\b(product manager|product management|product owner|product lead)\b/, ["product manager", "product management", "product owner", "product lead","gerente de producto","responsable de producto","Produktmanager","Produktmanagerin","chef de produit","responsable produit","responsabile di prodotto","gerente de produto","مدير منتج"]],
+    [/\b(software engineer|software developer|software development)\b/, ["software engineer", "software developer", "software development","ingeniero de software","desarrollador de software","programador","Softwareentwickler","Softwareentwicklerin","développeur logiciel","ingénieur logiciel","sviluppatore software","desenvolvedor de software","engenheiro de software","مهندس برمجيات","مطور برمجيات"]],
     [/\b(front end|frontend developer|frontend engineer)\b/, ["frontend", "front end", "front end developer", "frontend developer", "frontend engineer"]],
     [/\b(back end|backend developer|backend engineer)\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
     [/\b(data analyst|data analysis)\b/, ["data analyst", "data analysis", "business data analyst"]],
     [/\b(data scientist|data science)\b/, ["data scientist", "data science"]],
-    [/\b(project manager|project management)\b/, ["project manager", "project management", "project lead"]],
+    [/\b(project manager|project management)\b/, ["project manager", "project management", "project lead","jefe de proyecto","gestor de proyectos","Projektmanager","Projektleiter","chef de projet","responsable de projet","responsabile di progetto","gerente de projetos","مدير مشروع"]],
     [/\b(operations manager|operations management)\b/, ["operations manager", "operations management", "operations lead"]],
     [/\b(marketing manager|digital marketing)\b/, ["marketing manager", "digital marketing", "marketing specialist"]],
     [/\b(customer success|client success)\b/, ["customer success", "client success"]],
     [/\b(customer service|customer support)\b/, ["customer service", "customer support", "customer care"]],
     [/\b(hotel manager|hospitality manager)\b/, ["hotel manager", "hospitality manager", "hotel operations manager"]],
-    [/\b(accountant|accounting)\b/, ["accountant", "accounting", "financial accountant"]],
+    [/\b(accountant|accounting)\b/, ["accountant", "accounting", "financial accountant","contable","contador","contadora","contabilidad","Buchhalter","Buchhalterin","comptable","contabile","contador","محاسب"]],
     [/\b(physical therapist|physiotherapist|physiotherapy)\b/, ["physical therapist", "physiotherapist", "physiotherapy"]],
     [/\b(human resources|hr manager|people operations)\b/, ["human resources", "hr manager", "people operations"]],
     [/\b(recreation|leisure|activities manager|guest activities|sports and recreation|sports coaching|spa and recreation|wellness manager|entertainment manager|animation manager)\b/, [
@@ -529,11 +539,54 @@ function keywordRoleAliases(keyword: string, department = ""): string[] {
     ]],
     [/\b(spa manager|spa management)\b/, ["spa manager", "spa management", "spa director", "spa operations manager", "wellness manager"]],
   ];
-  for (const [pattern, aliases] of groups) {
-    if (pattern.test(q)) return aliases.map(alias => normalizeSearchText(alias)).sort((a, b) => b.length - a.length);
+  // Prefer the most specific matching occupation family. Generic patterns
+  // such as "engineer" must not shadow "software engineer", "civil engineer",
+  // "mechanical engineer", or other specialized roles.
+  const matchingGroups = groups
+    .filter(([pattern]) => pattern.test(q))
+    .sort((a, b) => b[0].source.length - a[0].source.length);
+  if (matchingGroups.length) {
+    return matchingGroups[0][1]
+      .map(alias => normalizeSearchText(alias))
+      .sort((a, b) => b.length - a.length);
   }
   return [];
 }
+async function fetchJobicyJobs(keyword: string, country: string): Promise<any> {
+  const url = new URL("https://jobicy.com/api/jobs");
+  url.searchParams.set("count", "100");
+  url.searchParams.set("tag", jobicySearchTag(keyword));
+  const requested = normalizeSearchText(country);
+  const remoteOnly = ["remote", "remote work", "worldwide", "anywhere", "global"].includes(requested);
+  if (remoteOnly) {
+    url.searchParams.set("geo", "anywhere");
+  } else if (country) {
+    // Jobicy changes its supported geo slugs. Resolve the current taxonomy
+    // instead of guessing a slug (unsupported values produce HTTP 400).
+    try {
+      const taxonomy = await fetchJson("https://jobicy.com/api/jobs?get=locations");
+      const locations = Array.isArray(taxonomy?.locations) ? taxonomy.locations : [];
+      const target = normalizeSearchText(country);
+      const aliases: Record<string, string[]> = {
+        "usa": ["usa", "united states", "united states of america"],
+        "uk": ["uk", "united kingdom", "great britain"],
+        "uae": ["uae", "united arab emirates"],
+      };
+      const accepted = new Set([target, ...(aliases[target] ?? [])]);
+      const match = locations.find((item: any) =>
+        accepted.has(normalizeSearchText(item.geoName)) ||
+        accepted.has(normalizeSearchText(item.geoSlug))
+      );
+      if (match?.geoSlug) url.searchParams.set("geo", String(match.geoSlug));
+      // If the country is not currently supported by Jobicy, leave geo unset.
+      // The shared eligibility filter will still enforce the requested country.
+    } catch {
+      // A taxonomy outage must not turn an otherwise usable feed into HTTP 400.
+    }
+  }
+  return await fetchJson(url.toString());
+}
+
 function jobicyGeoSlug(country: string): string {
   const normalized = normalizeSearchText(country);
   const aliases: Record<string, string> = {
@@ -589,7 +642,6 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
   const aliases = keywordRoleAliases(keyword, department).map(normalizeSearchText);
-
   const genericTherapist = /\b(therapist|therapy|therapeut(?:e|in|en)?|therapeute|terapeuta)\b/.test(query) ||
     /(معالج|معالجة|علاج طبيعي|مدلك|مدلكة)/.test(query);
   const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags);
@@ -604,12 +656,14 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
   // otherwise valid occupation disappear from the global search.
   const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
   const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
+  // When a known occupation family exists, its approved title synonyms are
+  // authoritative; broad token overlap must not mix adjacent professions.
+  if (aliases.length && !titleAlias) return 0;
   if ((titleAlias || tagAlias) &&
       !(/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query)) &&
       /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
-  if (titleAlias || tagAlias) {
-    return titleAlias ? 180 + Math.min(20, titleAlias.length)
-      : 120 + Math.min(15, (tagAlias ?? "").length);
+  if (titleAlias) {
+    return 180 + Math.min(20, titleAlias.length);
   }
 
   // General occupation matching applies to every profession, not only a
@@ -661,6 +715,9 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     ));
   const titleHits = terms.filter(term => termMatches(term, titleTokens)).length;
   const tagHits = terms.filter(term => termMatches(term, tagTokens)).length;
+  // Require every meaningful search term to be represented in the title.
+  // Tags may improve ranking, but cannot turn an unrelated title into a match.
+  if (titleHits < terms.length) return 0;
   const coverage = (titleHits * 2 + tagHits * 1.5) / (terms.length * 2);
   const minimumCoverage = terms.length === 1 ? 0.8 : 0.75;
   if (coverage < minimumCoverage || (!titleHits && !tagHits)) return 0;
@@ -898,6 +955,87 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
 
     return await readJsonWithLimit(response);
   });
+}
+
+async function fetchKarriereNRWJobs(keyword: string): Promise<any[]> {
+  const q = normalizeSearchText(keyword);
+  const germanTerms: Record<string, string[]> = {
+    "software engineer": ["Softwareentwickler", "Software Engineer"],
+    "software developer": ["Softwareentwickler", "Programmierer"],
+    "project manager": ["Projektmanager", "Projektleiter"],
+    "product manager": ["Produktmanager"],
+    therapist: ["Physiotherapeut", "Ergotherapeut"],
+    "physical therapist": ["Physiotherapeut", "Ergotherapeut"],
+    physiotherapist: ["Physiotherapeut"],
+    nurse: ["Pflegefachkraft", "Krankenpfleger"],
+    accountant: ["Buchhalter", "Finanzbuchhalter"],
+    "civil engineer": ["Bauingenieur", "Bauprojektleiter"],
+    "mechanical engineer": ["Maschinenbauingenieur"],
+    "electrical engineer": ["Elektroingenieur"],
+    architect: ["Architekt", "Architektin"],
+    "hotel manager": ["Hotelmanager", "Hoteldirektor"],
+  };
+  const terms = [...new Set([...(germanTerms[q] ?? []), keyword])].slice(0, 3);
+  const searches = await Promise.allSettled(terms.map(async (term) => {
+    const searchUrl = new URL("https://api.karriere.nrw/v1.0/opennrw/suche");
+    searchUrl.searchParams.set("text", term);
+    searchUrl.searchParams.set("page", "1");
+    return await fetchJson(searchUrl.toString());
+  }));
+  const uniqueItems = new Map<string, any>();
+  for (const result of searches) {
+    if (result.status !== "fulfilled") continue;
+    for (const item of result.value?.items ?? []) {
+      if (item?.uuid && (!item.jobtype || item.jobtype === "joboffer")) {
+        uniqueItems.set(String(item.uuid), item);
+      }
+    }
+  }
+  const details = await Promise.allSettled([...uniqueItems.values()].slice(0, 15)
+    .map(async (item: any) => {
+      const detailUrl = "https://api.karriere.nrw/v1.0/opennrw/stellenausschreibungen/" +
+        encodeURIComponent(String(item.uuid)) + "/";
+      const detail = await fetchJson(detailUrl);
+      return { ...detail, _search: item };
+    }));
+  return details.filter((r: any) => r.status === "fulfilled").map((r: any) => r.value);
+}
+
+async function fetchECYLJobs(keyword: string): Promise<any[]> {
+  const q = normalizeSearchText(keyword);
+  const spanishTerms: Record<string, string[]> = {
+    therapist: ["terapeuta", "fisioterapeuta", "terapeuta ocupacional"],
+    "physical therapist": ["fisioterapeuta", "terapeuta ocupacional", "terapeuta"],
+    physiotherapist: ["fisioterapeuta", "terapeuta ocupacional"],
+    "software engineer": ["ingeniero de software", "desarrollador de software", "programador"],
+    engineer: ["ingeniero", "ingeniera", "ingenieria"],
+    "civil engineer": ["ingeniero civil", "ingeniera civil", "ingeniero de obra civil"],
+    "mechanical engineer": ["ingeniero mecanico", "ingeniera mecanica"],
+    "electrical engineer": ["ingeniero electrico", "ingeniera electrica"],
+    accountant: ["contable", "contador", "contadora", "contabilidad"],
+    nurse: ["enfermero", "enfermera", "enfermeria"],
+    "product manager": ["gerente de producto", "responsable de producto", "product manager"],
+    "project manager": ["jefe de proyecto", "gestor de proyectos", "project manager"],
+    "hotel manager": ["gerente de hotel", "director de hotel", "hosteleria"],
+    architect: ["arquitecto", "arquitecta", "arquitectura"],
+  };
+  const terms = [...new Set([...(spanishTerms[q] ?? []), keyword])].filter(Boolean).slice(0, 3);
+  const batches = await Promise.allSettled(terms.map(async (term) => {
+    const url = new URL("https://analisis.datosabiertos.jcyl.es/api/explore/v2.1/catalog/datasets/ofertas-de-empleo/records");
+    url.searchParams.set("limit", "50");
+    url.searchParams.set("order_by", "fecha_publicacion desc");
+    url.searchParams.set("where", `search(titulo, '${term.replace(/'/g, "''")}')`);
+    return await fetchJson(url.toString());
+  }));
+  const unique = new Map<string, any>();
+  for (const result of batches) {
+    if (result.status !== "fulfilled") continue;
+    for (const row of result.value?.results ?? []) {
+      const id = clean(row.identificador, 100);
+      if (id && !unique.has(id)) unique.set(id, row);
+    }
+  }
+  return [...unique.values()];
 }
 
 
@@ -1498,6 +1636,84 @@ async function fetchRegisteredEmployerJobs(sourceRow: any): Promise<any[]> {
 }
 
 
+function normalizeKarriereNRW(data: any[]): any[] {
+  return (Array.isArray(data) ? data : []).map((detail: any) => {
+    const search = detail._search ?? {};
+    const listingUrl = clean(detail.url, 1000);
+    const directApply = clean(detail.jetzt_bewerben, 1000);
+    const location = clean([
+      detail.ort || detail.dienststelle?.ort || search.location,
+      "Nordrhein-Westfalen", "Germany",
+    ].filter(Boolean).join(", "), 250);
+    const description = decodeAccorHtml(String(detail.stellenbeschreibung ?? ""));
+    const employer = clean(
+      detail.ausschreibende_behoerde || detail.behoerde ||
+      detail.dienststelle?.benennung_dienststelle || search.authority || "", 200,
+    );
+    return {
+      source: "Germany Karriere.NRW Open Data",
+      external_id: clean(detail.uuid || search.uuid, 100),
+      title: clean(detail.titel_der_stelle || search.title, 250),
+      company: employer,
+      location, raw_country: "Germany", country: "Germany",
+      description: clean(description, 5000),
+      url: isValidHttpUrl(directApply) ? directApply : listingUrl,
+      source_listing_url: listingUrl,
+      type: arr(detail.arbeitszeit),
+      tags: [...arr(detail.taetigkeitsfeld), ...arr(detail.interessensgebiete)],
+      seniority: clean(detail.laufbahngruppe, 100),
+      posted: detail.erscheinungsdatum || search.published || null,
+      remote: false, is_remote: false,
+      salary_min: null, salary_max: null, currency: null,
+    };
+  }).filter((job: any) =>
+    job.external_id && job.title && job.company && job.description.length >= 80 &&
+    isValidHttpUrl(job.url) && isValidHttpUrl(job.source_listing_url)
+  );
+}
+
+function inferECYLEmployer(description: string): string {
+  const text = decodeAccorHtml(description);
+  const patterns = [
+    /(?:empresa|empleador(?:a)?)\s*[:：-]\s*([^.;,\n]{3,100})/i,
+    /para\s+(?:la\s+)?empresa\s+(?:de\s+)?([^.;,\n]{3,100})/i,
+    /convoca\s*[:：-]\s*([^.;,\n]{3,100})/i,
+    /((?:Ayuntamiento|Diputación|Universidad|Hospital|Residencia)\s+(?:de|del|la)?\s*[^.;,\n]{2,80})/i,
+  ];
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match?.[1]) return clean(match[1], 180);
+  }
+  return "";
+}
+
+function normalizeECYL(data: any[]): any[] {
+  return (Array.isArray(data) ? data : []).map((row: any) => {
+    const description = decodeAccorHtml(String(row.descripcion ?? ""));
+    const employer = inferECYLEmployer(String(row.descripcion ?? ""));
+    const listingUrl = clean(row.enlace_al_contenido, 1000);
+    const location = clean([
+      row.localidad_asset0, row.provincia, "Castilla y León", "Spain",
+    ].filter(Boolean).join(", "), 250);
+    return {
+      source: "Spain ECYL Open Vacancies",
+      external_id: clean(row.identificador, 100),
+      title: clean(row.titulo, 250),
+      company: employer,
+      location, raw_country: "Spain", country: "Spain",
+      description: clean(description, 5000),
+      url: listingUrl, source_listing_url: listingUrl,
+      type: arr(row.tipo_contrato || row.jornada), tags: [], seniority: "",
+      posted: row.fecha_publicacion || row.actualizacionmetadatos || null,
+      remote: false, is_remote: false,
+      salary_min: null, salary_max: null, currency: null,
+    };
+  }).filter((job: any) =>
+    job.external_id && job.title && job.company && job.description.length >= 80 &&
+    isValidHttpUrl(job.url)
+  );
+}
+
 function normalizeSwedenJobAdLinks(data: any): any[] {
   const hits = Array.isArray(data?.hits) ? data.hits : [];
   return hits.map((hit: any) => {
@@ -1921,7 +2137,9 @@ Deno.serve(async (req) => {
   const isWithinPostedRange = (job: any): boolean => {
     const rawDate = job.posted ?? job.source_published_at ?? job.published_at ?? null;
     if (!rawDate) return false;
-    const timestamp = new Date(rawDate).getTime();
+    const normalizedDate = dateOrNull(rawDate);
+    if (!normalizedDate) return false;
+    const timestamp = new Date(normalizedDate).getTime();
     return Number.isFinite(timestamp) && timestamp >= postedCutoffMs && timestamp <= Date.now() + 24 * 60 * 60 * 1000;
   };
   const page = Math.max(1, Math.min(10000, Number.parseInt(String(payload.page ?? "1"), 10) || 1));
@@ -2021,6 +2239,18 @@ Deno.serve(async (req) => {
 
     // JobAd Links is a CC0, no-key search API and includes job-board ads
     // beyond Platsbanken. Its records link users to the original publisher.
+    const isGermanySearch = !country || ["germany", "de"].includes(normalizedRequestedCountry);
+    if (isGermanySearch && enabled.has("germany karriere.nrw open data")) {
+      tasks.push(fetchKarriereNRWJobs(keyword));
+      taskNames.push("Germany Karriere.NRW Open Data");
+    }
+
+    const isSpainSearch = !country || ["spain", "es", "espana"].includes(normalizedRequestedCountry);
+    if (isSpainSearch && enabled.has("spain ecyl open vacancies")) {
+      tasks.push(fetchECYLJobs(keyword));
+      taskNames.push("Spain ECYL Open Vacancies");
+    }
+
     if (isSwedenSearch && enabled.has("sweden jobad links")) {
       const queries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 2)])].slice(0, 3);
       for (const roleQuery of queries) {
@@ -2085,18 +2315,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("jobicy")) {
-      const url = new URL("https://jobicy.com/api/jobs");
-      url.searchParams.set("count", "50");
-      url.searchParams.set("tag", jobicySearchTag(keyword));
-
-      const remoteOnlySearch = ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country));
-      if (country && !remoteOnlySearch) {
-        url.searchParams.set("geo", jobicyGeoSlug(country));
-      } else if (remoteOnlySearch) {
-        url.searchParams.set("geo", "anywhere");
-      }
-
-      tasks.push(fetchJson(url.toString()));
+      tasks.push(fetchJobicyJobs(keyword, country));
       taskNames.push("Jobicy");
     }
 
@@ -2258,7 +2477,11 @@ Deno.serve(async (req) => {
       const beforeNormalize = rawJobs.length;
 
       try {
-        if (source === "Sweden JobAd Links") {
+        if (source === "Germany Karriere.NRW Open Data") {
+          rawJobs.push(...normalizeKarriereNRW(value));
+        } else if (source === "Spain ECYL Open Vacancies") {
+          rawJobs.push(...normalizeECYL(value));
+        } else if (source === "Sweden JobAd Links") {
           rawJobs.push(...normalizeSwedenJobAdLinks(value));
         } else if (source === "Sweden Platsbanken") {
           rawJobs.push(...normalizeSwedenJobTech(value));

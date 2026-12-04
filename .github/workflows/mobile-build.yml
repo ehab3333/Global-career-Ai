@@ -10,6 +10,7 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/**'
       - 'icons/**'
+      - 'supabase/functions/**'
       - '.github/workflows/mobile-build.yml'
   pull_request:
     branches: [main, release-readiness]

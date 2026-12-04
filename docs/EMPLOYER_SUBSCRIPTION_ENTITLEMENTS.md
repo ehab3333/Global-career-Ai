@@ -115,3 +115,5 @@ All 24 original applied migration files have been recovered and verified byte-fo
 - After Stripe returns a valid Checkout Session, the Edge Function attaches its session ID to the reserved organization trial claim through a service-role-only RPC.
 - Signed `checkout.session.completed` and `checkout.session.expired` events reconcile only the matching session ID (or attach it when the response-to-database step was interrupted). This prevents a different session carrying stale or mismatched metadata from consuming or releasing a claim.
 - If Stripe created a session but the attachment RPC fails, the endpoint does not release the claim; it returns a reconciliation-pending error and relies on the signed lifecycle webhook / lease recovery.
+
+- Session attachment is idempotent for both reserved and already-consumed claims, covering the race where Stripe's signed completion webhook arrives before the checkout endpoint finishes its post-response database update.

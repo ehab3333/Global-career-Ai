@@ -12,7 +12,7 @@ on:
       - 'icons/**'
       - '.github/workflows/mobile-build.yml'
   pull_request:
-    branches: [main]
+    branches: [main, release-readiness]
     paths:
       - 'index.html'
       - 'package.json'

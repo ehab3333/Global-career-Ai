@@ -99,3 +99,6 @@ All 24 original applied migration files have been recovered and verified byte-fo
 
 - Reservation recovery was tightened: the database claim lease is 24 hours, Stripe Checkout expires after 30 minutes, and signed `checkout.session.completed` / `checkout.session.expired` events consume or release the claim. The subscription webhook independently validates and consumes the matching claim, with Stripe event idempotency preserved.
 - Static source review confirms the reservation occurs before the Stripe API call, annual plans do not receive a trial, ambiguous network outcomes retain the reservation, and API roles have no direct access to the private claim table.
+
+- Stripe Dashboard webhook configuration must subscribe to `checkout.session.completed` and `checkout.session.expired` in addition to the existing subscription lifecycle events; otherwise abandoned trial reservations are reclaimed only by the 24-hour lease. This event configuration has not been changed in production.
+- CI run #114 was cancelled before jobs were created/started. Do not count it as a passing build; the previous complete pass remains run #109 (3/3).

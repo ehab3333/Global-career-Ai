@@ -1486,6 +1486,44 @@ async function fetchRegisteredEmployerJobs(sourceRow: any): Promise<any[]> {
   }).filter(Boolean);
 }
 
+
+function normalizeSwedenJobAdLinks(data: any): any[] {
+  const hits = Array.isArray(data?.hits) ? data.hits : [];
+  return hits.map((hit: any) => {
+    const address = Array.isArray(hit.workplace_addresses) ? hit.workplace_addresses[0] : null;
+    const sourceLink = Array.isArray(hit.source_links) ? hit.source_links.find((x: any) => isValidHttpUrl(x?.url)) : null;
+    const url = clean(sourceLink?.url, 1000);
+    const location = clean([address?.municipality, address?.region, address?.country || "Sweden"].filter(Boolean).join(", "), 250);
+    const field = clean(hit.occupation_field?.label, 120);
+    const group = clean(hit.occupation_group?.label, 120);
+    const posted = dateOrNull(hit.publication_date);
+    const description = clean(hit.brief || "", 4000);
+    return {
+      source: "Sweden JobAd Links",
+      external_id: clean(hit.id, 300),
+      title: clean(hit.headline, 250),
+      company: clean(hit.employer?.name, 200),
+      location: location || "Sweden",
+      raw_country: "Sweden",
+      country: "Sweden",
+      description,
+      url,
+      source_listing_url: url,
+      type: [],
+      tags: [field, group].filter(Boolean),
+      seniority: "",
+      posted,
+      salary_min: null,
+      salary_max: null,
+      currency: null,
+      remote: false,
+      is_remote: false,
+    };
+  }).filter((job: any) => job.external_id && job.title && job.company &&
+    job.description.length >= 20 && isValidHttpUrl(job.url) &&
+    new URL(job.url).hostname.endsWith("arbetsformedlingen.se"));
+}
+
 function normalizeLeverSpotify(data: any): any[] {
   const rows = Array.isArray(data) ? data : [];
   const countryNames: Record<string, string> = {
@@ -1952,6 +1990,23 @@ Deno.serve(async (req) => {
     // Sweden's Public Employment Service publishes a public JobSearch API.
     // Its job ads are CC0; query only on a user-initiated Sweden search.
     const isSwedenSearch = ["sweden", "sverige", "se"].includes(normalizedRequestedCountry);
+
+    // JobAd Links is a CC0, no-key search API and includes job-board ads
+    // beyond Platsbanken. Its records link users to the original publisher.
+    if (isSwedenSearch && enabled.has("sweden jobad links")) {
+      const queries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 2)])].slice(0, 3);
+      for (const roleQuery of queries) {
+        const jobLinksUrl = new URL("https://links.api.jobtechdev.se/joblinks");
+        jobLinksUrl.searchParams.set("q", roleQuery);
+        jobLinksUrl.searchParams.set("sort", "pubdate-desc");
+        jobLinksUrl.searchParams.set("limit", "100");
+        jobLinksUrl.searchParams.set("offset", "0");
+        jobLinksUrl.searchParams.set("published-after", new Date(postedCutoffMs).toISOString().slice(0, 19));
+        tasks.push(fetchJson(jobLinksUrl.toString()));
+        taskNames.push("Sweden JobAd Links");
+      }
+    }
+
     if (isSwedenSearch && enabled.has("sweden platsbanken")) {
       const swedenUrl = new URL("https://jobsearch.api.jobtechdev.se/search");
       swedenUrl.searchParams.set("q", keyword);
@@ -2175,7 +2230,9 @@ Deno.serve(async (req) => {
       const beforeNormalize = rawJobs.length;
 
       try {
-        if (source === "Sweden Platsbanken") {
+        if (source === "Sweden JobAd Links") {
+          rawJobs.push(...normalizeSwedenJobAdLinks(value));
+        } else if (source === "Sweden Platsbanken") {
           rawJobs.push(...normalizeSwedenJobTech(value));
         } else if (source === "USAJOBS") {
           rawJobs.push(...normalizeUSAJobs(value));

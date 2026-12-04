@@ -148,7 +148,7 @@ begin
   insert into private.employer_trial_claims (
     organization_id, claim_id, claim_status, reserved_until
   ) values (
-    p_organization_id, p_claim_id, 'reserved', pg_catalog.now() + interval '35 minutes'
+    p_organization_id, p_claim_id, 'reserved', pg_catalog.now() + interval '24 hours'
   )
   on conflict (organization_id) do update
     set claim_id = excluded.claim_id,

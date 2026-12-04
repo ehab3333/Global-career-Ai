@@ -87,3 +87,12 @@ All 24 original applied migration files have been recovered and verified byte-fo
 - The live `employer_jobs` update policy still permits `draft` to `pending_review` through the Data API. The replacement policy and server submission RPC remain unapplied until the coordinated Edge Function + frontend rollout is ready.
 
 - The live `private` schema intentionally has no `USAGE` grant for `service_role` or `authenticated`. The proposal now keeps employer billing tables and the entitlement helper inaccessible to API roles; only the owner-controlled SECURITY DEFINER RPCs expose the narrow required operations. The Stripe webhook's direct database connection remains server-side.
+
+
+## Atomic one-time monthly trial reservation (branch implementation)
+
+- Added a private organization-keyed trial-claim table and service-role-only acquire/release RPCs to the SQL proposal.
+- The monthly checkout Edge Function now atomically reserves the organization's only trial before creating a Stripe session; annual plans never reserve or receive a trial.
+- Stripe Checkout sessions are capped at 30 minutes while the reservation lease is 35 minutes. A definitive Stripe HTTP rejection releases the reservation. Network timeouts and ambiguous responses deliberately retain the lease to avoid creating a second trial if Stripe actually created the session.
+- The trial claim ID is attached to signed Stripe subscription metadata. The webhook consumes the matching claim transactionally and rejects a trial subscription whose claim does not match the organization.
+- These are branch/source changes only. The SQL remains a proposal; no production schema, Stripe configuration, checkout or webhook deployment was changed.

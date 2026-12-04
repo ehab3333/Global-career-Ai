@@ -27,11 +27,9 @@ Requirements: Node.js 24+, Android Studio/Android SDK for Android, and macOS wit
 
 ```bash
 npm install
-npm run mobile:sync
-npx cap add android   # first time only
-npx cap add ios       # first time only
-npm run mobile:sync
+npm run mobile:init   # generates Android/iOS projects if missing, then syncs
 npm run test:web
+npm run mobile:sync   # repeat after changing index.html
 npx cap doctor
 ```
 

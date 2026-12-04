@@ -12,7 +12,8 @@
     "test:web": "node scripts/validate-web.mjs",
     "mobile:doctor": "cap doctor",
     "android:debug": "npm run mobile:sync && cd android && ./gradlew assembleDebug",
-    "ios:sync": "npm run mobile:sync"
+    "ios:sync": "npm run mobile:sync",
+    "mobile:init": "node scripts/init-mobile.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^9.0.0"

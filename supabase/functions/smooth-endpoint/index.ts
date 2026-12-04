@@ -459,7 +459,6 @@ function normalizeSearchText(value: unknown): string {
 function keywordRoleAliases(keyword: string): string[] {
   const q = normalizeSearchText(keyword);
   const groups: [RegExp, string[]][] = [
-    [/\b(therapist|therapy)\b/, ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant"]],
     [/\b(massage therapist|massage therapy|massage practitioner|massage)\b/, ["massage therapist","massage therapy","massage practitioner","massage therapist spa","spa massage therapist","body therapist","bodywork therapist","masseur","masseuse"]],
     [/\b(spa therapist|spa therapy|spa practitioner|spa)\b/, ["spa therapist","spa therapy","spa practitioner","massage therapist","wellness therapist","hydrotherapist","beauty therapist","spa attendant","spa receptionist"]],
     [/\b(physical therapist|physiotherapist|physiotherapy|physical therapy)\b/, ["physical therapist","physiotherapist","physiotherapy","physical therapy","sports therapist","rehabilitation therapist","rehabilitation physiotherapist"]],
@@ -467,6 +466,7 @@ function keywordRoleAliases(keyword: string): string[] {
     [/\b(rehabilitation therapist|rehabilitation therapy|rehabilitation)\b/, ["rehabilitation therapist","rehabilitation therapy","rehabilitation specialist","physical therapist","physiotherapist","occupational therapist"]],
     [/\b(occupational therapist|occupational therapy)\b/, ["occupational therapist","occupational therapy","occupational therapy assistant"]],
     [/\b(recreational therapist|therapeutic recreation|recreation therapy)\b/, ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist"]],
+    [/\b(therapist|therapy)\b/, ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant"]],
     [/\b(laboratory|medical laboratory|lab technician|medical technologist)\b/, ["medical laboratory","medical laboratory scientist","medical laboratory technician","lab technician","medical technologist","clinical laboratory scientist"]],
     [/\b(nurse|nursing)\b/, ["nurse","nursing","registered nurse","staff nurse","nursing assistant"]],
     [/\b(physician|doctor|medical doctor)\b/, ["physician","medical doctor","doctor","general practitioner","medical specialist"]],

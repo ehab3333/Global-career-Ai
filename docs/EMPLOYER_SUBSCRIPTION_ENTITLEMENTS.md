@@ -93,7 +93,7 @@ All 24 original applied migration files have been recovered and verified byte-fo
 
 - Added a private organization-keyed trial-claim table and service-role-only acquire/release RPCs to the SQL proposal.
 - The monthly checkout Edge Function now atomically reserves the organization's only trial before creating a Stripe session; annual plans never reserve or receive a trial.
-- Stripe Checkout sessions are capped at 30 minutes while the reservation lease is 35 minutes. A definitive Stripe HTTP rejection releases the reservation. Network timeouts and ambiguous responses deliberately retain the lease to avoid creating a second trial if Stripe actually created the session.
+- Stripe Checkout sessions are configured to expire after 30 minutes; the database reservation lease is 24 hours as a recovery backstop. A definitive Stripe 4xx rejection releases the reservation. Network timeouts, malformed success responses, and Stripe 5xx responses retain the lease because the session-creation outcome may be ambiguous.
 - The trial claim ID is attached to signed Stripe subscription metadata. The webhook consumes the matching claim transactionally and rejects a trial subscription whose claim does not match the organization.
 - These are branch/source changes only. The SQL remains a proposal; no production schema, Stripe configuration, checkout or webhook deployment was changed.
 

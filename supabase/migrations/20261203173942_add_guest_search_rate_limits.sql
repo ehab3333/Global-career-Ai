@@ -1,4 +1,4 @@
--- Mirrors Supabase migration 20261203173942_add_guest_search_rate_limits.
+
 create table if not exists private.guest_search_rate_limits (
   key_hash text primary key,
   minute_window timestamptz not null,
@@ -16,7 +16,7 @@ revoke all on table private.guest_search_rate_limits from public, anon, authenti
 
 create or replace function public.consume_guest_search_rate_limit(
   p_key_hash text,
-  p_per_minute integer default 4,
+  p_per_minute integer default 8,
   p_per_hour integer default 60
 )
 returns table (
@@ -48,12 +48,25 @@ begin
   values
     (p_key_hash, v_minute, 1, v_hour, 1, v_now)
   on conflict (key_hash) do update set
-    minute_count = case when current_limit.minute_window < v_minute then 1 else current_limit.minute_count + 1 end,
-    minute_window = case when current_limit.minute_window < v_minute then v_minute else current_limit.minute_window end,
-    hour_count = case when current_limit.hour_window < v_hour then 1 else current_limit.hour_count + 1 end,
-    hour_window = case when current_limit.hour_window < v_hour then v_hour else current_limit.hour_window end,
+    minute_count = case
+      when current_limit.minute_window < v_minute then 1
+      else current_limit.minute_count + 1
+    end,
+    minute_window = case
+      when current_limit.minute_window < v_minute then v_minute
+      else current_limit.minute_window
+    end,
+    hour_count = case
+      when current_limit.hour_window < v_hour then 1
+      else current_limit.hour_count + 1
+    end,
+    hour_window = case
+      when current_limit.hour_window < v_hour then v_hour
+      else current_limit.hour_window
+    end,
     updated_at = v_now
-  returning minute_count, hour_count into v_minute_count, v_hour_count;
+  returning minute_count, hour_count
+    into v_minute_count, v_hour_count;
 
   if v_minute_count > p_per_minute then
     v_retry := greatest(1, ceil(extract(epoch from (v_minute + interval '1 minute' - v_now)))::integer);
@@ -62,7 +75,8 @@ begin
   end if;
 
   if random() < 0.01 then
-    delete from private.guest_search_rate_limits where updated_at < v_now - interval '48 hours';
+    delete from private.guest_search_rate_limits
+    where updated_at < v_now - interval '48 hours';
   end if;
 
   return query select
@@ -75,3 +89,4 @@ $$;
 
 revoke all on function public.consume_guest_search_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.consume_guest_search_rate_limit(text, integer, integer) to service_role;
+

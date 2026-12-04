@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Global Career AI — discover global jobs, build your CV and track applications.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Global Career AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://global-career-ai.vercel.app/">
@@ -29,14 +36,15 @@
      crossorigin="anonymous"></script>
 <title>Global Career AI | Your Career. Your World.</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.117.2"></script>
 <!-- CV parsing happens locally in this browser. The original file is never uploaded. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <style>
 :root{--bg:#08111f;--panel:#111e30;--panel2:#0d1929;--text:#edf4ff;--muted:#9aabc1;--blue:#4388ff;--teal:#35c995;--line:#263951;--red:#ff7777;--gold:#f2c66d}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;min-height:100%}body{min-height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,Arial,sans-serif}
 a{color:#83b4ff}header{position:sticky;top:0;z-index:5;background:#08111fee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.logo{font-size:21px;font-weight:800;color:#75aaff}nav{display:flex;gap:15px;flex-wrap:wrap}nav a{color:var(--muted);text-decoration:none;font-size:14px}nav a:hover{color:white}
+.logo{font-size:21px;font-weight:800;color:#75aaff}nav{display:flex;gap:15px;flex-wrap:wrap}nav a{color:var(--muted);text-decoration:none;font-size:14px}nav a:hover{color:var(--text)}nav a.nav-employer-button{display:inline-flex;align-items:center;padding:0;border:0;border-radius:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:400;box-shadow:none}nav a.nav-employer-button:hover{background:transparent;color:var(--text);border:0}
 main{max-width:1120px;margin:auto;padding:26px 16px 60px}.hero{text-align:center;padding:54px 10px 36px}.eyebrow{color:var(--teal);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
 .hero h1{font-size:clamp(32px,5vw,56px);line-height:1.12;margin:12px 0}.hero p{color:var(--muted);max-width:680px;margin:0 auto 22px;font-size:17px}
 .panel,.job{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}.panel h2{margin:0 0 5px;font-size:23px}.muted{color:var(--muted)}
@@ -85,23 +93,105 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 
 
 /* Native bilingual website language selector */
-.site-language{display:flex;align-items:center;gap:7px;min-width:170px}
-.site-language label{margin:0;color:var(--muted);white-space:nowrap;font-size:12px}
-.site-language select{width:auto;min-width:130px;min-height:38px;margin:0;padding:7px 28px 7px 9px}
+.header-actions{display:flex;align-items:center;gap:9px;margin-inline-start:auto;position:relative}
+.site-language{display:flex;align-items:center;gap:0;min-width:0;position:relative}
+.language-short{width:44px;min-width:44px;height:42px;min-height:42px;margin:0;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:800;letter-spacing:.04em}
+.site-language select{display:none;position:absolute;z-index:100;top:calc(100% + 7px);inset-inline-end:0;width:180px;min-width:180px;min-height:42px;margin:0;padding:8px 28px 8px 10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 24px #0004}
+.site-language.open select{display:block}
+.account-launcher{position:static;transform:none;z-index:30;width:auto;min-width:132px;height:42px;min-height:42px;padding:0 13px;border:1px solid #35c995;border-radius:11px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 14px #0003;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
+.account-launcher:hover{background:#176451;transform:translateY(-1px)}
 html[dir="rtl"] body{text-align:right}
 html[dir="rtl"] header{direction:rtl}
 html[dir="rtl"] nav{direction:rtl}
 html[dir="rtl"] .actions,html[dir="rtl"] .section-head,html[dir="rtl"] .service-header{direction:rtl}
 html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align:right;direction:rtl}
-@media(max-width:700px){.site-language{width:100%;justify-content:flex-end}.site-language select{flex:1;max-width:220px}}
+@media(max-width:700px){header{gap:9px}.header-actions{order:2;margin-inline-start:auto;gap:7px}.language-short{width:40px;min-width:40px;height:40px;min-height:40px}.account-launcher{min-width:118px;height:40px;min-height:40px;padding:0 10px;font-size:12px} .site-language select{width:170px;min-width:170px}}
+@media(max-width:380px){.account-launcher{min-width:108px;padding:0 8px}.account-launcher svg{width:18px;height:18px}}
 
 
+/* Light/dark theme and independent service tabs */
+:root[data-theme="light"]{--bg:#f3f7fc;--panel:#ffffff;--panel2:#eaf0f7;--text:#172438;--muted:#586a80;--blue:#2468d8;--teal:#087d62;--line:#d2dce8;--red:#b42332;--gold:#8a5b00}
+:root[data-theme="light"] body{background:var(--bg);color:var(--text)}
+:root[data-theme="light"] header{background:#ffffffed}
+:root[data-theme="light"] nav a{color:#43566e}
+:root[data-theme="light"] nav a:hover{color:#10253f}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{background:#fff;color:#172438;border-color:var(--line)}
+:root[data-theme="light"] .notice{background:#e8f0fa;color:#243b58}
+:root[data-theme="light"] .job-trust,:root[data-theme="light"] .report-box form,:root[data-theme="light"] .admin-report-card,:root[data-theme="light"] .admin-report-stat,:root[data-theme="light"] .employer-job-card{background:#f5f8fc;color:#172438}
+:root[data-theme="light"] .account-drawer-top{background:#ffffffef}
+:root[data-theme="light"] #results{background:#eaf0f7;scrollbar-color:#9aacc1 #eaf0f7}
+:root[data-theme="light"] #results::-webkit-scrollbar-track{background:#eaf0f7}
+:root[data-theme="light"] #results::-webkit-scrollbar-thumb{background:#9aacc1;border-color:#eaf0f7}
+.theme-toggle{white-space:nowrap;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:8px 12px;margin:0}
+nav{overflow-x:auto;max-width:100%;padding:3px 0;scrollbar-width:thin}
+nav a[aria-current="page"]{color:var(--teal);font-weight:700;border-bottom:2px solid var(--teal);padding-bottom:5px}
+main>section{scroll-margin-top:110px}
+main>section:not(.tab-active),body>section:not(.tab-active){display:none!important}
+main>section.tab-active,body>section.tab-active{display:block!important}
+main>section#home.tab-active{display:block!important}
+.ai-consent-card{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:12px 14px;margin:12px 0;border:1px solid var(--teal);border-radius:11px;background:color-mix(in srgb,var(--teal) 9%,var(--panel))}
+.ai-consent-card .checkline{flex:1;min-width:230px;margin:0}
+.ai-consent-card input{width:auto;min-height:0;margin-top:5px}
+@media(max-width:700px){
+ header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:10px;padding:12px 14px;position:sticky}
+ header>.logo{grid-column:1/-1;grid-row:1;min-width:0;font-size:20px;line-height:1.2}
+ header>.header-actions{grid-column:1;grid-row:2;justify-self:start;margin:0;gap:7px;min-width:0}
+ header>#themeToggle{grid-column:2;grid-row:2;justify-self:end;margin:0;min-height:40px;padding:7px 9px;font-size:12px}
+ header>nav{grid-column:1/-1;grid-row:3;width:100%;min-width:0;display:flex;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;overflow-y:hidden;gap:13px;padding:4px 0 7px;order:initial;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ header>nav a{flex:0 0 auto;font-size:13px}
+ .header-actions .account-launcher{position:static!important;inset:auto!important;transform:none!important;width:auto!important;min-width:112px;height:40px;min-height:40px;padding:0 10px;display:inline-flex;flex:0 0 auto;gap:7px;font-size:12px;white-space:nowrap}
+ .header-actions .language-short{width:40px;min-width:40px;height:40px;min-height:40px}
+ .header-actions .site-language{width:auto;min-width:0;flex:0 0 auto}
+ .header-actions .site-language select{width:170px;min-width:170px}
+}
+@media(max-width:380px){
+ header{padding:10px 11px;column-gap:6px;row-gap:8px}
+ header>.logo{font-size:18px}
+ .header-actions{gap:6px}
+ .header-actions .account-launcher{min-width:105px;padding:0 8px;font-size:11px}
+ header>#themeToggle{font-size:11px;padding:6px 7px}
+ header>nav{gap:11px}
+}
+/* Compact floating account drawer */
+.account-launcher{position:fixed;inset-inline-end:18px;bottom:114px;z-index:30;width:48px;height:48px;min-width:48px;padding:0;border:1px solid #35c995;border-radius:14px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;cursor:pointer}
+.account-launcher:hover{background:#176451;transform:translateY(-2px)}
+
+/* Header controls follow the active theme with a soft translucent surface */
+.header-actions .language-short,
+.header-actions .account-launcher{
+ background:color-mix(in srgb,var(--panel) 68%,transparent)!important;
+ color:var(--text)!important;
+ border:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
+ box-shadow:0 3px 12px #00000012!important;
+ -webkit-backdrop-filter:blur(12px);
+ backdrop-filter:blur(12px);
+}
+.header-actions .language-short:hover,
+.header-actions .account-launcher:hover{
+ background:color-mix(in srgb,var(--teal) 12%,var(--panel))!important;
+ color:var(--text)!important;
+ border-color:color-mix(in srgb,var(--teal) 42%,var(--line))!important;
+ transform:translateY(-1px);
+}
+.account-drawer{display:none;position:fixed;inset:0;z-index:80;background:#020813a8;backdrop-filter:blur(3px)}
+.account-drawer.open{display:block}
+.account-drawer-panel{position:absolute;inset-block:0;inset-inline-end:0;width:min(470px,calc(100vw - 22px));overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-inline-start:1px solid var(--line);box-shadow:0 0 40px #0009;padding:16px}
+.account-drawer-top{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-16px -16px 14px;padding:14px 16px;background:#0b1828f2;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.account-drawer-top strong{font-size:16px}
+.account-drawer-close{width:38px;height:38px;min-width:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:26px;line-height:1}
+.account-drawer-panel #account{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.account-drawer-panel #account .section-head{align-items:flex-start}
+@media(max-width:600px){.account-drawer-panel{width:calc(100vw - 12px);padding:12px}.account-drawer-top{margin:-12px -12px 12px;padding:12px}}
 /* Floating page navigation controls */
 .page-scroll-controls{position:fixed;inset-inline-end:18px;bottom:22px;z-index:20;display:flex;flex-direction:column;gap:8px}
 .page-scroll-controls button{width:44px;height:44px;min-width:44px;padding:0;margin:0;border:1px solid #45617f;border-radius:50%;background:#203b5c;color:#fff;font-size:23px;line-height:1;box-shadow:0 4px 14px #0006;display:flex;align-items:center;justify-content:center}
 .page-scroll-controls button:hover{background:#168c68}
 .page-scroll-controls button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
-@media(max-width:600px){.page-scroll-controls{inset-inline-end:10px;bottom:14px}.page-scroll-controls button{width:40px;height:40px;min-width:40px}}
+.page-scroll-controls{position:fixed;inset-inline-end:18px;bottom:14px;z-index:20;display:flex;flex-direction:column;gap:8px;padding-bottom:env(safe-area-inset-bottom)}
+.page-scroll-controls button{width:42px;height:42px;min-width:42px;padding:0;margin:0;border:1px solid #45617f;border-radius:13px;background:#203b5c;color:#fff;font-size:24px;line-height:1;box-shadow:0 4px 14px #0006;display:flex;align-items:center;justify-content:center}
+.page-scroll-controls button:hover{background:#168c68}
+.page-scroll-controls button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+@media(max-width:600px){.page-scroll-controls{inset-inline-end:10px;bottom:12px}.page-scroll-controls button{width:40px;height:40px;min-width:40px}}
 .site-footer{display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 16px 38px;text-align:center}.footer-brand{color:var(--muted);font-size:13px}.footer-links{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}.footer-links .footer-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 17px;border:1px solid #35516f;border-radius:12px;background:linear-gradient(135deg,#14263c,#102b35);color:#eaf4ff;text-decoration:none;font-size:13px;font-weight:700;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}.footer-links .footer-link:hover{transform:translateY(-2px);border-color:var(--teal);background:linear-gradient(135deg,#1b3552,#12483f);box-shadow:0 7px 20px #0004;color:#fff}.footer-top-link{color:#8eb9ef;text-decoration:none;font-size:12px}.footer-top-link:hover{color:var(--teal)}@media(max-width:600px){.footer-links{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.footer-links .footer-link{width:100%;padding:9px 8px}}
 /* Admin-only report review workspace */
 .admin-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
@@ -118,19 +208,63 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 .employer-job-card{background:#0b1726;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
 .employer-job-card h3{margin:0 0 6px}
 .employer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+
+/* Native mobile WebView ergonomics */
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:600px){input,select,textarea{font-size:16px}button,.button{min-height:44px}}
+
+/* Global job discovery: country shortcuts and richer listing metadata */
+.market-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 18px;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}
+.market-shortcuts .market-title{width:100%;font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.market-shortcuts button{background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:13px;padding:8px 13px;margin:0}
+.market-shortcuts button:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+.job-facts{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.job-fact{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;color:var(--text)}
+.job-fact.salary{border-color:#238b6b;color:#087d62;font-weight:700}
+.job-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.job-card-heading h3{flex:1;min-width:180px}
+.job-posted{font-size:11px;color:var(--muted);white-space:nowrap}
+.job-company{font-weight:700;color:var(--text)}
+
+.connected-market-list{width:100%;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.connected-market-list summary{cursor:pointer;color:var(--text);font-size:13px;font-weight:650;padding:5px 2px;list-style-position:inside}
+.connected-market-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.connected-market-buttons button{margin:0}
+
+/* Installable app entry point */
+.install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:76px;height:40px;min-height:40px;margin:0;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 68%,transparent);color:var(--text);font-size:12px;font-weight:700;white-space:nowrap;backdrop-filter:blur(12px)}
+.install-app-button:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+@media(max-width:380px){.install-app-button{min-width:40px;width:40px;padding:0}.install-app-button span{display:none}}
 </style>
 </head>
 <body>
-<div id="pageScrollControls" class="page-scroll-controls" aria-label="Page navigation">
- <button type="button" aria-label="Scroll to top" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
- <button type="button" aria-label="Scroll to bottom" title="Go to bottom" onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})">↓</button>
+<div id="accountDrawer" class="account-drawer" aria-hidden="true" onclick="if(event.target===this)closeAccountDrawer()">
+ <div class="account-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="accountDrawerTitle">
+  <div class="account-drawer-top"><strong id="accountDrawerTitle">Account & Sign in</strong><button type="button" class="account-drawer-close" aria-label="Close account panel" onclick="closeAccountDrawer()">×</button></div>
+ </div>
+</div>
+<div class="page-scroll-controls" aria-label="Page navigation">
+ <button type="button" aria-label="Scroll page up" title="Scroll up" onclick="window.scrollBy({top:-Math.max(500,window.innerHeight*0.8),behavior:'smooth'})">↑</button>
+ <button type="button" aria-label="Scroll page down" title="Scroll down" onclick="window.scrollBy({top:Math.max(500,window.innerHeight*0.8),behavior:'smooth'})">↓</button>
 </div>
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
 <nav>
-<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#account">Account</a><a href="#employerPortal" class="requires-auth-nav">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
+<a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#talentMarketplace" class="requires-auth-nav">Talent Marketplace</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#employerPortal" class="nav-employer-button" onclick="openEmployerPortalFromNav(event)">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
-<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
+<button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme">☀️ Light</button>
+<div class="header-actions">
+ <button id="installAppButton" class="install-app-button" type="button" aria-label="Install Global Career AI" title="Install Global Career AI">↓ <span>Install</span></button>
+ <div class="site-language" id="siteLanguagePicker">
+  <button id="siteLanguageShort" class="language-short" type="button" aria-label="Choose website language" aria-controls="siteLanguage" aria-expanded="false" onclick="toggleLanguagePicker()">EN</button>
+  <select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value);closeLanguagePicker()" oninput="applySiteLanguage(this.value);closeLanguagePicker()"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select>
+ </div>
+ <button id="accountLauncher" class="account-launcher" type="button" aria-label="Sign In" aria-controls="accountDrawer" aria-expanded="false" title="Sign In" onclick="toggleAccountDrawer()">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.7 3.1-5.5 7-5.5s6.3 1.8 7 5.5"></path></svg>
+  <span>Sign In</span>
+ </button>
+</div>
 </header>
 <main>
 <section class="hero" id="home">
@@ -151,14 +285,14 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 </div>
 <div id="userArea" class="hidden"><p id="userInfo"></p><div class="notice"><strong>Secure sign-in / تسجيل دخول آمن</strong><p class="small">Add a passkey to sign in with your device fingerprint, face unlock, PIN or screen lock. Global Career AI never receives or stores your biometric data.</p><button type="button" onclick="registerPasskey()">Add a passkey / إضافة مفتاح مرور</button><button type="button" class="secondary" onclick="listPasskeys()">View my passkeys</button><div id="passkeyMessage" class="small" aria-live="polite"></div><div id="passkeyList" class="small"></div></div><button class="secondary" onclick="signOut()">Sign Out</button></div>
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
-</section>
-
+  </section>
 
 <section class="panel requires-auth" id="employerPortal">
  <div class="section-head"><div><h2>Company Portal</h2><p class="muted">Register and manage your employer organisation. Candidate contact details are never shown here without the candidate’s explicit consent.</p></div><span class="pill">Employer workspace</span></div>
  <div id="employerPortalMessage" class="notice">Loading your employer workspace...</div>
  <div id="employerOnboarding">
   <h3>Register your company</h3>
+  <div class="notice"><strong>Company subscription and services</strong><p class="small">A company subscription unlocks the Global Career AI employer workspace: publish and manage vacancies, receive and review applications, manage recruitment activity, and access candidate discovery features subject to candidate privacy settings and consent. Complete registration first; subscription activation is required before using paid employer services. Registration does not mean the company is verified.</p></div>
   <p class="small">Use the company’s real legal identity and official website. Registration does not mean the company is verified.</p>
   <div class="employer-grid">
    <div><label for="employerLegalName">Legal company name</label><input id="employerLegalName" maxlength="200" placeholder="Registered legal name" required></div>
@@ -209,6 +343,16 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
    <div><label>Verification status</label><div id="employerVerificationStatus" class="employer-status pending">Pending</div></div>
   </div>
   <div id="employerVerificationNote" class="notice">Company verification is required before job publication.</div>
+  <div id="employerBillingPanel" class="notice hidden">
+   <strong>Company subscription / اشتراك الشركة</strong>
+   <p class="small">Company registration and verification are separate from payment. An active company subscription is required before submitting vacancies for review or using paid recruitment services. The first eligible monthly subscription receives a 30-day introductory trial; annual plans do not include this trial.</p>
+   <div class="actions">
+    <button type="button" onclick="startEmployerCheckout('monthly')">Monthly plan · 30-day trial if eligible</button>
+    <button type="button" class="secondary" onclick="startEmployerCheckout('annual')">Annual plan</button>
+    <button type="button" class="secondary" onclick="openEmployerBillingPortal()">Manage existing subscription</button>
+   </div>
+   <div id="employerBillingMessage" class="small" aria-live="polite"></div>
+  </div>
   <div id="employerTermsReaccept" class="notice hidden">
    <h3>Required company declaration / إقرار الشركة الإلزامي</h3>
    <details>
@@ -263,8 +407,19 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
   </div>
   <h3>Your job listings</h3>
   <div id="employerJobsList" class="muted">Select a company to view its jobs.</div>
+  <div id="employerApplicantsPanel" class="notice hidden" aria-live="polite"></div>
+  <div class="divider"></div>
+  <h3>Global candidate search</h3>
+  <p class="small">Search confirmed, anonymized professional profiles using role, skills, experience, industry and location. Only candidates who explicitly opted in are discoverable. Contact details remain private until the candidate approves a request.</p>
+  <div class="employer-grid">
+   <div><label for="employerCandidateKeyword">Role, skill or keyword</label><input id="employerCandidateKeyword" maxlength="120" placeholder="e.g. Spa Manager, Physiotherapist, Hotel Operations"></div>
+   <div><label for="employerCandidateCountry">Country (optional)</label><input id="employerCandidateCountry" maxlength="100" placeholder="e.g. Germany"></div>
+   <div><label for="employerCandidateIndustry">Industry (optional)</label><input id="employerCandidateIndustry" maxlength="100" placeholder="e.g. Hospitality"></div>
+   <div><label for="employerCandidateExperience">Minimum years of experience</label><input id="employerCandidateExperience" type="number" min="0" max="60" step="1" placeholder="Any"></div>
+  </div>
+  <div class="actions"><button type="button" onclick="searchEmployerCandidates()">Search candidates</button><button type="button" class="secondary" onclick="clearEmployerCandidateSearch()">Clear</button></div>
+  <div id="employerCandidateResults" class="muted" aria-live="polite">Enter a role or skill to discover opted-in candidates.</div>
  </div>
- <p class="small">Candidate discovery and contact requests will be enabled only after the anonymous matching and consent-controlled disclosure workflow has been completed and security-tested.</p>
 </section>
 
 <section class="panel hidden" id="adminReports">
@@ -382,30 +537,35 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <section class="panel" id="jobs">
 <h2>Global Job Finder</h2><p class="muted">Search global listings from connected sources. Visitors can preview matching opportunities; create an account to open full details and original application links.</p>
 <div class="grid">
-<div><label>Job title or keyword</label><input id="keyword" placeholder="e.g. Software Engineer"></div>
+<div style="grid-column:1/-1"><label for="careerField">Main career field</label><select id="careerField" onchange="updateCareerDepartments()"><option value="">Choose a career field</option><option value="engineering">Engineering & Construction</option><option value="healthcare">Healthcare & Wellness</option><option value="hospitality">Hospitality, Tourism & Recreation</option><option value="technology">Information Technology</option><option value="business">Business, Finance & Administration</option><option value="sales">Sales & Marketing</option><option value="education">Education & Research</option><option value="science">Science & Laboratory</option><option value="transport">Transport, Logistics & Supply Chain</option><option value="manufacturing">Manufacturing & Skilled Trades</option><option value="legal">Legal & Public Services</option><option value="creative">Media, Design & Creative</option><option value="agriculture">Agriculture & Environment</option><option value="customer">Customer Service & Support</option><option value="other">Other / General</option></select></div>
+<div><label for="careerDepartment">Department</label><select id="careerDepartment" disabled onchange="updateCareerSpecialties()"><option value="">Choose department first</option></select></div>
+<div><label for="careerSpecialtyFilter">Find specialty (type to filter)</label><input id="careerSpecialtyFilter" type="search" placeholder="Start typing: massage, nurse, engineer..." oninput="filterCareerSpecialties()" disabled autocomplete="off"><label for="careerSpecialty" style="margin-top:7px">Specialty / job family</label><select id="careerSpecialty" disabled onchange="applyCareerSpecialty()"><option value="">Choose specialty</option></select><small id="careerSpecialtyCount" class="muted">Choose a department to browse specialties</small></div>
+<div style="grid-column:1/-1"><label for="keyword">Open job title / custom specialty (optional)</label><input id="keyword" placeholder="Type any job title or specialty not listed above"></div>
 <div><label>Country / Work mode</label><input id="country" list="countryOptions" placeholder="e.g. Germany or Remote (blank = all)"><datalist id="countryOptions"><option value="Remote"><option value="Worldwide"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="Andorra"><option value="Angola"><option value="Antigua and Barbuda"><option value="Argentina"><option value="Armenia"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bahrain"><option value="Bangladesh"><option value="Barbados"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cabo Verde"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Colombia"><option value="Comoros"><option value="Republic of the Congo"><option value="Democratic Republic of the Congo"><option value="Côte d'Ivoire"><option value="Costa Rica"><option value="Croatia"><option value="Cuba"><option value="Cyprus"><option value="Czechia"><option value="Denmark"><option value="Djibouti"><option value="Dominica"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Fiji"><option value="Finland"><option value="France"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Greece"><option value="Grenada"><option value="Guatemala"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Jamaica"><option value="Japan"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kiribati"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Liechtenstein"><option value="Lithuania"><option value="Luxembourg"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Maldives"><option value="Mali"><option value="Malta"><option value="Marshall Islands"><option value="Mauritania"><option value="Mauritius"><option value="Mexico"><option value="Micronesia"><option value="Moldova"><option value="Monaco"><option value="Mongolia"><option value="Montenegro"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nauru"><option value="Nepal"><option value="Netherlands"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="North Korea"><option value="North Macedonia"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palau"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Qatar"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Saint Kitts and Nevis"><option value="Saint Lucia"><option value="Saint Vincent and the Grenadines"><option value="Samoa"><option value="San Marino"><option value="Sao Tome and Principe"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Seychelles"><option value="Sierra Leone"><option value="Singapore"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Tonga"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Tuvalu"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Vatican City"><option value="Venezuela"><option value="Vietnam"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"></datalist></div>
 <div><label>Experience</label><select id="experience"><option>Any Experience</option><option>Entry Level</option><option>Junior</option><option>Mid Level</option><option>Senior</option></select></div>
+<div><label for="jobDateRange">Posted within</label><select id="jobDateRange"><option value="28" selected>Last 4 weeks</option><option value="14">Last 2 weeks</option><option value="7">Last 7 days</option><option value="3">Last 3 days</option><option value="1">Last 24 hours</option></select></div>
 </div>
+<div class="market-shortcuts" aria-label="Explore connected job markets"><div class="market-title">EXPLORE CONNECTED JOB MARKETS</div><button type="button" onclick="searchJobsInMarket('Germany')">Germany</button><button type="button" onclick="searchJobsInMarket('UK')">United Kingdom</button><button type="button" onclick="searchJobsInMarket('France')">France</button><button type="button" onclick="searchJobsInMarket('Switzerland')">Switzerland</button><button type="button" onclick="searchJobsInMarket('Remote')">Remote &amp; Worldwide</button><details class="connected-market-list"><summary>Browse all 43 countries with active listings</summary><div class="connected-market-buttons"><button type="button" onclick="searchJobsInMarket('USA')">USA</button><button type="button" onclick="searchJobsInMarket('Netherlands')">Netherlands</button><button type="button" onclick="searchJobsInMarket('Sweden')">Sweden</button><button type="button" onclick="searchJobsInMarket('Canada')">Canada</button><button type="button" onclick="searchJobsInMarket('Brazil')">Brazil</button><button type="button" onclick="searchJobsInMarket('Australia')">Australia</button><button type="button" onclick="searchJobsInMarket('Singapore')">Singapore</button><button type="button" onclick="searchJobsInMarket('Poland')">Poland</button><button type="button" onclick="searchJobsInMarket('Japan')">Japan</button><button type="button" onclick="searchJobsInMarket('Austria')">Austria</button><button type="button" onclick="searchJobsInMarket('Mexico')">Mexico</button><button type="button" onclick="searchJobsInMarket('Argentina')">Argentina</button><button type="button" onclick="searchJobsInMarket('Spain')">Spain</button><button type="button" onclick="searchJobsInMarket('Philippines')">Philippines</button><button type="button" onclick="searchJobsInMarket('Belgium')">Belgium</button><button type="button" onclick="searchJobsInMarket('Thailand')">Thailand</button><button type="button" onclick="searchJobsInMarket('Turkey')">Turkey</button><button type="button" onclick="searchJobsInMarket('India')">India</button><button type="button" onclick="searchJobsInMarket('Finland')">Finland</button><button type="button" onclick="searchJobsInMarket('China')">China</button><button type="button" onclick="searchJobsInMarket('New Zealand')">New Zealand</button><button type="button" onclick="searchJobsInMarket('Greece')">Greece</button><button type="button" onclick="searchJobsInMarket('Bulgaria')">Bulgaria</button><button type="button" onclick="searchJobsInMarket('Romania')">Romania</button><button type="button" onclick="searchJobsInMarket('Estonia')">Estonia</button><button type="button" onclick="searchJobsInMarket('Tunisia')">Tunisia</button><button type="button" onclick="searchJobsInMarket('Georgia')">Georgia</button><button type="button" onclick="searchJobsInMarket('Hong Kong')">Hong Kong</button><button type="button" onclick="searchJobsInMarket('Hungary')">Hungary</button><button type="button" onclick="searchJobsInMarket('Ireland')">Ireland</button><button type="button" onclick="searchJobsInMarket('Israel')">Israel</button><button type="button" onclick="searchJobsInMarket('Italy')">Italy</button><button type="button" onclick="searchJobsInMarket('Malaysia')">Malaysia</button><button type="button" onclick="searchJobsInMarket('Malta')">Malta</button><button type="button" onclick="searchJobsInMarket('Peru')">Peru</button><button type="button" onclick="searchJobsInMarket('Portugal')">Portugal</button><button type="button" onclick="searchJobsInMarket('Saudi Arabia')">Saudi Arabia</button><button type="button" onclick="searchJobsInMarket('South Korea')">South Korea</button><button type="button" onclick="searchJobsInMarket('Ukraine')">Ukraine</button></div></details></div>
 <button id="searchButton" onclick="searchJobs()">Search Jobs</button><div id="searchMessage" class="notice">Search is open to visitors. Sign in only to use your personal career workspace.</div><div class="section-head" style="margin-top:12px"><div id="resultsSummary" class="small">Search results will appear here.</div><div style="display:flex;align-items:center;gap:8px"><label for="jobsPageSize" style="margin:0">Show</label><select id="jobsPageSize" style="width:auto;min-width:82px;margin:0" onchange="changeJobsPageSize()"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select><span class="small">per page</span></div></div><div id="results"></div><div id="jobsPagination" class="pagination hidden" aria-label="Job search pages"></div>
 <details class="notice" id="employerComplaintPanel" style="margin-top:18px">
- <summary style="cursor:pointer;font-weight:700">Report a company or recruitment scam / الإبلاغ عن شركة أو احتيال توظيف</summary>
- <p class="small">Use this form if a company or recruiter asks applicants for money, publishes fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.<br><span dir="rtl">استخدم هذا النموذج إذا طلبت شركة أو جهة توظيف أموالًا من المتقدمين، أو نشرت وظائف وهمية، أو انتحلت صفة جهة عمل، أو أساءت استخدام المستندات، أو هددت المتقدمين. لا تكتب كلمات المرور أو رموز التحقق أو أرقام الحسابات البنكية أو أرقام الهوية كاملة.</span></p>
+ <summary style="cursor:pointer;font-weight:700">Report a company or suspected fraud</summary>
+ <p class="small">Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.</p>
  <form id="employerComplaintForm" class="grid">
-  <div><label for="complaintCompanyName">Company or recruiter name / اسم الشركة أو مسؤول التوظيف *</label><input id="complaintCompanyName" maxlength="200" required placeholder="Name shown in the job offer"></div>
-  <div><label for="complaintType">What happened? / ماذا حدث؟ *</label><select id="complaintType" required>
-   <option value="">Choose a reason</option><option value="applicant_fee">Asked for application, interview, visa, training or recruitment fees / طلب رسوم تقديم أو مقابلة أو تأشيرة أو تدريب أو توظيف</option>
-   <option value="fake_job">Fake job or false job offer / وظيفة أو عرض عمل وهمي</option><option value="impersonation">Impersonating a real company or recruiter / انتحال صفة شركة أو مسؤول توظيف</option>
-   <option value="payment_or_bank_details">Requested money, bank details or a transfer / طلب أموال أو بيانات بنكية أو تحويلًا ماليًا</option><option value="identity_document_misuse">Misuse or unnecessary collection of identity documents / إساءة استخدام مستندات الهوية أو طلبها دون ضرورة</option>
-   <option value="misleading_offer">Misleading salary, contract, visa or working conditions / تضليل بشأن الراتب أو العقد أو التأشيرة أو ظروف العمل</option><option value="harassment_or_threats">Harassment, threats or extortion / تحرش أو تهديد أو ابتزاز</option><option value="other">Other serious concern / مخالفة أو مشكلة أخرى</option>
+  <div><label for="complaintCompanyName">Company or recruiter name *</label><input id="complaintCompanyName" maxlength="200" required placeholder="Name shown in the job offer"></div>
+  <div><label for="complaintType">What happened? *</label><select id="complaintType" required>
+   <option value="">Choose a reason</option><option value="applicant_fee">Asked for application, interview, visa, training or recruitment fees</option>
+   <option value="fake_job">Fake job or false job offer</option><option value="impersonation">Impersonating a real company or recruiter</option>
+   <option value="payment_or_bank_details">Requested money, bank details or a transfer</option><option value="identity_document_misuse">Misuse or unnecessary collection of identity documents</option>
+   <option value="misleading_offer">Misleading salary, contract, visa or working conditions</option><option value="harassment_or_threats">Harassment, threats or extortion</option><option value="other">Other serious concern</option>
   </select></div>
-  <div><label for="complaintJobTitle">Job title / المسمى الوظيفي (اختياري)</label><input id="complaintJobTitle" maxlength="300"></div>
-  <div><label for="complaintJobUrl">Job or company URL / رابط الوظيفة أو الشركة (اختياري)</label><input id="complaintJobUrl" type="url" maxlength="1000" placeholder="https://..."></div>
-  <div><label for="complaintRequestedAmount">Money requested / المبلغ المطلوب (اختياري)</label><input id="complaintRequestedAmount" type="number" min="0" max="1000000000" step="0.01" placeholder="Amount"></div>
-  <div><label for="complaintCurrency">Currency / العملة (اختياري)</label><input id="complaintCurrency" maxlength="12" placeholder="USD, EUR, EGP..."></div>
-  <div style="grid-column:1/-1"><label for="complaintDetails">Describe what happened / صف ما حدث * (20–4000 characters)</label><textarea id="complaintDetails" minlength="20" maxlength="4000" required placeholder="Describe the request or conduct, when it happened, and any relevant details. Do not share passwords or sensitive financial data."></textarea></div>
-  <div style="grid-column:1/-1"><label for="complaintEvidenceUrl">Evidence link / رابط دليل (اختياري)</label><input id="complaintEvidenceUrl" type="url" maxlength="1000" placeholder="Link to a public job post or evidence you can safely share"></div>
-  <div style="grid-column:1/-1"><label class="checkline"><input id="complaintTruthConfirm" type="checkbox" required><span>I confirm this report is truthful to the best of my knowledge and is submitted in good faith. / أؤكد أن البلاغ صحيح حسب علمي ومقدم بحسن نية.</span></label></div>
-  <div style="grid-column:1/-1"><button type="submit" class="danger">Submit confidential report / إرسال بلاغ سري</button><p id="employerComplaintSubmitMessage" class="small">Sign in is required. Your account ID is recorded for abuse prevention and investigation; it is not displayed publicly.<br><span dir="rtl">يجب تسجيل الدخول. يتم تسجيل معرّف حسابك لمنع إساءة الاستخدام والتحقيق، ولا يظهر للعامة.</span></p></div>
+  <div><label for="complaintJobTitle">Job title (optional)</label><input id="complaintJobTitle" maxlength="300"></div>
+  <div><label for="complaintJobUrl">Job or company URL (optional)</label><input id="complaintJobUrl" type="url" maxlength="1000" placeholder="https://..."></div>
+  <div><label for="complaintRequestedAmount">Money requested (optional)</label><input id="complaintRequestedAmount" type="number" min="0" max="1000000000" step="0.01" placeholder="Amount"></div>
+  <div><label for="complaintCurrency">Currency (optional)</label><input id="complaintCurrency" maxlength="12" placeholder="USD, EUR, EGP..."></div>
+  <div style="grid-column:1/-1"><label for="complaintDetails">Describe what happened * (20–4,000 characters)</label><textarea id="complaintDetails" minlength="20" maxlength="4000" required placeholder="Describe the request or conduct, when it happened, and any relevant details. Do not share passwords or sensitive financial data."></textarea></div>
+  <div style="grid-column:1/-1"><label for="complaintEvidenceUrl">Evidence link (optional)</label><input id="complaintEvidenceUrl" type="url" maxlength="1000" placeholder="Link to a public job post or evidence you can safely share"></div>
+  <div style="grid-column:1/-1"><label class="checkline"><input id="complaintTruthConfirm" type="checkbox" required><span>I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.</span></label></div>
+  <div style="grid-column:1/-1"><button type="submit" class="danger">Submit confidential report</button><p id="employerComplaintSubmitMessage" class="small">Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.</p></div>
  </form>
 </details>
 </section>
@@ -426,25 +586,28 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 <div class="grid"><div><label>AI response language</label><select id="jobAIOutputLanguage"><option value="auto" selected>Auto — reply in the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label for="aiSelectedJob">Select a job from your latest search</label>
 <select id="aiSelectedJob"><option value="">Search jobs first to load available opportunities</option></select>
+<div class="ai-consent-card"><label class="checkline"><input id="aiCoverConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to create this cover letter.</span></label></div>
+<div class="ai-consent-card"><label class="checkline"><input id="aiInterviewConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to prepare for this interview.</span></label></div>
 <div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
 <div id="jobAIOutput" class="notice" aria-live="polite">Your cover letter or interview preparation will appear here.</div>
-<p class="small">You must sign in, confirm your Career Profile, and enable AI consent in the AI Career Advisor section. You can also use the Cover Letter and Interview Prep buttons on individual job cards.</p>
+<p class="small">Sign in and confirm your Career Profile. Each AI service has its own separate consent checkbox above its button. You can also start from a job card; if consent is missing, this section will open so you can approve that specific service.</p>
 </section>
 
 <section class="panel requires-auth" id="saved"><div class="section-head"><div><h2>Saved Jobs</h2><p class="muted">Saved securely to your account.</p></div><button class="secondary" onclick="loadSaved()">Refresh</button></div><div id="savedJobs" class="muted">Sign in to view saved jobs.</div></section>
 <section class="panel requires-auth" id="tracker"><div class="section-head"><div><h2>Application Tracker</h2><p class="muted">Track each opportunity from saved to interview or offer.</p></div><button class="secondary" onclick="loadApplications()">Refresh</button></div><div id="applications" class="muted">Sign in to view your applications.</div></section>
 
 <section class="panel requires-auth" id="cv">
-<h2>AI CV Builder</h2><p class="muted">Generate an international, ATS-friendly CV using only your reviewed and confirmed profile.</p>
+<h2>CV Builder</h2><p class="muted">Create a CV manually for free, or use AI-powered CV improvement with an active subscription.</p>
 <div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
+<div class="ai-consent-card"><label class="checkline"><input id="aiCvConsent" type="checkbox"><span>I explicitly agree to send my confirmed career-profile details to AI to prepare an AI CV draft. Manual CV creation remains available without AI.</span></label></div>
 <button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
 <div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
 <hr style="border-color:var(--line);margin:20px 0">
-<h2>CV Builder — Manual Preview</h2><p class="muted">This local manual preview does not call AI. Use only accurate information.</p>
+<h2>Free Manual CV Builder</h2><p class="muted">Free for all registered users. This builder works without AI and uses only the information you enter.</p>
 <div class="grid"><div><label>Full name</label><input id="cvName" placeholder="Full name"></div><div><label>Email</label><input id="cvEmail" type="email" placeholder="Professional email"></div><div><label>Target role</label><input id="cvRole" placeholder="Target position"></div><div><label>Location</label><input id="cvLocation" placeholder="City, Country"></div></div>
 <label>Professional summary</label><textarea id="cvSummary" placeholder="Accurate professional summary"></textarea><label>Experience</label><textarea id="cvExperience" placeholder="Job title — Employer — Dates&#10;Responsibilities and achievements"></textarea><label>Education and certifications</label><textarea id="cvEducation" placeholder="Qualification — Institution — Year"></textarea><label>Skills and languages</label><textarea id="cvSkills" placeholder="Skills, tools and language levels"></textarea>
-<div class="actions"><button onclick="buildCV()">Preview CV</button><button class="secondary" onclick="downloadCV()">Download CV (.txt)</button><button class="secondary" onclick="window.print()">Print / Save PDF</button><button class="secondary" onclick="fillManualCVFromConfirmed()">Fill from Confirmed Profile</button></div><div id="cvPreview" class="cv-preview">Your CV preview will appear here.</div>
+<div class="actions"><button onclick="buildCV()">Preview CV</button><button class="secondary" onclick="downloadCV()">Download CV (.txt)</button><button class="secondary" onclick="printManualCV()">Print / Save Manual CV as PDF</button><button class="secondary" onclick="window.print()">Print / Save PDF</button><button class="secondary" onclick="fillManualCVFromConfirmed()">Fill from Confirmed Profile</button></div><div id="cvPreview" class="cv-preview">Your CV preview will appear here.</div>
 </section>
 
 <section class="panel requires-auth" id="ai-history"><div class="section-head"><div><h2>AI Generation History</h2><p class="muted">Your saved AI drafts. Viewing or deleting history does not generate a new AI request.</p></div><button class="secondary" onclick="loadAIHistory()">Refresh History</button></div><div id="aiHistoryList" class="muted">Sign in to view your AI history.</div></section>
@@ -452,6 +615,111 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 </main>
 <footer class="site-footer"><div class="footer-brand">© 2026 Global Career AI · Your Career. Your World.</div><nav class="footer-links" aria-label="Legal and information pages"><a class="footer-link" href="/about.html">About Us</a><a class="footer-link" href="/contact.html">Contact Us</a><a class="footer-link" href="/terms.html">Terms of Use</a><a class="footer-link" href="/privacy.html">Privacy Policy</a></nav><a class="footer-top-link" href="#home">Back to top ↑</a></footer>
 
+<script>
+/* Persistent theme and one-service-per-tab navigation */
+(function(){
+ function setTheme(theme){
+  const chosen=theme==="light"?"light":"dark";
+  document.documentElement.dataset.theme=chosen;
+  try{localStorage.setItem("gcai-theme",chosen)}catch(_){}
+  const b=document.getElementById("themeToggle");
+  if(b){b.textContent=chosen==="dark"?"☀️ Light":"🌙 Dark";b.setAttribute("aria-label",chosen==="dark"?"Switch to light mode":"Switch to dark mode");b.title=chosen==="dark"?"Switch to light mode":"Switch to dark mode";}
+ }
+ function initTheme(){
+  let saved="dark";try{saved=localStorage.getItem("gcai-theme")||"dark"}catch(_){}
+  setTheme(saved);
+  const b=document.getElementById("themeToggle");if(b)b.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+ }
+ function initTabs(){
+  const main=document.querySelector("main");if(!main)return;
+  const accountSection=main.querySelector(":scope > section#account");
+  const drawerPanel=document.querySelector(".account-drawer-panel");
+  if(accountSection&&drawerPanel)drawerPanel.appendChild(accountSection);
+  const views=[...document.querySelectorAll("main > section[id],body > section[id]")].filter(el=>el.id!=="account");
+  const ids=new Set(views.map(el=>el.id).filter(Boolean));
+  function show(id,updateHash){
+   if(!ids.has(id))return false;
+   views.forEach(el=>el.classList.toggle("tab-active",el.id===id));
+   document.querySelectorAll("header nav a[href^='#']").forEach(a=>{
+    const active=a.getAttribute("href")==="#"+id;
+    if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+   });
+   const active=views.find(el=>el.id===id);
+   if(active){
+    const toggle=active.querySelector(":scope > .service-header .service-toggle");
+    if(toggle&&toggle.getAttribute("aria-expanded")==="false")toggle.click();
+   }
+   if(updateHash&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+   window.scrollTo({top:0,behavior:"instant"});
+   return true;
+  }
+  const initial=ids.has(location.hash.slice(1))?location.hash.slice(1):"home";
+  show(initial,false);
+  document.querySelectorAll("header nav a[href^='#'],.hero a[href^='#']").forEach(a=>a.addEventListener("click",function(e){
+   const id=this.getAttribute("href").slice(1);
+   const target=document.getElementById(id);
+   if(target&&target.classList.contains("requires-auth")&&!currentUser){
+    e.preventDefault();
+    const message=document.getElementById("authMessage");
+    if(message)message.textContent="Please sign in or create an account to use this section.";
+    if(typeof window.toggleAccountDrawer==="function")window.toggleAccountDrawer();
+    return;
+   }
+   if(show(id,true)){e.preventDefault();}
+  }));
+  window.addEventListener("popstate",()=>show(location.hash.slice(1)||"home",false));
+  window.showCareerTab=show;
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{initTheme();initTabs()},{once:true});
+ else{initTheme();initTabs()}
+})();
+/* Critical UI bootstrap: section controls must not depend on Supabase or other service scripts. */
+(function(){
+ function initGlobalCareerSectionControls(){
+  document.querySelectorAll("main > section.panel,body > section.panel").forEach(function(panel){
+   if(panel.dataset.collapsibleReady==="1")return;
+   var heading=panel.firstElementChild;
+   var header=document.createElement("div");
+   header.className="service-header";
+   panel.insertBefore(header,heading);
+   if(heading && heading.classList.contains("section-head")){
+    header.appendChild(heading);
+   }else if(heading && heading.tagName==="H2"){
+    header.appendChild(heading);
+    var subtitle=header.nextElementSibling;
+    if(subtitle && subtitle.tagName==="P" && subtitle.classList.contains("muted"))header.appendChild(subtitle);
+   }else if(heading){header.appendChild(heading);}
+   var content=document.createElement("div");
+   content.className="service-content";
+   while(header.nextSibling)content.appendChild(header.nextSibling);
+   panel.appendChild(content);
+   var toggle=document.createElement("button");
+   toggle.type="button";
+   toggle.className="service-toggle";
+   toggle.textContent="+";
+   toggle.setAttribute("aria-expanded","false");
+   toggle.setAttribute("aria-label","Expand section");
+   toggle.title="Expand / collapse";
+   content.hidden=true;
+   panel.classList.add("is-collapsed","service-panel");
+   toggle.addEventListener("click",function(){
+    var expanded=toggle.getAttribute("aria-expanded")==="true";
+    toggle.setAttribute("aria-expanded",expanded?"false":"true");
+    toggle.textContent=expanded?"+":"−";
+    toggle.setAttribute("aria-label",expanded?"Expand section":"Collapse section");
+    content.hidden=expanded;
+    panel.classList.toggle("is-collapsed",expanded);
+   });
+   header.appendChild(toggle);
+   panel.dataset.collapsibleReady="1";
+  });
+  var activePanel=document.querySelector("main > section.tab-active,body > section.tab-active");
+  if(activePanel){var activeToggle=activePanel.querySelector(":scope > .service-header .service-toggle");if(activeToggle&&activeToggle.getAttribute("aria-expanded")==="false")activeToggle.click();}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initGlobalCareerSectionControls,{once:true});
+ else initGlobalCareerSectionControls();
+})();
+</script>
 <script>
 
 /* Native website translations: English and Arabic. Dynamic UI is observed too. */
@@ -461,7 +729,7 @@ const SITE_TRANSLATIONS={
 "Your Career. Your World.":"مسيرتك المهنية. عالمك..","Find the opportunity":"اعثر على الفرصة","that moves you forward.":"التي تدفعك إلى الأمام.","Search global opportunities, organise your applications and build a clearer professional story — all in one place.":"ابحث عن فرص عمل حول العالم، ونظّم طلبات التوظيف، وابنِ مسارك المهني بوضوح — كل ذلك في مكان واحد.","Explore Jobs":"استكشف الوظائف","5 free saved or tracked opportunities per account":"5 فرص مجانية للحفظ أو التتبع لكل حساب",
 "Your Account":"حسابك","Sign in to save jobs and keep your career profile in sync.":"سجّل الدخول لحفظ الوظائف ومزامنة ملفك المهني.","Not signed in":"لم يتم تسجيل الدخول","Email":"البريد الإلكتروني","Password":"كلمة المرور","Create Account":"إنشاء حساب","Sign In":"تسجيل الدخول","Forgot Password? / نسيت كلمة المرور؟":"هل نسيت كلمة المرور؟","Reset your password":"إعادة تعيين كلمة المرور","Enter your account email and we will send you a secure reset link.":"أدخل بريد حسابك وسنرسل إليك رابطًا آمنًا لإعادة تعيين كلمة المرور.","Send reset link":"إرسال رابط إعادة التعيين","Cancel":"إلغاء","Choose a new password":"اختر كلمة مرور جديدة","New password":"كلمة المرور الجديدة","Confirm new password":"تأكيد كلمة المرور الجديدة","Save new password":"حفظ كلمة المرور الجديدة","Sign Out":"تسجيل الخروج","Create an account or sign in to get started.":"أنشئ حسابًا أو سجّل الدخول للبدء.",
 "Career Profile":"الملف المهني","Your professional facts must be reviewed and explicitly confirmed before AI can use them.":"يجب مراجعة بياناتك المهنية وتأكيدها صراحةً قبل أن يستخدمها الذكاء الاصطناعي.","Not confirmed":"لم يتم التأكيد","Your target role, industry and specialty describe your goals and context; they do not prove previous work experience. Do not enter estimated or invented details.":"المسمى الوظيفي المستهدف والمجال والتخصص توضح أهدافك وسياقك المهني، لكنها لا تثبت خبرة عمل سابقة. لا تُدخل بيانات تقديرية أو مختلقة.","Basic profile":"البيانات الأساسية","Full name":"الاسم الكامل","Country":"الدولة","Preferred language":"اللغة المفضلة","Industry (context only)":"المجال (للسياق فقط)","Specialty (context only)":"التخصص (للسياق فقط)","Target role (goal only)":"الوظيفة المستهدفة (هدف فقط)","Verified career information":"المعلومات المهنية المؤكدة","You can enter these details manually or upload a CV below. Use one experience or education item per line. Review and edit the extracted text before confirming.":"يمكنك إدخال هذه البيانات يدويًا أو رفع سيرتك الذاتية أدناه. أدخل كل خبرة أو مؤهل تعليمي في سطر مستقل. راجع النص المستخرج وعدّله قبل التأكيد.","Phone":"رقم الهاتف","LinkedIn / Portfolio":"لينكدإن / معرض الأعمال","Location":"الموقع","Professional headline":"العنوان المهني","Professional summary":"الملخص المهني","Skills (separate with commas or new lines)":"المهارات (افصل بينها بفواصل أو أسطر جديدة)","Work experience (one role per paragraph)":"الخبرات العملية (وظيفة واحدة في كل فقرة)","Education (one item per paragraph)":"التعليم (مؤهل واحد في كل فقرة)","Certifications and training":"الشهادات والدورات التدريبية","Languages and proficiency":"اللغات ومستوى الإتقان","Optional CV upload — local extraction only":"رفع السيرة الذاتية اختياريًا — استخراج محلي فقط","Supported directly: PDF and DOCX. Legacy DOC files are not reliably readable in the browser; please save them as DOCX or PDF first. Your original file is not uploaded or stored.":"الصيغ المدعومة مباشرة: PDF وDOCX. قد لا يمكن قراءة ملفات DOC القديمة بشكل موثوق؛ يُرجى حفظها بصيغة DOCX أو PDF أولًا. لا يتم رفع الملف الأصلي أو تخزينه.","Extract CV text for review":"استخراج نص السيرة الذاتية للمراجعة","Clear selected file":"إلغاء اختيار الملف","Choose a PDF or DOCX, then extract. Nothing is saved until you confirm below.":"اختر ملف PDF أو DOCX ثم استخرج النص. لن يتم حفظ أي شيء قبل التأكيد أدناه.","I have reviewed these details. They are accurate, belong to me, and I explicitly confirm that Global Career AI may save and use these structured details for the AI tools I request.":"راجعت هذه البيانات وأؤكد أنها دقيقة وتخصني، وأسمح صراحةً لـ Global Career AI بحفظ هذه البيانات المنظمة واستخدامها في أدوات الذكاء الاصطناعي التي أطلبها.","Confirm and Save Career Data":"تأكيد البيانات المهنية وحفظها","Reload Profile":"إعادة تحميل الملف المهني","Sign in to save your profile.":"سجّل الدخول لحفظ ملفك المهني.",
-"Global Job Finder":"الباحث العالمي عن الوظائف","Search current listings from Jobicy and Arbeitnow. Applications open at the original source.":"ابحث في الوظائف الحالية من Jobicy وArbeitnow. يتم فتح التقديم عبر المصدر الأصلي.","Job title or keyword":"المسمى الوظيفي أو كلمة البحث","Country / Work mode":"الدولة / نمط العمل","Experience":"الخبرة","Any Experience":"أي مستوى خبرة","Entry Level":"مبتدئ","Junior":"حديث الخبرة","Mid Level":"متوسط الخبرة","Senior":"خبير","Search Jobs":"ابحث عن وظائف","Sign in, enter a keyword and search.":"سجّل الدخول وأدخل كلمة بحث لبدء البحث.","Search results will appear here.":"ستظهر نتائج البحث هنا.","Show":"عرض","per page":"لكل صفحة",
+"Global Job Finder":"الباحث العالمي عن الوظائف","Search current listings from Jobicy and Arbeitnow. Applications open at the original source.":"ابحث في الوظائف الحالية من Jobicy وArbeitnow. يتم فتح التقديم عبر المصدر الأصلي.","Job title or keyword":"المسمى الوظيفي أو كلمة البحث","Country / Work mode":"الدولة / نمط العمل","Experience":"الخبرة","Posted within":"تاريخ النشر خلال","Last 4 weeks":"آخر 4 أسابيع","Last 2 weeks":"آخر أسبوعين","Last 7 days":"آخر 7 أيام","Last 3 days":"آخر 3 أيام","Last 24 hours":"آخر 24 ساعة","Any Experience":"أي مستوى خبرة","Entry Level":"مبتدئ","Junior":"حديث الخبرة","Mid Level":"متوسط الخبرة","Senior":"خبير","Search Jobs":"ابحث عن وظائف","Sign in, enter a keyword and search.":"سجّل الدخول وأدخل كلمة بحث لبدء البحث.","Search results will appear here.":"ستظهر نتائج البحث هنا.","Show":"عرض","per page":"لكل صفحة",
 "Get career guidance based on your confirmed profile. The AI must not invent missing qualifications or work history.":"احصل على إرشاد مهني بناءً على ملفك المؤكد. لا يجوز للذكاء الاصطناعي اختلاق مؤهلات أو خبرات غير موجودة.","AI privacy and consent":"خصوصية الذكاء الاصطناعي والموافقة","AI uses only career information you explicitly confirmed. Job descriptions are treated as employer requirements, never as your personal experience.":"يستخدم الذكاء الاصطناعي المعلومات المهنية التي أكّدتها صراحةً فقط. وتُعامل أوصاف الوظائف على أنها متطلبات صاحب العمل، وليست خبرة شخصية لك.","I agree to send my confirmed career-profile details and, when relevant, selected job information to the AI service for this request.":"أوافق على إرسال بيانات ملفي المهني المؤكدة، ومعلومات الوظيفة المختارة عند الحاجة، إلى خدمة الذكاء الاصطناعي لهذا الطلب.","AI response language":"لغة رد الذكاء الاصطناعي","Auto — match the language of your question":"تلقائي — مطابقة لغة سؤالك","What would you like advice about?":"ما الموضوع الذي تريد الحصول على نصيحة بشأنه؟","Ask AI Career Advisor":"اسأل المستشار المهني بالذكاء الاصطناعي","Your Career Advisor results will appear here.":"ستظهر نتائج المستشار المهني هنا.",
 "Search for a job in Global Job Finder, then select it here. Both tools use the selected active job and your confirmed Career Profile.":"ابحث عن وظيفة في الباحث العالمي، ثم اخترها هنا. تستخدم الأداتان الوظيفة المختارة وملفك المهني المؤكد.","Select a job from your latest search":"اختر وظيفة من أحدث نتائج البحث","Search jobs first to load available opportunities":"ابحث عن وظائف أولًا لعرض الفرص المتاحة","Generate AI Cover Letter":"إنشاء خطاب تقديم بالذكاء الاصطناعي","Prepare for Interview":"الاستعداد للمقابلة","Your cover letter or interview preparation will appear here.":"سيظهر هنا خطاب التقديم أو التحضير للمقابلة.","You must sign in, confirm your Career Profile, and enable AI consent in the AI Career Advisor section. You can also use the Cover Letter and Interview Prep buttons on individual job cards.":"يجب تسجيل الدخول وتأكيد ملفك المهني وتفعيل الموافقة على الذكاء الاصطناعي في قسم المستشار المهني. يمكنك أيضًا استخدام زري خطاب التقديم والتحضير للمقابلة في بطاقات الوظائف.",
 "Saved Jobs":"الوظائف المحفوظة","Saved securely to your account.":"يتم حفظها بأمان في حسابك.","Refresh":"تحديث","Sign in to view saved jobs.":"سجّل الدخول لعرض الوظائف المحفوظة.","Application Tracker":"متابعة طلبات التوظيف","Track each opportunity from saved to interview or offer.":"تابع كل فرصة من الحفظ وحتى المقابلة أو عرض العمل.","Sign in to view your applications.":"سجّل الدخول لعرض طلبات التوظيف.",
@@ -470,7 +738,7 @@ const SITE_TRANSLATIONS={
 "At least 6 characters":"6 أحرف على الأقل","Your full name":"اسمك الكامل","Your country":"دولتك","e.g. Hospitality, IT, Finance":"مثال: الضيافة، تقنية المعلومات، التمويل","e.g. Hotel Operations":"مثال: إدارة الفنادق","e.g. Hotel Manager":"مثال: مدير فندق","Professional email":"البريد الإلكتروني المهني","International phone number":"رقم هاتف دولي","City, Country":"المدينة، الدولة","A factual professional headline":"عنوان مهني واقعي","Only describe experience, strengths and achievements that are true and supported by your history.":"اكتب فقط الخبرات ونقاط القوة والإنجازات الحقيقية والمدعومة بسجلك المهني.","Customer service":"خدمة العملاء","Project coordination":"تنسيق المشاريع","Exact certificate or training name":"الاسم الدقيق للشهادة أو الدورة","Arabic — Native":"العربية — اللغة الأم","English — Professional":"الإنجليزية — مستوى مهني","e.g. Software Engineer":"مثال: مهندس برمجيات","e.g. Germany or Remote (blank = all)":"مثال: ألمانيا أو عن بُعد (اتركه فارغًا للكل)","e.g. Which skills should I develop for my target role?":"مثال: ما المهارات التي ينبغي أن أطورها للوظيفة المستهدفة؟","Full name":"الاسم الكامل","Target position":"الوظيفة المستهدفة","Accurate professional summary":"ملخص مهني دقيق","Job title — Employer — Dates":"المسمى الوظيفي — جهة العمل — التواريخ","Responsibilities and achievements":"المسؤوليات والإنجازات","Qualification — Institution — Year":"المؤهل — المؤسسة — السنة","Skills, tools and language levels":"المهارات والأدوات ومستويات اللغات",
 "Please sign in first.":"يُرجى تسجيل الدخول أولًا.","Enter a valid email and password of at least 6 characters.":"أدخل بريدًا إلكترونيًا صحيحًا وكلمة مرور لا تقل عن 6 أحرف.","Account created. Check your email to confirm, then sign in.":"تم إنشاء الحساب. تحقق من بريدك الإلكتروني للتأكيد، ثم سجّل الدخول.","Your account is ready.":"حسابك جاهز.","Signed in":"تم تسجيل الدخول","Please sign in first.":"يُرجى تسجيل الدخول أولًا.","Enter email and password.":"أدخل البريد الإلكتروني وكلمة المرور.","Enter your account email first.":"أدخل بريد حسابك أولًا.","Could not send reset email: ":"تعذر إرسال رسالة إعادة التعيين: ","If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.":"إذا كان هناك حساب بهذا البريد، فقد أُرسل رابط إعادة تعيين كلمة المرور. تحقق من الوارد والرسائل غير المرغوب فيها.","Your new password must be at least 6 characters.":"يجب ألا تقل كلمة المرور الجديدة عن 6 أحرف.","The two passwords do not match.":"كلمتا المرور غير متطابقتين.","Could not update password: ":"تعذر تحديث كلمة المرور: ","Your password has been changed successfully.":"تم تغيير كلمة المرور بنجاح.","Please enter a job title or keyword.":"أدخل المسمى الوظيفي أو كلمة بحث.","Searching all available matching jobs...":"جارٍ البحث عن جميع الوظائف المطابقة المتاحة...","Loading the selected results page...":"جارٍ تحميل صفحة النتائج المحددة...","Search failed.":"فشل البحث.","No available opportunities were returned. Try a broader keyword or country.":"لم يتم العثور على فرص متاحة. جرّب كلمة بحث أو دولة أوسع.","No selectable jobs. Search again.":"لا توجد وظائف قابلة للاختيار. أعد البحث.","Choose a job":"اختر وظيفة","Please search for jobs and select a current job first.":"ابحث عن وظائف واختر وظيفة حالية أولًا.","Please enable AI consent in the AI Career Advisor section first.":"فعّل الموافقة على استخدام الذكاء الاصطناعي في قسم المستشار المهني أولًا.","Generating your tailored cover letter...":"جارٍ إنشاء خطاب التقديم المخصص لك...","Preparing interview questions and answer frameworks...":"جارٍ إعداد أسئلة المقابلة وأطر الإجابات...","Please verify every detail before using this result.":"تحقق من كل التفاصيل قبل استخدام هذه النتيجة.","AI generation failed: ":"فشل إنشاء المحتوى بالذكاء الاصطناعي: ","Please check the AI consent box before using AI.":"يرجى تحديد مربع الموافقة قبل استخدام الذكاء الاصطناعي.","AI generation is blocked: your career profile is not confirmed with sufficient real information. Add verified work experience or a detailed summary with skills, then save and confirm it.":"تم إيقاف إنشاء المحتوى: ملفك المهني غير مؤكد أو لا يحتوي على معلومات حقيقية كافية. أضف خبرة عمل موثقة أو ملخصًا تفصيليًا مع المهارات، ثم احفظ البيانات وأكدها.","Generating your result. Please wait...":"جارٍ إنشاء النتيجة. يُرجى الانتظار...","Please verify every detail before using this draft.":"تحقق من كل التفاصيل قبل استخدام هذه المسودة.","Generating your CV from confirmed data...":"جارٍ إنشاء سيرتك الذاتية من البيانات المؤكدة...","Review every detail before using this CV.":"راجع كل التفاصيل قبل استخدام هذه السيرة الذاتية.","Review the result carefully. It must reflect only your real information.":"راجع النتيجة بعناية. يجب أن تعكس معلوماتك الحقيقية فقط.","AI CV generation failed: ":"فشل إنشاء السيرة الذاتية بالذكاء الاصطناعي: ","AI request failed: ":"فشل طلب الذكاء الاصطناعي: ","Generate your CV draft first.":"أنشئ مسودة سيرتك الذاتية أولًا.","Allow pop-ups to print or save your CV as PDF.":"اسمح بالنوافذ المنبثقة لطباعة سيرتك الذاتية أو حفظها PDF.","This job is missing its database ID. Refresh the search and try again.":"معرّف هذه الوظيفة غير موجود. حدّث البحث وحاول مرة أخرى.","Could not save job: ":"تعذر حفظ الوظيفة: ","Job saved to your account.":"تم حفظ الوظيفة في حسابك.","Could not check tracker: ":"تعذر التحقق من سجل المتابعة: ","Could not add tracker: ":"تعذرت إضافة الوظيفة إلى سجل المتابعة: ","Job added to your application tracker.":"تمت إضافة الوظيفة إلى سجل متابعة طلباتك.","Loading saved jobs...":"جارٍ تحميل الوظائف المحفوظة...","Could not load saved jobs: ":"تعذر تحميل الوظائف المحفوظة: ","No saved jobs yet.":"لا توجد وظائف محفوظة بعد.","Open original job":"فتح الوظيفة الأصلية","Remove":"إزالة","Add to tracker":"إضافة إلى المتابعة","Loading application tracker...":"جارٍ تحميل سجل متابعة الطلبات...","Apply at original source":"التقديم من المصدر الأصلي","Save Job":"حفظ الوظيفة","Track Job":"متابعة الوظيفة","AI Cover Letter":"خطاب تقديم بالذكاء الاصطناعي","Interview Prep":"التحضير للمقابلة","Company not specified":"الشركة غير محددة","Location not specified":"الموقع غير محدد","Untitled job":"وظيفة بدون عنوان","Please tick the confirmation checkbox after reviewing your details.":"يرجى تحديد مربع التأكيد بعد مراجعة بياناتك.","Cannot confirm an AI-ready profile yet. Add a documented job title and employer, or a detailed summary with at least two skills, or education plus at least two skills.":"لا يمكن تأكيد الملف لاستخدام الذكاء الاصطناعي بعد. أضف مسمى وظيفيًا وجهة عمل موثقين، أو ملخصًا تفصيليًا مع مهارتين على الأقل، أو بيانات تعليمية مع مهارتين على الأقل.","Confirmed profile":"ملف مهني مؤكد","Changes not confirmed":"التغييرات غير مؤكدة","Your reviewed career information, contact details, certifications and languages were saved and verified. AI tools can now check evidence for each task.":"تم حفظ بياناتك المهنية وبيانات الاتصال والشهادات واللغات بعد مراجعتها والتحقق منها. يمكن لأدوات الذكاء الاصطناعي الآن التحقق من الأدلة لكل مهمة.","Could not load basic profile: ":"تعذر تحميل البيانات الأساسية: ","Basic profile loaded; career details could not be loaded: ":"تم تحميل البيانات الأساسية، لكن تعذر تحميل التفاصيل المهنية: ","Saved data needs more evidence. Add documented work experience or education and skills, then confirm again.":"البيانات المحفوظة تحتاج إلى أدلة إضافية. أضف خبرة عمل أو تعليمًا موثقًا ومهارات، ثم أكدها مجددًا.","Profile loaded. Review your career details and confirm them before using AI.":"تم تحميل الملف المهني. راجع بياناتك وأكدها قبل استخدام الذكاء الاصطناعي.","PDF parser did not load. Refresh the page and try again.":"تعذر تحميل قارئ PDF. حدّث الصفحة وحاول مرة أخرى.","DOCX parser did not load. Refresh the page and try again.":"تعذر تحميل قارئ DOCX. حدّث الصفحة وحاول مرة أخرى.","Choose a CV file first.":"اختر ملف السيرة الذاتية أولًا.","Extracting text locally in your browser...":"جارٍ استخراج النص محليًا في متصفحك...","Please select a PDF or DOCX file.":"يرجى اختيار ملف PDF أو DOCX.","No selectable text was found. This may be a scanned image PDF; use a text-based PDF or enter the details manually.":"لم يتم العثور على نص قابل للاستخراج. قد يكون ملف PDF صورة ممسوحة ضوئيًا؛ استخدم ملفًا يحتوي على نص أو أدخل البيانات يدويًا.","Selected file cleared. No CV file is stored.":"تم إلغاء اختيار الملف. لم يتم تخزين أي ملف للسيرة الذاتية.","Collapse section":"طي القسم","Expand section":"توسيع القسم","Collapse / expand":"طي / توسيع"
 };
-const SITE_TRANSLATIONS_EXTRA={"de":{"Home":"Startseite","Jobs":"Jobs","Career Profile":"Berufsprofil","AI Career Advisor":"KI-Karriereberatung","Cover Letter & Interview":"Anschreiben & Vorstellungsgespräch","CV Builder":"Lebenslauf-Generator","Saved":"Gespeichert","Tracker":"Bewerbungsübersicht","AI History":"KI-Verlauf","Account":"Konto","Website language":"Website-Sprache","Your Career. Your World.":"Deine Karriere. Deine globale Chance.","Find the opportunity":"Finde die Chance","that moves you forward.":"die dich weiterbringt.","Explore Jobs":"Jobs entdecken","5 free saved or tracked opportunities per account":"5 kostenlose Chancen zum Speichern oder Verfolgen pro Konto","Your Account":"Dein Konto","Not signed in":"Nicht angemeldet","Email":"E-Mail","Password":"Passwort","Create Account":"Konto erstellen","Sign In":"Anmelden","Reset your password":"Passwort zurücksetzen","Send reset link":"Link senden","Cancel":"Abbrechen","Sign Out":"Abmelden","Full name":"Vollständiger Name","Country":"Land","Preferred language":"Bevorzugte Sprache","Phone":"Telefon","Location":"Standort","Professional headline":"Berufliche Überschrift","Professional summary":"Berufliche Zusammenfassung","Skills (separate with commas or new lines)":"Fähigkeiten (durch Kommas oder Zeilenumbrüche trennen)","Work experience (one role per paragraph)":"Berufserfahrung (eine Position pro Absatz)","Education (one item per paragraph)":"Ausbildung (ein Eintrag pro Absatz)","Certifications and training":"Zertifikate und Schulungen","Languages and proficiency":"Sprachen und Kenntnisse","Confirm and Save Career Data":"Berufliche Daten bestätigen und speichern","Reload Profile":"Profil neu laden","Global Job Finder":"Globale Jobsuche","Job title or keyword":"Berufsbezeichnung oder Stichwort","Country / Work mode":"Land / Arbeitsmodell","Any Experience":"Beliebige Erfahrung","Entry Level":"Berufseinstieg","Mid Level":"Mittlere Erfahrung","Senior":"Senior","Search Jobs":"Jobs suchen","AI response language":"Sprache der KI-Antwort","What would you like advice about?":"Wozu möchtest du Beratung?","Ask AI Career Advisor":"KI-Karriereberatung fragen","Generate AI Cover Letter":"Anschreiben mit KI erstellen","Prepare for Interview":"Auf das Vorstellungsgespräch vorbereiten","Saved Jobs":"Gespeicherte Jobs","Refresh":"Aktualisieren","Application Tracker":"Bewerbungsübersicht","CV output language":"Sprache des Lebenslaufs","Generate CV Draft from Confirmed Profile":"Lebenslaufentwurf aus bestätigtem Profil erstellen","Preview CV":"Lebenslauf anzeigen","AI Generation History":"KI-Erstellungsverlauf","Refresh History":"Verlauf aktualisieren","Back to top":"Nach oben","Apply at original source":"Auf der Originalseite bewerben","Save Job":"Job speichern","Track Job":"Job verfolgen","AI Cover Letter":"KI-Anschreiben","Interview Prep":"Vorbereitung auf Vorstellungsgespräch","Company not specified":"Unternehmen nicht angegeben","Location not specified":"Standort nicht angegeben","Remove":"Entfernen","Add to tracker":"Zur Bewerbungsübersicht hinzufügen","Please sign in first.":"Bitte melde dich zuerst an.","Please enter a job title or keyword.":"Bitte gib eine Berufsbezeichnung oder ein Stichwort ein.","Searching all available matching jobs...":"Suche nach passenden verfügbaren Jobs...","Loading the selected results page...":"Lade die ausgewählte Ergebnisseite...","No saved jobs yet.":"Noch keine Jobs gespeichert.","Job saved to your account.":"Job wurde in deinem Konto gespeichert.","Job added to your application tracker.":"Job wurde zur Bewerbungsübersicht hinzugefügt.","Collapse section":"Bereich einklappen","Expand section":"Bereich ausklappen"},"fr":{"Home":"Accueil","Jobs":"Emplois","Career Profile":"Profil professionnel","AI Career Advisor":"Conseiller de carrière IA","Cover Letter & Interview":"Lettre de motivation et entretien","CV Builder":"Créateur de CV","Saved":"Enregistrés","Tracker":"Suivi des candidatures","AI History":"Historique IA","Account":"Compte","Website language":"Langue du site","Your Career. Your World.":"Votre carrière. Vos opportunités dans le monde.","Find the opportunity":"Trouvez l'opportunité","that moves you forward.":"qui vous fait avancer.","Explore Jobs":"Explorer les emplois","5 free saved or tracked opportunities per account":"5 opportunités gratuites à enregistrer ou suivre par compte","Your Account":"Votre compte","Not signed in":"Non connecté","Email":"E-mail","Password":"Mot de passe","Create Account":"Créer un compte","Sign In":"Se connecter","Reset your password":"Réinitialiser votre mot de passe","Send reset link":"Envoyer le lien","Cancel":"Annuler","Sign Out":"Se déconnecter","Full name":"Nom complet","Country":"Pays","Preferred language":"Langue préférée","Phone":"Téléphone","Location":"Localisation","Professional headline":"Titre professionnel","Professional summary":"Résumé professionnel","Skills (separate with commas or new lines)":"Compétences (séparées par des virgules ou des lignes)","Work experience (one role per paragraph)":"Expérience professionnelle (un poste par paragraphe)","Education (one item per paragraph)":"Formation (un élément par paragraphe)","Certifications and training":"Certifications et formations","Languages and proficiency":"Langues et niveaux","Confirm and Save Career Data":"Confirmer et enregistrer les données professionnelles","Reload Profile":"Recharger le profil","Global Job Finder":"Recherche mondiale d'emplois","Job title or keyword":"Intitulé du poste ou mot-clé","Country / Work mode":"Pays / Mode de travail","Any Experience":"Toute expérience","Entry Level":"Débutant","Mid Level":"Intermédiaire","Senior":"Senior","Search Jobs":"Rechercher des emplois","AI response language":"Langue de réponse de l'IA","What would you like advice about?":"Sur quel sujet souhaitez-vous des conseils ?","Ask AI Career Advisor":"Interroger le conseiller IA","Generate AI Cover Letter":"Générer une lettre de motivation IA","Prepare for Interview":"Préparer l'entretien","Saved Jobs":"Emplois enregistrés","Refresh":"Actualiser","Application Tracker":"Suivi des candidatures","CV output language":"Langue du CV","Generate CV Draft from Confirmed Profile":"Créer un brouillon de CV à partir du profil confirmé","Preview CV":"Aperçu du CV","AI Generation History":"Historique des générations IA","Refresh History":"Actualiser l'historique","Back to top":"Retour en haut","Apply at original source":"Postuler sur le site d'origine","Save Job":"Enregistrer l'emploi","Track Job":"Suivre l'emploi","AI Cover Letter":"Lettre de motivation IA","Interview Prep":"Préparation à l'entretien","Company not specified":"Entreprise non précisée","Location not specified":"Lieu non précisé","Remove":"Supprimer","Add to tracker":"Ajouter au suivi","Please sign in first.":"Veuillez d'abord vous connecter.","Please enter a job title or keyword.":"Veuillez saisir un intitulé de poste ou un mot-clé.","Searching all available matching jobs...":"Recherche des offres correspondantes...","Loading the selected results page...":"Chargement de la page sélectionnée...","No saved jobs yet.":"Aucun emploi enregistré pour le moment.","Job saved to your account.":"Emploi enregistré dans votre compte.","Job added to your application tracker.":"Emploi ajouté au suivi des candidatures.","Collapse section":"Réduire la section","Expand section":"Développer la section"},"es":{"Home":"Inicio","Jobs":"Empleos","Career Profile":"Perfil profesional","AI Career Advisor":"Asesor profesional con IA","Cover Letter & Interview":"Carta de presentación y entrevista","CV Builder":"Creador de CV","Saved":"Guardados","Tracker":"Seguimiento de solicitudes","AI History":"Historial de IA","Account":"Cuenta","Website language":"Idioma del sitio","Your Career. Your World.":"Tu carrera. Tu oportunidad global.","Find the opportunity":"Encuentra la oportunidad","that moves you forward.":"que te impulsa hacia adelante.","Explore Jobs":"Explorar empleos","5 free saved or tracked opportunities per account":"5 oportunidades gratis para guardar o seguir por cuenta","Your Account":"Tu cuenta","Not signed in":"No has iniciado sesión","Email":"Correo electrónico","Password":"Contraseña","Create Account":"Crear cuenta","Sign In":"Iniciar sesión","Reset your password":"Restablecer contraseña","Send reset link":"Enviar enlace","Cancel":"Cancelar","Sign Out":"Cerrar sesión","Full name":"Nombre completo","Country":"País","Preferred language":"Idioma preferido","Phone":"Teléfono","Location":"Ubicación","Professional headline":"Titular profesional","Professional summary":"Resumen profesional","Skills (separate with commas or new lines)":"Habilidades (separadas por comas o líneas)","Work experience (one role per paragraph)":"Experiencia laboral (un puesto por párrafo)","Education (one item per paragraph)":"Formación (un elemento por párrafo)","Certifications and training":"Certificaciones y formación","Languages and proficiency":"Idiomas y nivel","Confirm and Save Career Data":"Confirmar y guardar datos profesionales","Reload Profile":"Recargar perfil","Global Job Finder":"Buscador global de empleo","Job title or keyword":"Puesto o palabra clave","Country / Work mode":"País / Modalidad de trabajo","Any Experience":"Cualquier experiencia","Entry Level":"Nivel inicial","Mid Level":"Intermedio","Senior":"Senior","Search Jobs":"Buscar empleos","AI response language":"Idioma de respuesta de la IA","What would you like advice about?":"¿Sobre qué tema necesitas asesoramiento?","Ask AI Career Advisor":"Consultar al asesor profesional de IA","Generate AI Cover Letter":"Crear carta de presentación con IA","Prepare for Interview":"Preparar entrevista","Saved Jobs":"Empleos guardados","Refresh":"Actualizar","Application Tracker":"Seguimiento de solicitudes","CV output language":"Idioma del CV","Generate CV Draft from Confirmed Profile":"Crear borrador del CV desde el perfil confirmado","Preview CV":"Vista previa del CV","AI Generation History":"Historial de generación de IA","Refresh History":"Actualizar historial","Back to top":"Volver arriba","Apply at original source":"Solicitar en la fuente original","Save Job":"Guardar empleo","Track Job":"Seguir empleo","AI Cover Letter":"Carta de presentación con IA","Interview Prep":"Preparación para entrevista","Company not specified":"Empresa no especificada","Location not specified":"Ubicación no especificada","Remove":"Eliminar","Add to tracker":"Añadir al seguimiento","Please sign in first.":"Inicia sesión primero, por favor.","Please enter a job title or keyword.":"Introduce un puesto o una palabra clave.","Searching all available matching jobs...":"Buscando ofertas disponibles que coinciden...","Loading the selected results page...":"Cargando la página de resultados seleccionada...","No saved jobs yet.":"Todavía no hay empleos guardados.","Job saved to your account.":"Empleo guardado en tu cuenta.","Job added to your application tracker.":"Empleo añadido al seguimiento de solicitudes.","Collapse section":"Contraer sección","Expand section":"Expandir sección"},"ja":{"Home":"ホーム","Jobs":"求人","Career Profile":"職務プロフィール","AI Career Advisor":"AIキャリアアドバイザー","Cover Letter & Interview":"応募書類・面接対策","CV Builder":"履歴書作成","Saved":"保存済み","Tracker":"応募管理","AI History":"AI履歴","Account":"アカウント","Website language":"サイトの言語","Your Career. Your World.":"あなたのキャリア。世界へのチャンス。","Find the opportunity":"あなたに合う機会を見つけよう","that moves you forward.":"次の一歩につながる機会を。","Explore Jobs":"求人を探す","5 free saved or tracked opportunities per account":"1アカウントにつき保存・追跡できる無料求人は5件","Your Account":"アカウント","Not signed in":"未ログイン","Email":"メールアドレス","Password":"パスワード","Create Account":"アカウント作成","Sign In":"ログイン","Reset your password":"パスワードをリセット","Send reset link":"リセットリンクを送信","Cancel":"キャンセル","Sign Out":"ログアウト","Full name":"氏名","Country":"国","Preferred language":"希望言語","Phone":"電話番号","Location":"所在地","Professional headline":"職務見出し","Professional summary":"職務要約","Skills (separate with commas or new lines)":"スキル（カンマまたは改行で区切る）","Work experience (one role per paragraph)":"職歴（職務ごとに段落を分ける）","Education (one item per paragraph)":"学歴（項目ごとに段落を分ける）","Certifications and training":"資格・研修","Languages and proficiency":"言語と習熟度","Confirm and Save Career Data":"職務情報を確認して保存","Reload Profile":"プロフィールを再読み込み","Global Job Finder":"世界の求人検索","Job title or keyword":"職種またはキーワード","Country / Work mode":"国 / 勤務形態","Any Experience":"経験不問","Entry Level":"未経験・初級","Mid Level":"中級","Senior":"シニア","Search Jobs":"求人を検索","AI response language":"AIの回答言語","What would you like advice about?":"どのようなことを相談したいですか？","Ask AI Career Advisor":"AIキャリアアドバイザーに相談","Generate AI Cover Letter":"AIで応募書類を作成","Prepare for Interview":"面接の準備をする","Saved Jobs":"保存した求人","Refresh":"更新","Application Tracker":"応募管理","CV output language":"履歴書の出力言語","Generate CV Draft from Confirmed Profile":"確認済みプロフィールから履歴書を作成","Preview CV":"履歴書をプレビュー","AI Generation History":"AI生成履歴","Refresh History":"履歴を更新","Back to top":"ページ上部へ","Apply at original source":"掲載元で応募","Save Job":"求人を保存","Track Job":"求人を管理","AI Cover Letter":"AI応募書類","Interview Prep":"面接対策","Company not specified":"企業名未記載","Location not specified":"勤務地未記載","Remove":"削除","Add to tracker":"応募管理に追加","Please sign in first.":"先にログインしてください。","Please enter a job title or keyword.":"職種またはキーワードを入力してください。","Searching all available matching jobs...":"条件に合う求人を検索しています...","Loading the selected results page...":"選択した検索結果ページを読み込んでいます...","No saved jobs yet.":"保存された求人はまだありません。","Job saved to your account.":"求人をアカウントに保存しました。","Job added to your application tracker.":"求人を応募管理に追加しました。","Collapse section":"セクションを閉じる","Expand section":"セクションを開く"}};
+const SITE_TRANSLATIONS_EXTRA={"ar":{},"de":{"Home":"Startseite","Jobs":"Jobs","Career Profile":"Berufsprofil","AI Career Advisor":"KI-Karriereberatung","Cover Letter & Interview":"Anschreiben & Vorstellungsgespräch","CV Builder":"Lebenslauf-Generator","Saved":"Gespeichert","Tracker":"Bewerbungsübersicht","AI History":"KI-Verlauf","Account":"Konto","Website language":"Website-Sprache","Your Career. Your World.":"Deine Karriere. Deine globale Chance.","Find the opportunity":"Finde die Chance","that moves you forward.":"die dich weiterbringt.","Explore Jobs":"Jobs entdecken","5 free saved or tracked opportunities per account":"5 kostenlose Chancen zum Speichern oder Verfolgen pro Konto","Your Account":"Dein Konto","Not signed in":"Nicht angemeldet","Email":"E-Mail","Password":"Passwort","Create Account":"Konto erstellen","Sign In":"Anmelden","Reset your password":"Passwort zurücksetzen","Send reset link":"Link senden","Cancel":"Abbrechen","Sign Out":"Abmelden","Full name":"Vollständiger Name","Country":"Land","Preferred language":"Bevorzugte Sprache","Phone":"Telefon","Location":"Standort","Professional headline":"Berufliche Überschrift","Professional summary":"Berufliche Zusammenfassung","Skills (separate with commas or new lines)":"Fähigkeiten (durch Kommas oder Zeilenumbrüche trennen)","Work experience (one role per paragraph)":"Berufserfahrung (eine Position pro Absatz)","Education (one item per paragraph)":"Ausbildung (ein Eintrag pro Absatz)","Certifications and training":"Zertifikate und Schulungen","Languages and proficiency":"Sprachen und Kenntnisse","Confirm and Save Career Data":"Berufliche Daten bestätigen und speichern","Reload Profile":"Profil neu laden","Global Job Finder":"Globale Jobsuche","Job title or keyword":"Berufsbezeichnung oder Stichwort","Country / Work mode":"Land / Arbeitsmodell","Any Experience":"Beliebige Erfahrung","Entry Level":"Berufseinstieg","Mid Level":"Mittlere Erfahrung","Senior":"Senior","Search Jobs":"Jobs suchen","AI response language":"Sprache der KI-Antwort","What would you like advice about?":"Wozu möchtest du Beratung?","Ask AI Career Advisor":"KI-Karriereberatung fragen","Generate AI Cover Letter":"Anschreiben mit KI erstellen","Prepare for Interview":"Auf das Vorstellungsgespräch vorbereiten","Saved Jobs":"Gespeicherte Jobs","Refresh":"Aktualisieren","Application Tracker":"Bewerbungsübersicht","CV output language":"Sprache des Lebenslaufs","Generate CV Draft from Confirmed Profile":"Lebenslaufentwurf aus bestätigtem Profil erstellen","Preview CV":"Lebenslauf anzeigen","AI Generation History":"KI-Erstellungsverlauf","Refresh History":"Verlauf aktualisieren","Back to top":"Nach oben","Apply at original source":"Auf der Originalseite bewerben","Save Job":"Job speichern","Track Job":"Job verfolgen","AI Cover Letter":"KI-Anschreiben","Interview Prep":"Vorbereitung auf Vorstellungsgespräch","Company not specified":"Unternehmen nicht angegeben","Location not specified":"Standort nicht angegeben","Remove":"Entfernen","Add to tracker":"Zur Bewerbungsübersicht hinzufügen","Please sign in first.":"Bitte melde dich zuerst an.","Please enter a job title or keyword.":"Bitte gib eine Berufsbezeichnung oder ein Stichwort ein.","Searching all available matching jobs...":"Suche nach passenden verfügbaren Jobs...","Loading the selected results page...":"Lade die ausgewählte Ergebnisseite...","No saved jobs yet.":"Noch keine Jobs gespeichert.","Job saved to your account.":"Job wurde in deinem Konto gespeichert.","Job added to your application tracker.":"Job wurde zur Bewerbungsübersicht hinzugefügt.","Collapse section":"Bereich einklappen","Expand section":"Bereich ausklappen"},"fr":{"Home":"Accueil","Jobs":"Emplois","Career Profile":"Profil professionnel","AI Career Advisor":"Conseiller de carrière IA","Cover Letter & Interview":"Lettre de motivation et entretien","CV Builder":"Créateur de CV","Saved":"Enregistrés","Tracker":"Suivi des candidatures","AI History":"Historique IA","Account":"Compte","Website language":"Langue du site","Your Career. Your World.":"Votre carrière. Vos opportunités dans le monde.","Find the opportunity":"Trouvez l'opportunité","that moves you forward.":"qui vous fait avancer.","Explore Jobs":"Explorer les emplois","5 free saved or tracked opportunities per account":"5 opportunités gratuites à enregistrer ou suivre par compte","Your Account":"Votre compte","Not signed in":"Non connecté","Email":"E-mail","Password":"Mot de passe","Create Account":"Créer un compte","Sign In":"Se connecter","Reset your password":"Réinitialiser votre mot de passe","Send reset link":"Envoyer le lien","Cancel":"Annuler","Sign Out":"Se déconnecter","Full name":"Nom complet","Country":"Pays","Preferred language":"Langue préférée","Phone":"Téléphone","Location":"Localisation","Professional headline":"Titre professionnel","Professional summary":"Résumé professionnel","Skills (separate with commas or new lines)":"Compétences (séparées par des virgules ou des lignes)","Work experience (one role per paragraph)":"Expérience professionnelle (un poste par paragraphe)","Education (one item per paragraph)":"Formation (un élément par paragraphe)","Certifications and training":"Certifications et formations","Languages and proficiency":"Langues et niveaux","Confirm and Save Career Data":"Confirmer et enregistrer les données professionnelles","Reload Profile":"Recharger le profil","Global Job Finder":"Recherche mondiale d'emplois","Job title or keyword":"Intitulé du poste ou mot-clé","Country / Work mode":"Pays / Mode de travail","Any Experience":"Toute expérience","Entry Level":"Débutant","Mid Level":"Intermédiaire","Senior":"Senior","Search Jobs":"Rechercher des emplois","AI response language":"Langue de réponse de l'IA","What would you like advice about?":"Sur quel sujet souhaitez-vous des conseils ?","Ask AI Career Advisor":"Interroger le conseiller IA","Generate AI Cover Letter":"Générer une lettre de motivation IA","Prepare for Interview":"Préparer l'entretien","Saved Jobs":"Emplois enregistrés","Refresh":"Actualiser","Application Tracker":"Suivi des candidatures","CV output language":"Langue du CV","Generate CV Draft from Confirmed Profile":"Créer un brouillon de CV à partir du profil confirmé","Preview CV":"Aperçu du CV","AI Generation History":"Historique des générations IA","Refresh History":"Actualiser l'historique","Back to top":"Retour en haut","Apply at original source":"Postuler sur le site d'origine","Save Job":"Enregistrer l'emploi","Track Job":"Suivre l'emploi","AI Cover Letter":"Lettre de motivation IA","Interview Prep":"Préparation à l'entretien","Company not specified":"Entreprise non précisée","Location not specified":"Lieu non précisé","Remove":"Supprimer","Add to tracker":"Ajouter au suivi","Please sign in first.":"Veuillez d'abord vous connecter.","Please enter a job title or keyword.":"Veuillez saisir un intitulé de poste ou un mot-clé.","Searching all available matching jobs...":"Recherche des offres correspondantes...","Loading the selected results page...":"Chargement de la page sélectionnée...","No saved jobs yet.":"Aucun emploi enregistré pour le moment.","Job saved to your account.":"Emploi enregistré dans votre compte.","Job added to your application tracker.":"Emploi ajouté au suivi des candidatures.","Collapse section":"Réduire la section","Expand section":"Développer la section"},"es":{"Home":"Inicio","Jobs":"Empleos","Career Profile":"Perfil profesional","AI Career Advisor":"Asesor profesional con IA","Cover Letter & Interview":"Carta de presentación y entrevista","CV Builder":"Creador de CV","Saved":"Guardados","Tracker":"Seguimiento de solicitudes","AI History":"Historial de IA","Account":"Cuenta","Website language":"Idioma del sitio","Your Career. Your World.":"Tu carrera. Tu oportunidad global.","Find the opportunity":"Encuentra la oportunidad","that moves you forward.":"que te impulsa hacia adelante.","Explore Jobs":"Explorar empleos","5 free saved or tracked opportunities per account":"5 oportunidades gratis para guardar o seguir por cuenta","Your Account":"Tu cuenta","Not signed in":"No has iniciado sesión","Email":"Correo electrónico","Password":"Contraseña","Create Account":"Crear cuenta","Sign In":"Iniciar sesión","Reset your password":"Restablecer contraseña","Send reset link":"Enviar enlace","Cancel":"Cancelar","Sign Out":"Cerrar sesión","Full name":"Nombre completo","Country":"País","Preferred language":"Idioma preferido","Phone":"Teléfono","Location":"Ubicación","Professional headline":"Titular profesional","Professional summary":"Resumen profesional","Skills (separate with commas or new lines)":"Habilidades (separadas por comas o líneas)","Work experience (one role per paragraph)":"Experiencia laboral (un puesto por párrafo)","Education (one item per paragraph)":"Formación (un elemento por párrafo)","Certifications and training":"Certificaciones y formación","Languages and proficiency":"Idiomas y nivel","Confirm and Save Career Data":"Confirmar y guardar datos profesionales","Reload Profile":"Recargar perfil","Global Job Finder":"Buscador global de empleo","Job title or keyword":"Puesto o palabra clave","Country / Work mode":"País / Modalidad de trabajo","Any Experience":"Cualquier experiencia","Entry Level":"Nivel inicial","Mid Level":"Intermedio","Senior":"Senior","Search Jobs":"Buscar empleos","AI response language":"Idioma de respuesta de la IA","What would you like advice about?":"¿Sobre qué tema necesitas asesoramiento?","Ask AI Career Advisor":"Consultar al asesor profesional de IA","Generate AI Cover Letter":"Crear carta de presentación con IA","Prepare for Interview":"Preparar entrevista","Saved Jobs":"Empleos guardados","Refresh":"Actualizar","Application Tracker":"Seguimiento de solicitudes","CV output language":"Idioma del CV","Generate CV Draft from Confirmed Profile":"Crear borrador del CV desde el perfil confirmado","Preview CV":"Vista previa del CV","AI Generation History":"Historial de generación de IA","Refresh History":"Actualizar historial","Back to top":"Volver arriba","Apply at original source":"Solicitar en la fuente original","Save Job":"Guardar empleo","Track Job":"Seguir empleo","AI Cover Letter":"Carta de presentación con IA","Interview Prep":"Preparación para entrevista","Company not specified":"Empresa no especificada","Location not specified":"Ubicación no especificada","Remove":"Eliminar","Add to tracker":"Añadir al seguimiento","Please sign in first.":"Inicia sesión primero, por favor.","Please enter a job title or keyword.":"Introduce un puesto o una palabra clave.","Searching all available matching jobs...":"Buscando ofertas disponibles que coinciden...","Loading the selected results page...":"Cargando la página de resultados seleccionada...","No saved jobs yet.":"Todavía no hay empleos guardados.","Job saved to your account.":"Empleo guardado en tu cuenta.","Job added to your application tracker.":"Empleo añadido al seguimiento de solicitudes.","Collapse section":"Contraer sección","Expand section":"Expandir sección"},"ja":{"Home":"ホーム","Jobs":"求人","Career Profile":"職務プロフィール","AI Career Advisor":"AIキャリアアドバイザー","Cover Letter & Interview":"応募書類・面接対策","CV Builder":"履歴書作成","Saved":"保存済み","Tracker":"応募管理","AI History":"AI履歴","Account":"アカウント","Website language":"サイトの言語","Your Career. Your World.":"あなたのキャリア。世界へのチャンス。","Find the opportunity":"あなたに合う機会を見つけよう","that moves you forward.":"次の一歩につながる機会を。","Explore Jobs":"求人を探す","5 free saved or tracked opportunities per account":"1アカウントにつき保存・追跡できる無料求人は5件","Your Account":"アカウント","Not signed in":"未ログイン","Email":"メールアドレス","Password":"パスワード","Create Account":"アカウント作成","Sign In":"ログイン","Reset your password":"パスワードをリセット","Send reset link":"リセットリンクを送信","Cancel":"キャンセル","Sign Out":"ログアウト","Full name":"氏名","Country":"国","Preferred language":"希望言語","Phone":"電話番号","Location":"所在地","Professional headline":"職務見出し","Professional summary":"職務要約","Skills (separate with commas or new lines)":"スキル（カンマまたは改行で区切る）","Work experience (one role per paragraph)":"職歴（職務ごとに段落を分ける）","Education (one item per paragraph)":"学歴（項目ごとに段落を分ける）","Certifications and training":"資格・研修","Languages and proficiency":"言語と習熟度","Confirm and Save Career Data":"職務情報を確認して保存","Reload Profile":"プロフィールを再読み込み","Global Job Finder":"世界の求人検索","Job title or keyword":"職種またはキーワード","Country / Work mode":"国 / 勤務形態","Any Experience":"経験不問","Entry Level":"未経験・初級","Mid Level":"中級","Senior":"シニア","Search Jobs":"求人を検索","AI response language":"AIの回答言語","What would you like advice about?":"どのようなことを相談したいですか？","Ask AI Career Advisor":"AIキャリアアドバイザーに相談","Generate AI Cover Letter":"AIで応募書類を作成","Prepare for Interview":"面接の準備をする","Saved Jobs":"保存した求人","Refresh":"更新","Application Tracker":"応募管理","CV output language":"履歴書の出力言語","Generate CV Draft from Confirmed Profile":"確認済みプロフィールから履歴書を作成","Preview CV":"履歴書をプレビュー","AI Generation History":"AI生成履歴","Refresh History":"履歴を更新","Back to top":"ページ上部へ","Apply at original source":"掲載元で応募","Save Job":"求人を保存","Track Job":"求人を管理","AI Cover Letter":"AI応募書類","Interview Prep":"面接対策","Company not specified":"企業名未記載","Location not specified":"勤務地未記載","Remove":"削除","Add to tracker":"応募管理に追加","Please sign in first.":"先にログインしてください。","Please enter a job title or keyword.":"職種またはキーワードを入力してください。","Searching all available matching jobs...":"条件に合う求人を検索しています...","Loading the selected results page...":"選択した検索結果ページを読み込んでいます...","No saved jobs yet.":"保存された求人はまだありません。","Job saved to your account.":"求人をアカウントに保存しました。","Job added to your application tracker.":"求人を応募管理に追加しました。","Collapse section":"セクションを閉じる","Expand section":"セクションを開く"}};
 /* Reliable multilingual rendering for static and dynamic website UI. */
 const SITE_TRANSLATION_ADDITIONS = {
  de: {
@@ -915,6 +1183,52 @@ Object.assign(SITE_TRANSLATIONS_EXTRA.de,{"About Us":"Über uns","Contact Us":"K
 Object.assign(SITE_TRANSLATIONS_EXTRA.fr,{"About Us":"À propos","Contact Us":"Contact","Terms of Use":"Conditions d’utilisation","Privacy Policy":"Confidentialité","Back to top ↑":"Retour en haut ↑"});
 Object.assign(SITE_TRANSLATIONS_EXTRA.es,{"About Us":"Quiénes somos","Contact Us":"Contacto","Terms of Use":"Términos de uso","Privacy Policy":"Privacidad","Back to top ↑":"Volver arriba ↑"});
 Object.assign(SITE_TRANSLATIONS_EXTRA.ja,{"About Us":"私たちについて","Contact Us":"お問い合わせ","Terms of Use":"利用規約","Privacy Policy":"プライバシー","Back to top ↑":"トップへ戻る"});
+
+// Localized company and fraud reporting interface
+Object.assign(SITE_TRANSLATIONS,{
+ "Report a company or suspected fraud":"الإبلاغ عن شركة أو الاشتباه في احتيال",
+ "Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.":"استخدم هذا النموذج للإبلاغ عن شركة أو مسؤول توظيف يطلب أموالًا من المتقدمين، أو ينشر وظائف وهمية، أو ينتحل صفة جهة عمل، أو يسيء استخدام المستندات، أو يهدد المتقدمين. لا تُدرج كلمات المرور أو رموز التحقق أو أرقام الحسابات البنكية أو أرقام الهوية كاملة.",
+ "Company or recruiter name *":"اسم الشركة أو مسؤول التوظيف *","What happened? *":"ماذا حدث؟ *",
+ "Asked for application, interview, visa, training or recruitment fees":"طلب رسوم للتقديم أو المقابلة أو التأشيرة أو التدريب أو التوظيف",
+ "Fake job or false job offer":"وظيفة أو عرض عمل وهمي","Impersonating a real company or recruiter":"انتحال صفة شركة أو مسؤول توظيف",
+ "Requested money, bank details or a transfer":"طلب أموال أو بيانات بنكية أو تحويلًا ماليًا",
+ "Misuse or unnecessary collection of identity documents":"إساءة استخدام مستندات الهوية أو جمعها دون ضرورة",
+ "Misleading salary, contract, visa or working conditions":"تضليل بشأن الراتب أو العقد أو التأشيرة أو ظروف العمل",
+ "Harassment, threats or extortion":"تحرش أو تهديد أو ابتزاز","Other serious concern":"مشكلة أو مخالفة أخرى",
+ "Job title (optional)":"المسمى الوظيفي (اختياري)","Job or company URL (optional)":"رابط الوظيفة أو الشركة (اختياري)",
+ "Money requested (optional)":"المبلغ المطلوب (اختياري)","Currency (optional)":"العملة (اختياري)",
+ "Describe what happened * (20–4,000 characters)":"صف ما حدث * (من 20 إلى 4,000 حرف)",
+ "Evidence link (optional)":"رابط الدليل (اختياري)",
+ "I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.":"أؤكد أن هذا البلاغ صحيح حسب علمي ومقدم بحسن نية.",
+ "Submit confidential report":"إرسال بلاغ سري",
+ "Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.":"يلزم تسجيل الدخول. يُسجل معرّف حسابك لمنع إساءة الاستخدام والتحقيق، ولا يظهر للعامة."
+});
+Object.assign(SITE_TRANSLATIONS_EXTRA.de,{
+ "Report a company or suspected fraud":"Unternehmen oder Betrugsverdacht melden",
+ "Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.":"Melden Sie hier Unternehmen oder Personalvermittler, die Geld verlangen, gefälschte Stellen veröffentlichen, Arbeitgeber imitieren, Dokumente missbrauchen oder Bewerber bedrohen. Geben Sie keine Passwörter, Bestätigungscodes, Bankkontonummern oder vollständigen Ausweisnummern an.",
+ "Company or recruiter name *":"Name des Unternehmens oder Personalvermittlers *","What happened? *":"Was ist passiert? *",
+ "Asked for application, interview, visa, training or recruitment fees":"Gebühren für Bewerbung, Vorstellungsgespräch, Visum, Schulung oder Vermittlung verlangt",
+ "Fake job or false job offer":"Gefälschte Stelle oder falsches Jobangebot","Impersonating a real company or recruiter":"Gibt sich als echtes Unternehmen oder Personalvermittler aus",
+ "Requested money, bank details or a transfer":"Geld, Bankdaten oder Überweisung verlangt","Misuse or unnecessary collection of identity documents":"Missbrauch oder unnötige Erhebung von Ausweisdokumenten",
+ "Misleading salary, contract, visa or working conditions":"Irreführende Angaben zu Gehalt, Vertrag, Visum oder Arbeitsbedingungen","Harassment, threats or extortion":"Belästigung, Drohungen oder Erpressung","Other serious concern":"Sonstiger schwerwiegender Vorfall",
+ "Job title (optional)":"Stellenbezeichnung (optional)","Job or company URL (optional)":"Job- oder Unternehmens-URL (optional)","Money requested (optional)":"Geforderter Betrag (optional)","Currency (optional)":"Währung (optional)","Describe what happened * (20–4,000 characters)":"Beschreiben Sie den Vorfall * (20–4.000 Zeichen)","Evidence link (optional)":"Link zu Belegen (optional)","I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.":"Ich bestätige, dass dieser Bericht nach bestem Wissen wahrheitsgemäß und in gutem Glauben eingereicht wird.","Submit confidential report":"Vertraulichen Bericht senden","Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.":"Zum Einreichen ist eine Anmeldung erforderlich. Ihre Konto-ID wird zur Missbrauchsprävention und Untersuchung gespeichert und niemals öffentlich angezeigt."
+});
+Object.assign(SITE_TRANSLATIONS_EXTRA.fr,{
+ "Report a company or suspected fraud":"Signaler une entreprise ou une fraude présumée",
+ "Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.":"Utilisez ce formulaire pour signaler une entreprise ou un recruteur qui demande de l'argent aux candidats, publie de fausses offres, usurpe l'identité d'un employeur, détourne des documents ou menace des candidats. N'incluez aucun mot de passe, code de vérification, numéro de compte bancaire ou numéro complet de pièce d'identité.",
+ "Company or recruiter name *":"Nom de l'entreprise ou du recruteur *","What happened? *":"Que s'est-il passé ? *","Asked for application, interview, visa, training or recruitment fees":"Demande de frais de candidature, d'entretien, de visa, de formation ou de recrutement","Fake job or false job offer":"Fausse offre d'emploi","Impersonating a real company or recruiter":"Usurpation de l'identité d'une entreprise ou d'un recruteur","Requested money, bank details or a transfer":"Demande d'argent, de coordonnées bancaires ou de virement","Misuse or unnecessary collection of identity documents":"Utilisation abusive ou collecte inutile de pièces d'identité","Misleading salary, contract, visa or working conditions":"Informations trompeuses sur le salaire, le contrat, le visa ou les conditions de travail","Harassment, threats or extortion":"Harcèlement, menaces ou extorsion","Other serious concern":"Autre problème grave","Job title (optional)":"Intitulé du poste (facultatif)","Job or company URL (optional)":"Lien de l'offre ou de l'entreprise (facultatif)","Money requested (optional)":"Montant demandé (facultatif)","Currency (optional)":"Devise (facultatif)","Describe what happened * (20–4,000 characters)":"Décrivez les faits * (20 à 4 000 caractères)","Evidence link (optional)":"Lien vers un élément de preuve (facultatif)","I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.":"Je confirme que ce signalement est exact à ma connaissance et soumis de bonne foi.","Submit confidential report":"Envoyer un signalement confidentiel","Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.":"Vous devez être connecté. L'identifiant de votre compte est enregistré à des fins de prévention des abus et d'enquête et n'est jamais affiché publiquement."
+});
+Object.assign(SITE_TRANSLATIONS_EXTRA.es,{
+ "Report a company or suspected fraud":"Denunciar una empresa o un posible fraude",
+ "Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.":"Utiliza este formulario para denunciar a una empresa o reclutador que solicite dinero a los candidatos, publique ofertas falsas, suplante a un empleador, haga un uso indebido de documentos o amenace a los candidatos. No incluyas contraseñas, códigos de verificación, números de cuentas bancarias ni números completos de documentos de identidad.",
+ "Company or recruiter name *":"Nombre de la empresa o del reclutador *","What happened? *":"¿Qué ocurrió? *","Asked for application, interview, visa, training or recruitment fees":"Solicitó tarifas de solicitud, entrevista, visado, formación o contratación","Fake job or false job offer":"Oferta de empleo falsa","Impersonating a real company or recruiter":"Suplantación de una empresa o reclutador real","Requested money, bank details or a transfer":"Solicitó dinero, datos bancarios o una transferencia","Misuse or unnecessary collection of identity documents":"Uso indebido o recopilación innecesaria de documentos de identidad","Misleading salary, contract, visa or working conditions":"Información engañosa sobre salario, contrato, visado o condiciones laborales","Harassment, threats or extortion":"Acoso, amenazas o extorsión","Other serious concern":"Otro problema grave","Job title (optional)":"Puesto (opcional)","Job or company URL (optional)":"URL del empleo o la empresa (opcional)","Money requested (optional)":"Cantidad solicitada (opcional)","Currency (optional)":"Moneda (opcional)","Describe what happened * (20–4,000 characters)":"Describe lo ocurrido * (20–4.000 caracteres)","Evidence link (optional)":"Enlace a pruebas (opcional)","I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.":"Confirmo que este informe es veraz según mi leal saber y entender y que se presenta de buena fe.","Submit confidential report":"Enviar denuncia confidencial","Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.":"Debes iniciar sesión. El identificador de tu cuenta se registra para prevenir abusos e investigar y nunca se muestra públicamente."
+});
+Object.assign(SITE_TRANSLATIONS_EXTRA.ja,{
+ "Report a company or suspected fraud":"企業または詐欺の疑いを報告",
+ "Use this form to report a company or recruiter that requests money from applicants, posts fake jobs, impersonates an employer, misuses documents or threatens applicants. Do not include passwords, verification codes, bank account numbers or full identity-document numbers.":"応募者に金銭を要求する、偽の求人を掲載する、雇用主になりすます、書類を不正利用する、または応募者を脅迫する企業や採用担当者を報告するために、このフォームをご利用ください。パスワード、認証コード、銀行口座番号、身分証番号全体は記載しないでください。",
+ "Company or recruiter name *":"企業名または採用担当者名 *","What happened? *":"何が起きましたか？ *","Asked for application, interview, visa, training or recruitment fees":"応募料、面接料、ビザ、研修または採用手数料を要求された","Fake job or false job offer":"偽の求人または虚偽の採用通知","Impersonating a real company or recruiter":"実在する企業または採用担当者へのなりすまし","Requested money, bank details or a transfer":"金銭、銀行情報または送金を要求された","Misuse or unnecessary collection of identity documents":"身分証明書の不正利用または不必要な収集","Misleading salary, contract, visa or working conditions":"給与、契約、ビザまたは労働条件に関する虚偽説明","Harassment, threats or extortion":"嫌がらせ、脅迫または恐喝","Other serious concern":"その他の重大な懸念","Job title (optional)":"職種（任意）","Job or company URL (optional)":"求人または企業のURL（任意）","Money requested (optional)":"要求された金額（任意）","Currency (optional)":"通貨（任意）","Describe what happened * (20–4,000 characters)":"発生した内容を記入してください *（20～4,000文字）","Evidence link (optional)":"証拠へのリンク（任意）","I confirm that this report is truthful to the best of my knowledge and is submitted in good faith.":"この報告は私の知る限り真実であり、誠意をもって提出することを確認します。","Submit confidential report":"機密報告を送信","Sign in is required. Your account ID is recorded for abuse prevention and investigation and is never displayed publicly.":"送信にはログインが必要です。アカウントIDは不正防止と調査のために記録され、一般公開されることはありません。"
+});
+
 const gcaiTextOriginals=new WeakMap();
 const gcaiTextOutputs=new WeakMap();
 
@@ -929,8 +1243,10 @@ function translateSiteString(value){
  if(m){const t={ar:"عرض "+m[1]+"–"+m[2]+" من "+m[3]+" فرصة مطابقة",de:m[1]+"–"+m[2]+" von "+m[3]+" passenden Stellen werden angezeigt",fr:"Affichage de "+m[1]+" à "+m[2]+" sur "+m[3]+" offres correspondantes",es:"Mostrando "+m[1]+"–"+m[2]+" de "+m[3]+" oportunidades coincidentes",ja:m[3]+"件中"+m[1]+"～"+m[2]+"件の求人を表示"};return t[lang]||value;}
  m=value.match(/^Page (\d+) of (\d+)$/);
  if(m){const t={ar:"الصفحة "+m[1]+" من "+m[2],de:"Seite "+m[1]+" von "+m[2],fr:"Page "+m[1]+" sur "+m[2],es:"Página "+m[1]+" de "+m[2],ja:m[2]+"ページ中"+m[1]+"ページ目"};return t[lang]||value;}
- m=value.match(/^Found (\d+) available opportunities\. Free opportunities remaining: (.+)\. Sources: (.+)\.$/);
- if(m){const t={ar:"تم العثور على "+m[1]+" فرصة متاحة. الفرص المجانية المتبقية: "+m[2]+". المصادر: "+m[3]+".",de:m[1]+" verfügbare Stellen gefunden. Verbleibende kostenlose Stellen: "+m[2]+". Quellen: "+m[3]+".",fr:m[1]+" offres disponibles trouvées. Offres gratuites restantes : "+m[2]+". Sources : "+m[3]+".",es:"Se encontraron "+m[1]+" oportunidades disponibles. Oportunidades gratuitas restantes: "+m[2]+". Fuentes: "+m[3]+".",ja:m[1]+"件の求人が見つかりました。残りの無料求人："+m[2]+"。情報源："+m[3]+"。"};return t[lang]||value;}
+ m=value.match(/^Found (\\d+) available opportunities\\. Free opportunities remaining: (.+)\\.$/);
+ if(m){const t={ar:"تم العثور على "+m[1]+" فرصة متاحة. الفرص المجانية المتبقية: "+m[2]+".",de:m[1]+" verfügbare Stellen gefunden. Verbleibende kostenlose Stellen: "+m[2]+".",fr:m[1]+" offres disponibles trouvées. Offres gratuites restantes : "+m[2]+".",es:"Se encontraron "+m[1]+" oportunidades disponibles. Oportunidades gratuitas restantes: "+m[2]+".",ja:m[1]+"件の求人が見つかりました。残りの無料求人："+m[2]+"。"};return t[lang]||value;}
+ m=value.match(/^Found (\\d+) matching opportunities\\. Limited visitor preview is active\\. Register or sign in to unlock full details and original application links\\.$/);
+ if(m){const t={ar:"تم العثور على "+m[1]+" فرصة مطابقة. أنت تستخدم معاينة الزائر المحدودة. سجّل حسابًا أو سجّل الدخول لعرض التفاصيل الكاملة وروابط التقديم الأصلية.",de:m[1]+" passende Stellen gefunden. Die eingeschränkte Besuchervorschau ist aktiv. Registrieren oder anmelden, um vollständige Details und Original-Bewerbungslinks freizuschalten.",fr:m[1]+" offres correspondantes trouvées. L’aperçu visiteur limité est actif. Inscrivez-vous ou connectez-vous pour afficher tous les détails et les liens de candidature d’origine.",es:"Se encontraron "+m[1]+" oportunidades coincidentes. La vista previa limitada para visitantes está activa. Regístrate o inicia sesión para ver todos los detalles y enlaces originales de solicitud.",ja:m[1]+"件の求人が見つかりました。ゲスト向けの限定プレビュー中です。登録またはログインすると詳細と元の応募リンクを確認できます。"};return t[lang]||value;}
  const prefixes={
   ar:{"Search error: ":"خطأ في البحث: ","AI generation failed: ":"فشل إنشاء المحتوى بالذكاء الاصطناعي: ","Could not load saved jobs: ":"تعذر تحميل الوظائف المحفوظة: ","Could not save job: ":"تعذر حفظ الوظيفة: ","CV extraction failed: ":"فشل استخراج السيرة الذاتية: ","Could not load applications: ":"تعذر تحميل طلبات التوظيف: ","Could not load AI history: ":"تعذر تحميل سجل الذكاء الاصطناعي: "},
   de:{"Search error: ":"Suchfehler: ","AI generation failed: ":"KI-Erstellung fehlgeschlagen: ","Could not load saved jobs: ":"Gespeicherte Stellen konnten nicht geladen werden: ","Could not save job: ":"Stelle konnte nicht gespeichert werden: ","CV extraction failed: ":"Lebenslauf-Extraktion fehlgeschlagen: ","Could not load applications: ":"Bewerbungen konnten nicht geladen werden: ","Could not load AI history: ":"KI-Verlauf konnte nicht geladen werden: "},
@@ -977,7 +1293,7 @@ function translateWebsiteText(root=document){
   if(el.matches('input[type="button"],input[type="submit"],input[type="reset"]'))attrs.push("value");
   for(const attr of attrs){
    if(!el.hasAttribute(attr))continue;
-   const originalKey="gcaiOriginal"+attr,translatedKey="gcaiTranslated"+attr,current=el.getAttribute(attr);
+   const attrKey=attr.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());const originalKey="gcaiOriginal"+attrKey,translatedKey="gcaiTranslated"+attrKey,current=el.getAttribute(attr);
    if(!(originalKey in el.dataset)||current!==el.dataset[translatedKey])el.dataset[originalKey]=gcaiEnglishSource(current);
    const original=el.dataset[originalKey];
    const translated=lang==="en"?original:translateSiteString(original);
@@ -1010,9 +1326,22 @@ function applySiteLanguage(language){
  persistSiteLanguage(activeSiteLanguage);
  const selector=document.getElementById("siteLanguage");
  if(selector&&selector.value!==activeSiteLanguage)selector.value=activeSiteLanguage;
+ const shortCode=document.getElementById("siteLanguageShort");
+ if(shortCode)shortCode.textContent=({en:"EN",ar:"AR",de:"DE",fr:"FR",es:"ES",ja:"JA"})[activeSiteLanguage]||"EN";
  translateWebsiteText(document);
 }
 window.applySiteLanguage=applySiteLanguage;
+function toggleLanguagePicker(){
+ const wrap=document.getElementById("siteLanguagePicker"),selector=document.getElementById("siteLanguage"),trigger=document.getElementById("siteLanguageShort");
+ if(!wrap||!selector||!trigger)return;
+ const open=!wrap.classList.contains("open");
+ wrap.classList.toggle("open",open);trigger.setAttribute("aria-expanded",String(open));
+ if(open){selector.focus();try{if(selector.showPicker)selector.showPicker();else selector.click();}catch(error){selector.click();}}
+}
+function closeLanguagePicker(){
+ const wrap=document.getElementById("siteLanguagePicker"),trigger=document.getElementById("siteLanguageShort");
+ if(wrap)wrap.classList.remove("open");if(trigger)trigger.setAttribute("aria-expanded","false");
+}
 function initSiteLanguage(){
  const selector=document.getElementById("siteLanguage");
  if(!selector)return;
@@ -1046,7 +1375,7 @@ const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-let currentUser=null,lastJobs=[],cvText="",confirmedCareerProfile=null;
+let currentUser=null,lastJobs=[],allSearchJobs=[],cvText="",confirmedCareerProfile=null;
 const $=id=>document.getElementById(id);
 function msg(id,text,kind=""){const el=$(id);el.textContent=text;el.className="notice"+(kind?" "+kind:"");}
 function requireUser(){if(!currentUser){msg("authMessage","Please sign in first.","error");return false;}return true;}
@@ -1054,30 +1383,115 @@ function uuidOK(v){return typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0
 function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
+let authWorkspaceLoad=null;
+async function loadAuthenticatedWorkspace(){
+ if(!currentUser)return;
+ if(authWorkspaceLoad)return authWorkspaceLoad;
+ authWorkspaceLoad=(async()=>{
+  const tasks=[loadProfile,loadCandidateMarketplace,loadSaved,loadApplications,loadAIHistory,loadEmployerPortal];
+  if(isSiteAdmin())tasks.push(loadEmployerAdminReview,loadAdminReports,loadAdminSourceQuality);
+  if(isSuperAdmin())tasks.push(loadAdminAccounts);
+  const results=await Promise.allSettled(tasks.map(fn=>Promise.resolve().then(fn)));
+  const failed=results.filter(x=>x.status==="rejected");
+  if(failed.length)console.warn("Some account sections could not load:",failed.length);
+ })().finally(()=>{authWorkspaceLoad=null;});
+ return authWorkspaceLoad;
+}
 async function refreshUser(){
- const {data}=await client.auth.getSession();currentUser=data.session?.user||null;renderAuth();initEmployerComplaintForm();
- if(currentUser){await loadProfile();await loadCandidateMarketplace();await loadSaved();await loadApplications();await loadAIHistory();await loadEmployerPortal();if(isSiteAdmin()){await loadEmployerAdminReview();await loadAdminReports();await loadAdminSourceQuality();}if(isSuperAdmin())await loadAdminAccounts();}
- else{clearPrivateUI();}
+ try{
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  currentUser=data.session?.user||null;renderAuth();initEmployerComplaintForm();
+  if(currentUser)await loadAuthenticatedWorkspace();else clearPrivateUI();
+ }catch(e){
+  console.error("Session refresh failed:",e);
+  msg("authMessage","Your sign-in could not be verified right now. Please try again in a moment. "+(e?.message||""),"error");
+  throw e;
+ }
 }
 function clearPrivateUI(){
  $("savedJobs").textContent="Sign in to view your saved jobs."; $("applications").textContent="Sign in to view your applications."; $("aiHistoryList").textContent="Sign in to view your AI history.";
  confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";if($("candidateVisibilityToggle"))$("candidateVisibilityToggle").checked=false;if($("candidateVisibilityStatus"))$("candidateVisibilityStatus").textContent="Sign in to manage your visibility.";if($("candidateInterviewRequests"))$("candidateInterviewRequests").textContent="Sign in to view interview invitations.";
 }
+function toggleAccountDrawer(){
+ const drawer=document.getElementById("accountDrawer");
+ const button=document.getElementById("accountLauncher");
+ if(!drawer)return;
+ const opening=!drawer.classList.contains("open");
+ drawer.classList.toggle("open",opening);
+ drawer.setAttribute("aria-hidden",String(!opening));
+ if(button)button.setAttribute("aria-expanded",String(opening));
+ if(opening){
+  const focusTarget=document.getElementById(currentUser?"userArea":"email");
+  if(focusTarget)focusTarget.focus({preventScroll:true});
+ }
+}
+function closeAccountDrawer(){
+ const drawer=document.getElementById("accountDrawer");
+ const button=document.getElementById("accountLauncher");
+ if(drawer){drawer.classList.remove("open");drawer.setAttribute("aria-hidden","true");}
+ if(button){button.setAttribute("aria-expanded","false");button.focus({preventScroll:true});}
+}
+document.addEventListener("keydown",function(event){if(event.key==="Escape")closeAccountDrawer();});
+window.toggleAccountDrawer=toggleAccountDrawer;
+window.closeAccountDrawer=closeAccountDrawer;
+function openEmployerPortalFromNav(event){
+ if(event)event.preventDefault();
+ if(!currentUser){
+  const account=document.getElementById("account");
+  if(account)account.scrollIntoView({behavior:"smooth",block:"start"});
+  const message=document.getElementById("authMessage");
+  if(message)message.textContent="Please sign in or create an account to open the Company Portal.";
+  return false;
+ }
+ const portal=document.getElementById("employerPortal");
+ if(portal){portal.classList.remove("hidden");portal.scrollIntoView({behavior:"smooth",block:"start"});}
+ return false;
+}
+window.openEmployerPortalFromNav=openEmployerPortalFromNav;
 function renderAuth(){
  syncAdminUI();
  document.querySelectorAll(".requires-auth").forEach(el=>el.classList.toggle("hidden",!currentUser));
- document.querySelectorAll(".requires-auth-nav").forEach(el=>el.classList.toggle("hidden",!currentUser));
+ // Keep the complete navigation visible for guests; protected sections prompt sign-in when opened.
  $("authForms").classList.toggle("hidden",!!currentUser);$("userArea").classList.toggle("hidden",!currentUser);$("accountBadge").textContent=currentUser?"Signed in":"Not signed in";
  if(currentUser){$("userInfo").textContent="Logged in: "+currentUser.email;msg("authMessage","Your account is ready.","good");}else msg("authMessage","Create an account or sign in to get started.");
 }
+let authRequestInProgress=false;
+function authErrorText(error){
+ const raw=String(error?.message||error||"");
+ if(/failed to fetch|network|timeout|temporarily unavailable|500|502|503|504/i.test(raw))return "The account service is temporarily unavailable. Please wait a moment and try again.";
+ if(/already registered|user already exists/i.test(raw))return "An account with this email already exists. Please sign in or use Forgot Password.";
+ if(/invalid login credentials/i.test(raw))return "Email or password is incorrect. Check them or use Forgot Password.";
+ if(/email not confirmed/i.test(raw))return "Please confirm your email using the link we sent before signing in.";
+ return raw||"The request could not be completed. Please try again.";
+}
 async function signUp(){
-  const email=$("email").value.trim(),password=$("password").value;
-  if(!$("policyConsent")?.checked)return msg("authMessage","Please read and accept the Terms of Use and Privacy Notice before creating an account.","error");
-  if(!email||password.length<6)return msg("authMessage","Enter a valid email and password of at least 6 characters.","error");
+ if(authRequestInProgress)return;
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!$("policyConsent")?.checked)return msg("authMessage","Please read and accept the Terms of Use and Privacy Notice before creating an account.","error");
+ if(!email||password.length<6)return msg("authMessage","Enter a valid email and password of at least 6 characters.","error");
+ authRequestInProgress=true;msg("authMessage","Creating your account...","");
+ try{
   const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:email.split("@")[0],policy_consent:true,policy_consent_at:new Date().toISOString(),terms_version:"1.1-draft",privacy_notice_version:"draft-2026-12-03"}}});
- if(error)return msg("authMessage",error.message,"error");
- if(data.session){await refreshUser();}
- else msg("authMessage","Account created. Check your email to confirm, then sign in.","good");
+  if(error)throw error;
+  if(data.session){await refreshUser();msg("authMessage","Your account was created and you are signed in.","good");}
+  else msg("authMessage","Account created. Check your email to confirm, then return here to sign in.","good");
+ }catch(e){console.error("Account registration failed:",e);msg("authMessage",authErrorText(e),"error");}
+ finally{authRequestInProgress=false;}
+}
+async function signIn(){
+ if(authRequestInProgress)return;
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password)return msg("authMessage","Enter email and password.","error");
+ authRequestInProgress=true;msg("authMessage","Signing in...","");
+ try{
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data.session)throw new Error("The account service did not return a sign-in session.");
+  await refreshUser();
+  msg("authMessage","Signed in successfully.","good");
+ }catch(e){console.error("Sign-in failed:",e);msg("authMessage",authErrorText(e),"error");}
+ finally{authRequestInProgress=false;}
 }
 
 function setupServicePanels(){
@@ -1122,7 +1536,7 @@ function setupServicePanels(){
   panel.classList.add("service-panel");
  });
 }
-async function signIn(){const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return msg("authMessage","Enter email and password.","error");const {error}=await client.auth.signInWithPassword({email,password});if(error)return msg("authMessage",error.message,"error");await refreshUser();}
+
 async function signInWithPasskey(){const b=$("authMessage");msg("authMessage","Waiting for your device or password manager...");try{const {data,error}=await client.auth.signInWithPasskey();if(error)throw error;if(!data?.user)throw new Error("Passkey sign-in did not return a user session.");await refreshUser();msg("authMessage","Signed in securely with your passkey.","good");}catch(e){msg("authMessage","Passkey sign-in unavailable: "+(e?.message||"Please use email and password."),"error");}}
 async function registerPasskey(){if(!requireUser())return;const el=$("passkeyMessage");el.textContent="Follow your device prompt to create a passkey...";try{const {data,error}=await client.auth.registerPasskey();if(error)throw error;el.textContent="Passkey added successfully. Keep your password or account recovery method as a backup.";await listPasskeys();}catch(e){el.textContent="Could not add passkey: "+(e?.message||"Please try again or use a supported device/browser.");}}
 async function listPasskeys(){if(!requireUser())return;const el=$("passkeyList");el.textContent="Loading passkeys...";try{const {data,error}=await client.auth.passkey.list();if(error)throw error;el.textContent=data?.length?data.map(p=>(p.friendly_name||"Passkey")+" — added "+new Date(p.created_at).toLocaleDateString()).join("\n"):"No passkeys registered yet.";}catch(e){el.textContent="Could not load passkeys: "+(e?.message||"Try again later.");}}
@@ -1196,7 +1610,43 @@ async function renderEmployerOrganization(){
  $("employerTermsReacceptCheck").checked=false;
  $("employerVerificationNote").textContent=!termsAccepted?"Please accept the current company declaration before using company job tools.":(verified?"Your company is verified. You can create job drafts and submit them for review.":"Your company is not verified yet. Our team must review the company identity before job posting is enabled.")+(org.verification_notes?" Review note: "+org.verification_notes:"");
  $("employerJobComposer").classList.toggle("hidden",!verified||!termsAccepted);
+ $("employerBillingPanel").classList.toggle("hidden",!verified||!termsAccepted);
  await loadEmployerJobs();
+}
+async function openEmployerBillingPortal(){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org||org.verification_status!=="verified")return msg("employerBillingMessage","Company verification is required before opening billing settings.","error");
+ const button=[...$("employerBillingPanel").querySelectorAll("button")].find(b=>b.textContent.includes("Manage existing subscription"));
+ if(button)button.disabled=true;
+ msg("employerBillingMessage","Opening secure billing portal…","info");
+ try{
+  const result=await client.functions.invoke("create-employer-billing-portal",{body:{organization_id:org.id}});
+  if(result.error)throw result.error;
+  const portalUrl=result.data?.portal_url;
+  if(typeof portalUrl!=="string"||!portalUrl.startsWith("https://billing.stripe.com/"))throw new Error(result.data?.error||"The billing portal is not available for this company yet.");
+  window.location.assign(portalUrl);
+ }catch(error){
+  msg("employerBillingMessage",error.message||"Could not open company billing settings.","error");
+  if(button)button.disabled=false;
+ }
+}
+async function startEmployerCheckout(plan){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org||org.verification_status!=="verified")return msg("employerBillingMessage","Company verification is required before checkout.","error");
+ const buttons=$("employerBillingPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+ msg("employerBillingMessage","Preparing secure checkout…","info");
+ try{
+  const result=await client.functions.invoke("create-employer-checkout-session",{body:{organization_id:org.id,plan}});
+  if(result.error)throw result.error;
+  const checkoutUrl=result.data?.checkout_url;
+  if(typeof checkoutUrl!=="string"||!checkoutUrl.startsWith("https://checkout.stripe.com/"))throw new Error(result.data?.error||"Secure checkout could not be created.");
+  window.location.assign(checkoutUrl);
+ }catch(error){
+  msg("employerBillingMessage",error.message||"Could not start company checkout.","error");
+  buttons.forEach(b=>b.disabled=false);
+ }
 }
 async function acceptExistingEmployerTerms(){
  if(!requireUser())return;
@@ -1219,36 +1669,143 @@ async function loadEmployerJobs(){
  const result=await client.from("employer_jobs").select("id,title,country,city,work_mode,employment_type,status,created_at,published_at").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100);
  if(result.error){box.textContent="Could not load company jobs: "+result.error.message;return;}
  box.innerHTML="";
+ $("employerApplicantsPanel").classList.add("hidden");
  if(!result.data?.length){box.textContent="No jobs have been created for this company yet.";return;}
+ const ids=result.data.map(j=>j.id);
+ const apps=await client.from("employer_job_applications").select("id,employer_job_id,status").in("employer_job_id",ids);
+ if(apps.error){box.textContent="Jobs loaded, but applicant counts could not be loaded: "+apps.error.message;return;}
+ const counts={};for(const a of apps.data||[])counts[a.employer_job_id]=(counts[a.employer_job_id]||0)+1;
  for(const job of result.data){
   const card=document.createElement("article");card.className="employer-job-card";
   const title=document.createElement("h3");title.textContent=job.title;
   const meta=document.createElement("p");meta.className="small";meta.textContent=[job.city,job.country,job.work_mode,job.employment_type?.replaceAll("_"," "),job.status?.replaceAll("_"," "),new Date(job.created_at).toLocaleDateString()].filter(Boolean).join(" · ");
-  card.append(title,meta);box.append(card);
+  const actions=document.createElement("div");actions.className="actions";
+  const view=document.createElement("button");view.type="button";view.className="secondary";view.textContent="View applications ("+(counts[job.id]||0)+")";view.onclick=()=>viewEmployerJobApplicants(job.id,job.title);
+  actions.append(view);card.append(title,meta,actions);box.append(card);
  }
 }
-async function saveEmployerJob(submitForReview){
+async function viewEmployerJobApplicants(jobId,jobTitle){
+ if(!requireUser())return;
+ const panel=$("employerApplicantsPanel");panel.classList.remove("hidden");panel.textContent="Loading applications for "+jobTitle+"…";
+ const result=await client.from("employer_job_applications").select("id,candidate_user_id,status,cover_letter,profile_shared,profile_snapshot,created_at").eq("employer_job_id",jobId).order("created_at",{ascending:false}).limit(100);
+ if(result.error){panel.textContent="Could not load applications: "+result.error.message;return;}
+ panel.innerHTML="";
+ const heading=document.createElement("h3");heading.textContent="Applications · "+jobTitle;panel.append(heading);
+ if(!result.data?.length){const empty=document.createElement("p");empty.textContent="No applications have been received for this vacancy yet.";panel.append(empty);return;}
+ for(const app of result.data){
+  const card=document.createElement("article");card.className="employer-job-card";
+  const h=document.createElement("strong");h.textContent="Candidate "+String(app.candidate_user_id).slice(0,8);
+  const meta=document.createElement("p");meta.className="small";meta.textContent=(app.status||"submitted")+" · "+new Date(app.created_at).toLocaleString();
+  card.append(h,meta);
+  if(app.cover_letter){const letter=document.createElement("p");letter.textContent=app.cover_letter;card.append(letter);}
+  if(app.profile_shared&&app.profile_snapshot){
+   const p=app.profile_snapshot;
+   const profile=document.createElement("div");profile.className="notice";
+   const headline=document.createElement("strong");headline.textContent=p.headline||"Shared professional profile";profile.append(headline);
+   if(p.summary){const summary=document.createElement("p");summary.textContent=p.summary;profile.append(summary);}
+   if(Array.isArray(p.skills)&&p.skills.length){const skills=document.createElement("p");skills.className="small";skills.textContent="Skills: "+p.skills.join(", ");profile.append(skills);}
+   card.append(profile);
+  }else{const privacy=document.createElement("p");privacy.className="small";privacy.textContent="Candidate chose not to share their full professional profile with this application.";card.append(privacy);}
+  const controls=document.createElement("div");controls.className="actions";
+  const select=document.createElement("select");
+  for(const [v,label] of [["submitted","Submitted"],["reviewing","Under review"],["shortlisted","Shortlisted"],["interview","Interview"],["rejected","Rejected"],["hired","Hired"]]){const o=document.createElement("option");o.value=v;o.textContent=label;select.append(o);}
+  select.value=app.status;
+  const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Update status";
+  save.onclick=async()=>{save.disabled=true;const update=await client.from("employer_job_applications").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",app.id);save.disabled=false;if(update.error){msg("employerPortalMessage","Could not update applicant status: "+update.error.message,"error");return;}msg("employerPortalMessage","Applicant status updated.","good");await viewEmployerJobApplicants(jobId,jobTitle);await loadEmployerJobs();};
+  controls.append(select,save);card.append(controls);panel.append(card);
+ }
+}
+async function searchEmployerCandidates(){
  if(!requireUser())return;
  const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
- if(!org||org.verification_status!=="verified")return msg("employerPortalMessage","Only verified companies can submit job listings.","error");
- const title=$("employerJobTitle").value.trim(),country=$("employerJobCountry").value.trim(),description=$("employerJobDescription").value.trim();
- if(!title||!country||description.length<80)return msg("employerPortalMessage","Enter the job title, country and a detailed description (at least 80 characters).","error");
- const skills=[...new Set($("employerJobSkills").value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean))].slice(0,50);
- const payload={organization_id:org.id,created_by:currentUser.id,title,description,country,city:$("employerJobCity").value.trim()||null,work_mode:$("employerJobWorkMode").value,employment_type:$("employerJobType").value,experience_level:$("employerJobExperience").value.trim()||null,skills,status:"draft"};
- const buttons=$("employerJobComposer").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+ const box=$("employerCandidateResults");if(!org)return msg("employerPortalMessage","Select a company first.","error");
+ const keyword=$("employerCandidateKeyword").value.trim();
+ if(keyword.length<2)return msg("employerPortalMessage","Enter at least two characters for candidate search.","error");
+ box.textContent="Searching anonymized, opt-in professional profiles…";
+ const experienceRaw=$("employerCandidateExperience").value;
+ const result=await client.rpc("search_employer_candidates",{p_organization_id:org.id,p_keyword:keyword,p_country:$("employerCandidateCountry").value.trim()||null,p_industry:$("employerCandidateIndustry").value.trim()||null,p_min_experience:experienceRaw===""?null:Number(experienceRaw),p_page:1,p_page_size:20});
+ if(result.error){box.textContent=/subscription/i.test(result.error.message)?"Candidate search requires an active employer subscription. Use the company subscription panel above to activate the 30-day trial or a paid plan.":"Candidate search is unavailable: "+result.error.message;return;}
+ box.innerHTML="";
+ if(!result.data?.length){box.textContent="No matching candidates have opted in yet. Search by a broader role, skill, industry or country.";return;}
+ for(const person of result.data){
+  const card=document.createElement("article");card.className="employer-job-card";
+  const title=document.createElement("h3");title.textContent=person.headline||person.target_role||"Professional";
+  const meta=document.createElement("p");meta.className="small";meta.textContent=[person.country,person.industry,person.specialty,person.experience_years!=null?person.experience_years+" years experience":""].filter(Boolean).join(" · ");
+  const skills=document.createElement("p");skills.textContent=(person.skills||[]).join(", ");
+  const summary=document.createElement("p");summary.textContent=person.summary||"";
+  const score=document.createElement("span");score.className="tag";score.textContent="Match score "+person.match_score;
+  const request=document.createElement("button");request.type="button";request.className="secondary";request.textContent="Request candidate contact";
+  request.onclick=async()=>{request.disabled=true;const inserted=await client.from("candidate_contact_requests").insert({organization_id:org.id,candidate_user_id:person.candidate_ref,requested_by:currentUser.id,requested_fields:["email","phone"],message:"We found your anonymized professional profile relevant to a role. Please review this request and decide whether to share contact details."});request.disabled=false;if(inserted.error){msg("employerPortalMessage","Could not send consent request: "+inserted.error.message,"error");return;}request.textContent="Consent request sent";request.disabled=true;};
+  card.append(title,meta,skills,summary,score,request);box.append(card);
+ }
+}
+function clearEmployerCandidateSearch(){["employerCandidateKeyword","employerCandidateCountry","employerCandidateIndustry","employerCandidateExperience"].forEach(id=>$(id).value="");$("employerCandidateResults").textContent="Enter a role or skill to discover opted-in candidates.";}
+window.viewEmployerJobApplicants=viewEmployerJobApplicants;
+window.searchEmployerCandidates=searchEmployerCandidates;
+async function saveEmployerJob(submitForReview){
+ const statusId="employerPortalMessage";
+ const composer=$("employerJobComposer");
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org){msg(statusId,"Select or reload your company before creating a job.","error");return;}
+ if(org.verification_status!=="verified"){msg(statusId,"Only verified companies can create job listings.","error");return;}
+ const title=$("employerJobTitle")?.value.trim()||"";
+ const country=$("employerJobCountry")?.value.trim()||"";
+ const description=$("employerJobDescription")?.value.trim()||"";
+ if(!title||!country||description.length<80){
+  msg(statusId,"Complete the job title and country, and enter a description of at least 80 characters.","error");
+  return;
+ }
+ const skills=[...new Set(($("employerJobSkills")?.value||"").split(/[,;\\n]/).map(v=>v.trim()).filter(Boolean))].slice(0,50);
+ const payload={
+  organization_id:org.id,created_by:currentUser.id,title,description,country,
+  city:$("employerJobCity")?.value.trim()||null,
+  work_mode:$("employerJobWorkMode")?.value||"onsite",
+  employment_type:$("employerJobType")?.value||"full_time",
+  experience_level:$("employerJobExperience")?.value.trim()||null,
+  skills,status:"draft"
+ };
+ const buttons=composer?composer.querySelectorAll("button"):[];
+ buttons.forEach(b=>b.disabled=true);
+ msg(statusId,submitForReview?"Saving the job draft before submission…":"Saving job draft…");
  try{
   const created=await client.from("employer_jobs").insert(payload).select("id").single();
-  if(created.error)throw created.error;
+  if(created.error)throw new Error("Draft save failed: "+created.error.message);
   if(submitForReview){
-   const submitted=await client.from("employer_jobs").update({status:"pending_review"}).eq("id",created.data.id).eq("organization_id",org.id);
-   if(submitted.error)throw submitted.error;
+   const submitted=await client.functions.invoke("employer-job-submit",{body:{job_id:created.data.id}});
+   if(submitted.error){
+    const detail=submitted.error.message||"Submission request failed.";
+    if(/403|subscription|required|employer_subscription_required/i.test(detail)){
+     msg(statusId,"Your job was saved as a draft, but submission for review requires an active employer subscription or the 30-day trial. Configure/activate the company trial to continue. Draft ID: "+created.data.id,"error");
+     await loadEmployerJobs();
+     return;
+    }
+    throw new Error("Draft saved, but submission failed: "+detail+" (Draft ID: "+created.data.id+")");
+   }
+   if(submitted.data?.ok!==true||submitted.data?.status!=="pending_review"){
+    const reason=submitted.data?.error||"The review request was not accepted.";
+    if(reason==="employer_subscription_required"){
+     msg(statusId,"Your job was saved as a draft. An active employer subscription or trial is required to submit it for review. Draft ID: "+created.data.id,"error");
+     await loadEmployerJobs();
+     return;
+    }
+    throw new Error("Draft saved, but submission failed: "+reason+" (Draft ID: "+created.data.id+")");
+   }
+   msg(statusId,"Job submitted for review. It will remain private until approved.","good");
+  }else{
+   msg(statusId,"Job saved successfully as a private draft.","good");
   }
-  ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>$(id).value="");
-  msg("employerPortalMessage",submitForReview?"Job submitted for review. It is not public until approved.":"Job saved as a private draft.","good");
+  ["employerJobTitle","employerJobCountry","employerJobCity","employerJobExperience","employerJobDescription","employerJobSkills"].forEach(id=>{if($(id))$(id).value="";});
   await loadEmployerJobs();
- }catch(error){msg("employerPortalMessage",error.message||"Could not save this job.","error");}
- finally{buttons.forEach(b=>b.disabled=false);}
+ }catch(error){
+  console.error("Employer job save failed:",error);
+  msg(statusId,error.message||"Could not save this job. Check your connection and try again.","error");
+  try{await loadEmployerJobs();}catch(refreshError){console.error("Employer jobs refresh failed:",refreshError);}
+ }finally{
+  buttons.forEach(b=>b.disabled=false);
+ }
 }
+window.saveEmployerJob=saveEmployerJob;
 
 function parseParagraphs(text){return String(text||"").split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean);}
 function parseExperience(text){
@@ -1405,6 +1962,16 @@ async function extractCV(){
   applyCVValue("careerEducation",sections.education,"Education");
   applyCVValue("careerCertifications",sections.certifications,"Certifications");
   applyCVValue("careerLanguages",sections.languages,"Languages");
+  // Also prefill the free manual CV builder from the same locally extracted data.
+  applyCVValue("cvName",sections.name,"Manual CV name");
+  applyCVValue("cvEmail",sections.email,"Manual CV email");
+  applyCVValue("cvLocation",sections.location,"Manual CV location");
+  applyCVValue("cvRole",sections.headline,"Manual CV target role");
+  applyCVValue("cvSummary",sections.summary,"Manual CV summary");
+  applyCVValue("cvExperience",sections.experience,"Manual CV experience");
+  applyCVValue("cvEducation",sections.education,"Manual CV education");
+  applyCVValue("cvSkills",[sections.skills,sections.languages,sections.certifications].filter(Boolean).join("\\n"),"Manual CV skills, languages and certifications");
+  if(typeof buildCV==="function")buildCV();
   $("cvExtractMessage").textContent=imported.length
    ? "CV data extracted and applied to these fields (replacing previous values where the CV contained data): "+imported.join(", ")+". Review every field carefully, correct any extraction errors, then tick the confirmation box and choose Confirm and Save Career Data. Nothing has been saved or sent yet."
    : "Text was extracted, but recognised profile sections were not found. Your existing fields were left unchanged. You can enter the details manually.";
@@ -1442,29 +2009,226 @@ function splitCVSections(raw){
 }
 function clearCVFile(){$("cvUpload").value="";$("cvExtractMessage").textContent="Selected file cleared. No CV file is stored.";}
 
+const CAREER_TAXONOMY={
+engineering:{
+ "Civil & Structural Engineering":["Civil Engineer","Structural Engineer","Site Engineer","Geotechnical Engineer","Transportation Engineer","Quantity Surveyor","Construction Manager"],
+ "Mechanical & Industrial Engineering":["Mechanical Engineer","HVAC Engineer","Maintenance Engineer","Industrial Engineer","Production Engineer","Mechatronics Engineer"],
+ "Electrical & Electronics":["Electrical Engineer","Electronics Engineer","Power Systems Engineer","Instrumentation Engineer","Automation Engineer"],
+ "Architecture & Building Services":["Architect","Architectural Designer","BIM Engineer","Interior Architect","Building Services Engineer"],
+ "Project, Quality & Safety":["Project Engineer","Project Manager","QA QC Engineer","HSE Engineer","Planning Engineer"]
+},
+healthcare:{
+ "Medicine & Clinical Care":["Physician","General Practitioner","Specialist Doctor","Surgeon","Emergency Medicine Doctor","Intensive Care Physician"],
+ "Nursing & Patient Care":["Registered Nurse","Nurse","Nursing Assistant","Midwife","Patient Care Assistant"],
+ "Laboratory, Diagnostics & Imaging":["Medical Laboratory Scientist","Medical Laboratory Technician","Pathologist","Radiographer","Medical Imaging Technologist","Sonographer"],
+ "Physical, Sports & Rehabilitation Therapy":["Physical Therapist","Physiotherapist","Physiotherapy Assistant","Sports Therapist","Rehabilitation Therapist","Occupational Therapist","Speech Therapist"],
+ "Massage, Spa & Wellness Therapy":["Massage Therapist","Massage Practitioner","Spa Therapist","Spa Practitioner","Hydrotherapist","Wellness Therapist","Beauty Therapist","Spa Manager"],
+ "Mental & Behavioral Health":["Psychologist","Clinical Psychologist","Psychiatrist","Psychotherapist","Mental Health Counselor"],
+ "Pharmacy & Clinical Support":["Pharmacist","Clinical Pharmacist","Pharmacy Technician","Medical Assistant","Dental Assistant"],
+ "Hospital & Healthcare Management":["Hospital Manager","Healthcare Administrator","Clinical Operations Manager","Medical Receptionist","Patient Services Manager"],
+ "Recreation & Therapeutic Activities":["Recreational Therapist","Therapeutic Recreation Specialist","Activities Therapist","Recreation Coordinator","Child Life Specialist"],
+ "Nutrition & Public Health":["Dietitian","Nutritionist","Public Health Specialist","Epidemiologist"]
+},
+hospitality:{
+ "Hotel & Resort Operations":["Hotel Manager","Resort Manager","Front Office Manager","Guest Relations Manager","Rooms Division Manager"],
+ "Food & Beverage":["Restaurant Manager","Food and Beverage Manager","Chef","Sous Chef","Barista","Waiter"],
+ "Spa, Wellness & Fitness":["Spa Manager","Spa Director","Spa Therapist","Massage Therapist","Fitness Manager","Personal Trainer"],
+ "Recreation, Sports & Entertainment":["Recreation Manager","Recreation Therapist","Activities Manager","Sports Manager","Entertainment Manager","Kids Club Manager"],
+ "Travel & Events":["Travel Consultant","Tour Guide","Event Manager","Tourism Manager","Reservations Agent"]
+},
+technology:{
+ "Software & Web Development":["Software Engineer","Software Developer","Frontend Developer","Backend Developer","Full Stack Developer"],
+ "Data, AI & Analytics":["Data Analyst","Data Scientist","Machine Learning Engineer","AI Engineer","BI Analyst"],
+ "Cloud, Networks & Cybersecurity":["Cloud Engineer","DevOps Engineer","Network Engineer","Cybersecurity Analyst","System Administrator"],
+ "Product, UX & IT Management":["Product Manager","UX Designer","IT Manager","Technical Support Engineer"]
+},
+business:{
+ "Accounting & Finance":["Accountant","Financial Analyst","Finance Manager","Auditor","Payroll Specialist"],
+ "Human Resources & Recruitment":["HR Manager","HR Specialist","Recruiter","Talent Acquisition Specialist","Training Manager"],
+ "Administration & Operations":["Administrative Assistant","Operations Manager","Office Manager","Business Analyst","Procurement Specialist"],
+ "Banking & Insurance":["Banker","Risk Analyst","Insurance Specialist","Compliance Officer"]
+},
+sales:{
+ "Sales & Business Development":["Sales Manager","Sales Representative","Business Development Manager","Account Manager"],
+ "Marketing & Communications":["Marketing Manager","Digital Marketing Specialist","SEO Specialist","Content Marketing Manager","Public Relations Specialist"]
+},
+education:{
+ "Teaching & Academic":["Teacher","Lecturer","Professor","Academic Coordinator","School Principal"],
+ "Training & Learning":["Corporate Trainer","Learning and Development Specialist","Instructional Designer"]
+},
+science:{
+ "Laboratory & Research":["Research Scientist","Laboratory Technician","Research Assistant","Microbiologist","Biochemist"],
+ "Environmental & Applied Science":["Environmental Scientist","Environmental Engineer","Food Scientist","Quality Control Analyst"]
+},
+transport:{
+ "Logistics & Supply Chain":["Logistics Manager","Supply Chain Specialist","Warehouse Manager","Inventory Controller"],
+ "Transport & Fleet":["Fleet Manager","Transport Manager","Driver","Shipping Coordinator"]
+},
+manufacturing:{
+ "Production & Maintenance":["Production Supervisor","Maintenance Technician","Plant Manager","CNC Operator"],
+ "Skilled Trades":["Electrician","Plumber","Welder","Carpenter","Automotive Technician"]
+},
+legal:{"Legal & Compliance":["Lawyer","Legal Counsel","Paralegal","Compliance Specialist"],"Public & Community Services":["Public Administrator","Social Worker","Community Officer"]},
+creative:{"Design & Content":["Graphic Designer","UX Designer","Photographer","Video Editor"],"Media & Communications":["Journalist","Content Writer","Editor","Presenter"]},
+agriculture:{"Agriculture & Animal Care":["Agronomist","Farm Manager","Veterinarian","Animal Care Technician"],"Environment & Sustainability":["Environmental Specialist","Sustainability Manager","Conservation Officer"]},
+customer:{"Customer & Technical Support":["Customer Service Representative","Customer Support Specialist","Technical Support Specialist","Call Center Agent"]},
+other:{"General & Cross-industry":["General Manager","Coordinator","Specialist","Consultant","Supervisor"]}
+};
+let careerSpecialtyOptions=[];
+function updateCareerDepartments(){
+ const field=$("careerField").value,dept=$("careerDepartment"),spec=$("careerSpecialty"),filter=$("careerSpecialtyFilter");
+ dept.innerHTML='<option value="">Choose department</option>';spec.innerHTML='<option value="">Choose specialty</option>';
+ spec.disabled=true;dept.disabled=!field;filter.value="";filter.disabled=true;careerSpecialtyOptions=[];
+ $("careerSpecialtyCount").textContent="Choose a department to browse specialties";
+ Object.keys(CAREER_TAXONOMY[field]||{}).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;dept.append(o);});
+}
+function updateCareerSpecialties(){
+ const field=$("careerField").value,department=$("careerDepartment").value,spec=$("careerSpecialty"),filter=$("careerSpecialtyFilter");
+ careerSpecialtyOptions=CAREER_TAXONOMY[field]?.[department]||[];
+ filter.value="";filter.disabled=!careerSpecialtyOptions.length;
+ spec.disabled=!careerSpecialtyOptions.length;
+ filterCareerSpecialties();
+}
+function filterCareerSpecialties(){
+ const spec=$("careerSpecialty"),filter=$("careerSpecialtyFilter"),raw=(filter.value||"").trim(),q=raw.toLocaleLowerCase();
+ const previous=spec.value;
+ const matches=careerSpecialtyOptions.filter(name=>name.toLocaleLowerCase().includes(q));
+ spec.innerHTML='<option value="">'+(matches.length?'Choose specialty':'No matching specialty')+'</option>';
+ matches.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;spec.append(o);});
+ spec.disabled=!careerSpecialtyOptions.length;
+ if(matches.includes(previous)&&!q)spec.value=previous;
+ $("careerSpecialtyCount").textContent=q?matches.length+" matching specialties — search keyword: "+raw:"Showing "+careerSpecialtyOptions.length+" specialties";
+ // This field only filters the specialty dropdown. It must never
+ // overwrite the actual job-search keyword with a partial fragment.
+}
+function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v){$("keyword").value=v;$("careerSpecialtyFilter").value=v;}}
+window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.filterCareerSpecialties=filterCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;
+
 let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null;
+function renderJobsPage(page=1){
+ jobsTotalPages=Math.max(1,Math.ceil(allSearchJobs.length/Math.max(1,jobsPageSize)));
+ jobsCurrentPage=Math.min(jobsTotalPages,Math.max(1,Number(page)||1));
+ const from=(jobsCurrentPage-1)*jobsPageSize;
+ lastJobs=allSearchJobs.slice(from,from+jobsPageSize);
+ renderJobs(lastJobs);fillAIJobOptions();
+ $("resultsSummary").textContent=allSearchJobs.length
+  ? `Showing ${from+1}–${from+lastJobs.length} of ${allSearchJobs.length} matching opportunities`
+  : "No matching opportunities found.";
+ renderJobsPagination();
+}
 async function searchJobs(page=1){
-  const keyword=$("keyword").value.trim(),country=$("country").value.trim(),experience=$("experience").value;
- if(!keyword)return msg("searchMessage","Please enter a job title or keyword.","error");
- jobsCurrentPage=Math.max(1,Number(page)||1);jobsPageSize=Number($("jobsPageSize")?.value||20);
- jobsSearchParams={keyword,country,experience};
+ const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value,date_range_days=Number($("jobDateRange")?.value||28);
+ if(!keyword)return msg("searchMessage","Choose a career field and specialty, or type a job title in the open field.","error");
+ jobsCurrentPage=1;jobsPageSize=Number($("jobsPageSize")?.value||20);
+ jobsSearchParams={keyword,country,experience,date_range_days,career_field:selectedField,department:selectedDepartment,specialty:selectedSpecialty};
  const b=$("searchButton");b.disabled=true;
  const searchController=new AbortController();
  const searchTimeout=setTimeout(()=>searchController.abort(),30000);
- msg("searchMessage",jobsCurrentPage===1?"Searching all available matching jobs...":"Loading the selected results page...");
+ allSearchJobs=[];lastJobs=[];
+ msg("searchMessage","Searching all available matching jobs...");
  $("results").innerHTML="";$("jobsPagination").classList.add("hidden");
  try{
-  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize},signal:searchController.signal});
+  // Fetch one bounded, unified result set; pagination happens only after all sources
+  // (including verified employer vacancies) have been merged and sorted.
+  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:1,page_size:200},signal:searchController.signal});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
-  renderJobs(lastJobs);fillAIJobOptions();
+  const publicJobs=data.jobs||[];
+  const employerFeed=await client.from("employer_jobs")
+   .select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)")
+   .eq("status","published").order("published_at",{ascending:false}).limit(250);
+  let internal=[];
+  if(!employerFeed.error){
+   const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+   const query=normalizeTerm(keyword),terms=query.split(/\s+/).filter(x=>x.length>1);
+   const roleAliasGroups=[
+    {test:/^(therapist|therapy|therapists|therapies)$/,values:["therapist","therapy","physical therapist","physiotherapist","massage therapist","spa therapist","occupational therapist","recreational therapist","speech therapist","psychotherapist","sports therapist","rehabilitation therapist","hydrotherapist","beauty therapist","wellness therapist"]},
+    {test:/^(physio|physiotherapist|physiotherapy|physical therapist|physical therapy)$/,values:["physiotherapist","physiotherapy","physical therapist","physical therapy","sports therapist","rehabilitation therapist"]},
+    {test:/^(nurse|nursing)$/,values:["nurse","nursing","registered nurse","staff nurse","nursing assistant"]},
+    {test:/^(engineer|engineering)$/,values:["engineer","engineering"]},
+    {test:/^(accountant|accounting)$/,values:["accountant","accounting","financial accountant"]},
+    {test:/^(product manager|product management|product owner)$/,values:["product manager","product management","product owner"]},
+    {test:/^(hotel manager|hospitality)$/,values:["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]}
+   ];
+   const roleAliases=roleAliasGroups.find(group=>group.test.test(query))?.values||[];
+   const requestedCountry=normalizeTerm(country);
+   const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};
+   const canonicalCountry=value=>countryAliases[normalizeTerm(value)]||normalizeTerm(value);
+   internal=(employerFeed.data||[]).filter(j=>{
+    const publishedAt=j.published_at||j.created_at;
+    const publishedMs=publishedAt?new Date(publishedAt).getTime():NaN;
+    if(!Number.isFinite(publishedMs)||publishedMs<Date.now()-date_range_days*86400000||publishedMs>Date.now()+86400000)return false;
+    const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
+    const roleMatch=roleAliases.length
+     ? roleAliases.some(alias=>title.includes(normalizeTerm(alias))||skills.includes(normalizeTerm(alias)))
+     : (terms.length>0&&(
+        terms.every(term=>title.split(" ").includes(term))||
+        terms.every(term=>skills.split(" ").includes(term))
+       ));
+    const mode=normalizeTerm(j.work_mode);
+    const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
+    const countryMatch=!country
+     ? true
+     : ["remote","remote work","worldwide","anywhere","global"].includes(requestedCountry)
+      ? mode==="remote"
+      : countryParts.includes(canonicalCountry(country));
+    return roleMatch&&countryMatch;
+   }).map(j=>({
+    ...j,company:j.employer_organizations?.display_name||"Verified employer",
+    source:"Global Career AI · Verified Employer",
+    location:[j.city,j.country].filter(Boolean).join(", "),
+    is_remote:normalizeTerm(j.work_mode)==="remote",
+    posted_at:j.published_at||j.created_at||null,
+    apply_url:j.application_url||j.apply_url||null,
+    url:j.application_url||j.apply_url||null,
+    type:j.employment_type?[j.employment_type]:[]
+   }));
+  }else console.warn("Employer vacancy feed unavailable:",employerFeed.error.message);
+  const combined=[...publicJobs,...internal];
+  const seen=new Set();
+  allSearchJobs=combined.filter(j=>{
+   const identity=j.id?String(j.id):[normalizeTerm(j.title),normalizeTerm(j.company),canonicalSafeCountry(j.country),normalizeTerm(j.location)].join("|");
+   if(seen.has(identity))return false;seen.add(identity);return true;
+  });
+  function canonicalSafeCountry(value){
+   return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  }
+  allSearchJobs.sort((a,b)=>{
+   const ad=new Date(a.posted_at||a.published_at||a.created_at||0).getTime()||0;
+   const bd=new Date(b.posted_at||b.published_at||b.created_at||0).getTime()||0;
+   return bd-ad;
+  });
+  renderJobsPage(1);
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
-  $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
-  renderJobsPagination();
-  msg("searchMessage",data.access==="guest_preview"?`Found ${data.total??lastJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
-  if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
- }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
- finally{clearTimeout(searchTimeout);b.disabled=false;}
+  msg("searchMessage",data.access==="guest_preview"
+   ? `Found ${allSearchJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links.`
+   : `Found ${allSearchJobs.length} available opportunities. Free opportunities remaining: ${remaining}.`,"good");
+ }catch(e){
+  const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");
+  if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")msg("searchMessage",detail.message||"Too many searches. Please wait before trying again.","error");else msg("searchMessage","Search error: "+reason,"error");}catch{msg("searchMessage","Search error: "+reason,"error");}}
+  else msg("searchMessage","Search error: "+reason,"error");
+ }finally{clearTimeout(searchTimeout);b.disabled=false;}
+}
+function renderJobsPagination(){
+ const box=$("jobsPagination");box.innerHTML="";
+ if(jobsTotalPages<=1){box.classList.add("hidden");return;}
+ box.classList.remove("hidden");
+ const add=(label,page,disabled=false,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("active");b.onclick=()=>renderJobsPage(page);box.append(b);};
+ add("« Previous",jobsCurrentPage-1,jobsCurrentPage<=1);
+ const first=Math.max(1,jobsCurrentPage-2),last=Math.min(jobsTotalPages,jobsCurrentPage+2);
+ if(first>1){add("1",1,false,jobsCurrentPage===1);if(first>2){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}}
+ for(let p=first;p<=last;p++)add(String(p),p,false,p===jobsCurrentPage);
+ if(last<jobsTotalPages){if(last<jobsTotalPages-1){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}add(String(jobsTotalPages),jobsTotalPages,false,jobsCurrentPage===jobsTotalPages);}
+ add("Next »",jobsCurrentPage+1,jobsCurrentPage>=jobsTotalPages);
+ const info=document.createElement("span");info.className="page-info";info.textContent=`Page ${jobsCurrentPage} of ${jobsTotalPages}`;box.append(info);
+}
+function changeJobsPageSize(){jobsPageSize=Number($("jobsPageSize").value||20);if(jobsSearchParams)renderJobsPage(1);}
+function searchJobsInMarket(market){
+ $("country").value=market;
+ if(!$("keyword").value.trim()){
+  msg("searchMessage","Choose a job title or keyword, then select a market to search.","error");
+  $("keyword").focus();return;
+ }
+ searchJobs(1);
 }
 function renderJobsPagination(){
  const box=$("jobsPagination");box.innerHTML="";
@@ -1493,13 +2257,30 @@ async function generateStandaloneJobAI(action){
  if(!["cover_letter","interview_prep"].includes(action))return;
  if(!requireUser())return;
  const jobId=$("aiSelectedJob").value;if(!uuidOK(jobId))return msg("jobAIOutput","Please search for jobs and select a current job first.","error");
- if(!$("aiConsent").checked)return msg("jobAIOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+ if(!hasAIConsent(action))return msg("jobAIOutput","Please give consent for this specific AI service before continuing.","error");
  const button=$(action==="cover_letter"?"standaloneCoverButton":"standaloneInterviewButton");if(button)button.disabled=true;
  msg("jobAIOutput",action==="cover_letter"?"Generating your tailored cover letter...":"Preparing interview questions and answer frameworks...");
  try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
  catch(e){msg("jobAIOutput","AI generation failed: "+(e.message||"Please try again."),"error");}
  finally{if(button)button.disabled=false;}
 }
+async function applyToEmployerJob(jobId){
+ if(!requireUser())return;
+ const cover=window.prompt("Add a short cover letter (optional):","")||"";
+ const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
+ if(profileResult.error)return msg("searchMessage","Could not load your profile: "+profileResult.error.message,"error");
+ const profile=profileResult.data;
+ const share=!!profile?.data_confirmed_at&&window.confirm("Would you like to share your confirmed professional profile (headline, summary, skills and experience) with this employer as part of your application? Your contact details will not be shared.");
+ const snapshot=share?{headline:profile.headline||"",summary:profile.summary||"",skills:profile.skills||[],experience:profile.experience||[],education:profile.education||[]}:null;
+ const inserted=await client.from("employer_job_applications").insert({employer_job_id:jobId,candidate_user_id:currentUser.id,status:"submitted",cover_letter:cover.trim()||null,profile_shared:share,profile_snapshot:snapshot});
+ if(inserted.error){
+  msg("searchMessage",inserted.error.code==="23505"?"You have already applied for this vacancy.":"Could not submit your application: "+inserted.error.message,"error");
+  return;
+ }
+ msg("searchMessage","Your application was submitted to the verified employer. You can manage your application status in your account.","good");
+}
+window.applyToEmployerJob=applyToEmployerJob;
+
 function renderJobs(jobs){
  const box=$("results");box.innerHTML="";if(!jobs.length){
   const note=document.createElement("p");note.textContent=currentUser?"No matching listings were found in the connected feeds. You can also search these platforms directly; their results open on the original platform.":"No matching listings were found in the connected feeds for this search.";
@@ -1514,12 +2295,22 @@ function renderJobs(jobs){
   if(currentUser)box.append(note,links);else box.append(note);return;
 }
  for(const j of jobs){
+  if(j.is_employer_job){
+   const card=document.createElement("article");card.className="job";
+   const title=document.createElement("h3");title.textContent=j.title||"Employer vacancy";
+   const meta=document.createElement("p");meta.className="job-company";meta.textContent=[j.company,j.city,j.country,j.work_mode,j.employment_type?.replaceAll("_"," ")].filter(Boolean).join(" · ");
+   const desc=document.createElement("p");desc.textContent=String(j.description||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,320);
+   const badge=document.createElement("span");badge.className="trust-label official";badge.textContent="Verified employer · Posted on Global Career AI";
+   const actions=document.createElement("div");actions.className="actions";
+   const apply=document.createElement("button");apply.type="button";apply.textContent=currentUser?"Apply to this job":"Sign in to apply";apply.onclick=()=>currentUser?applyToEmployerJob(j.id):toggleAccountDrawer();
+   actions.append(apply);card.append(title,meta,badge,desc,actions);box.append(card);continue;
+  }
   if(!currentUser){
    const card=document.createElement("article");card.className="job preview-job";
    const title=document.createElement("h3");title.textContent=j.title||"Untitled opportunity";
    const meta=document.createElement("p");meta.textContent=[j.company||"Employer not specified",j.location||j.country||"Location not specified",j.is_remote?"Remote":""].filter(Boolean).join(" · ");
    const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,220);
-   const source=document.createElement("p");source.className="small";source.textContent="Source: "+(j.source||"Connected job source");
+   const source=document.createElement("p");source.className="small";const sourceLabels={"Germany Karriere.NRW Open Data":"Karriere.NRW / Land NRW (2026)","Spain ECYL Open Vacancies":"Junta de Castilla y León / ECYL"};source.textContent="Source: "+(sourceLabels[j.source]||j.source||"Connected job source");
    const cta=document.createElement("button");cta.type="button";cta.className="secondary";cta.textContent="Register to view details and apply";
    cta.onclick=()=>{msg("authMessage","Create an account or sign in to unlock full job details and original application links.");$("account").scrollIntoView({behavior:"smooth",block:"start"});};
    card.append(title,meta,desc,source,cta);box.append(card);continue;
@@ -1527,10 +2318,31 @@ function renderJobs(jobs){
   const originalApplyUrl=j.apply_url||j.url||j.source_url;
   if(!originalApplyUrl||safeUrl(originalApplyUrl)==="#")continue;
   const card=document.createElement("article");card.className="job";
-  const title=document.createElement("h3");title.textContent=j.title||"Untitled job";
-  const meta=document.createElement("p");const metaParts=[j.company||"Company not specified",j.location||"Location not specified"];if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
-  const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,300);
+  const heading=document.createElement("div");heading.className="job-card-heading";
+  const title=document.createElement("h3");title.textContent=j.title||j.job_title||"Untitled job";
+  const postedRaw=j.source_published_at||j.published_at||j.created_at;
+  const posted=document.createElement("span");posted.className="job-posted";
+  if(postedRaw&&!Number.isNaN(Date.parse(postedRaw)))posted.textContent="Posted "+new Date(postedRaw).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+  heading.append(title);if(posted.textContent)heading.append(posted);
+  const companyName=j.company||j.company_name||j.employer||"Company not specified";
+  const meta=document.createElement("p");meta.className="job-company";
+  const metaParts=[companyName,j.city||j.location||"Location not specified"];
+  if(j.country&&!metaParts.some(v=>String(v).toLowerCase().includes(String(j.country).toLowerCase())))metaParts.push(j.country);
+  if(j.is_remote)metaParts.push("Remote");meta.textContent=metaParts.join(" · ");
+  const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,300);
   const displayValue=(value)=>{if(value==null)return "";if(typeof value==="string"||typeof value==="number")return String(value);if(Array.isArray(value))return value.map(displayValue).filter(Boolean).join(", ");if(typeof value==="object")return displayValue(value.label??value.name??value.value??value.title??value.text??"");return "";};
+  const facts=document.createElement("div");facts.className="job-facts";
+  const addFact=(label,value,kind="")=>{const textValue=displayValue(value).trim();if(!textValue)return;const fact=document.createElement("span");fact.className="job-fact"+(kind?" "+kind:"");fact.textContent=label+": "+textValue;facts.append(fact);};
+  const salaryMin=j.salary_min, salaryMax=j.salary_max, currency=j.salary_currency||j.currency||"";
+  if(currency&&(salaryMin!=null||salaryMax!=null)){
+   const fmt=v=>typeof v==="number"?new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(v):displayValue(v);
+   const range=salaryMin!=null&&salaryMax!=null?fmt(salaryMin)+" – "+fmt(salaryMax):fmt(salaryMin??salaryMax);
+   addFact("Salary",range+" "+currency,"salary");
+  }
+  addFact("Employment",j.employment_type||j.type);
+  addFact("Experience",j.experience_level);
+  if(j.is_remote)addFact("Work mode","Remote");
+  addFact("Skills",j.skills);
   const sourceName=displayValue(j.source||j.source_name).trim();
   const typeValues=(Array.isArray(j.type)?j.type:[j.type]).map(displayValue).filter(Boolean);
   const tagValues=[...new Set([sourceName,...typeValues].filter(Boolean))];
@@ -1571,7 +2383,7 @@ function renderJobs(jobs){
    reportStatus.textContent="Thank you. Your report was submitted for review.";submit.disabled=true;reason.disabled=true;details.disabled=true;
   };
   report.append(reportTitle,reportForm);
-  card.append(title,meta,desc,tags,trust,actions,report);box.append(card);
+  card.append(heading,meta,desc,facts,tags,trust,actions,report);box.append(card);
  }
 }
 
@@ -1599,7 +2411,7 @@ function initEmployerComplaintForm(){
   button.disabled=true;status.textContent="Submitting confidential report...";
   try{
    const result=await submitEmployerComplaint(payload);
-   status.textContent="Report submitted. Reference: "+result.complaint.id+". Our team will review it. / تم استلام البلاغ.";
+   status.textContent="Report submitted. Reference: "+result.complaint.id+". Our team will review it.";
    form.reset();
   }catch(error){status.textContent=error.message||"Could not submit report."; }
   finally{button.disabled=false;}
@@ -1755,7 +2567,7 @@ function employerAdminActionButton(label,decision,type,id,noteEl,style=""){
  button.onclick=async()=>{
   button.disabled=true;
   const note=noteEl?.value?.trim()||"";
-  if(["reject","suspend"].includes(decision)&&note.length<8){msg("employerAdminReviewMessage","Add a verification basis or review reason of at least 8 characters before continuing.","error");button.disabled=false;return;}
+  if(["verify","reject","suspend"].includes(decision)&&note.length<8){msg("employerAdminReviewMessage",decision==="verify"?"Add the official source or public registry used to verify this company (at least 8 characters).":"Add a clear review reason of at least 8 characters before continuing.","error");note.focus();button.disabled=false;return;}
   try{
    msg("employerAdminReviewMessage","Saving administrative decision...");
    await callEmployerAdminReview({action:"review",entity_type:type,entity_id:id,decision,note});
@@ -2036,30 +2848,34 @@ async function updateAdminReportStatus(reportId,status,moderationAction,note,but
  }catch(error){alert("Could not save review: "+(error.message||"Unknown error."));button.disabled=false;}
 }
 
+async function hasAIConsent(action){
+ const ids={career_advisor:"aiConsent",cover_letter:"aiCoverConsent",interview_prep:"aiInterviewConsent",cv_builder:"aiCvConsent"};
+ const control=$(ids[action]);return !!control&&control.checked;
+}
 async function callAITool(action,jobId=null,extra={}){
  if(!requireUser())throw new Error("Please sign in first.");
- if(!$("aiConsent").checked)throw new Error("Please check the AI consent box before using AI.");
+ if(!hasAIConsent(action))throw new Error("Please give separate consent for this AI service before continuing.");
  const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
  if(profileResult.error)throw new Error("Could not verify your saved career profile: "+profileResult.error.message);
  if(!profileSufficientForAI(profileResult.data))throw new Error("AI generation is blocked: your career profile is not confirmed with sufficient real information. Add verified work experience or a detailed summary with skills, then save and confirm it.");
  confirmedCareerProfile=profileResult.data;
  const body={action,consent:true,...extra};if(jobId)body.job_id=jobId;
  const {data,error}=await client.functions.invoke("ai-career-tools",{body});
- if(error){let detail=error.message||"AI request failed.";try{const b=await error.context?.json?.();if(b?.error)detail=b.error;}catch(_){}throw new Error(detail);}
+ if(error){let detail=error.message||"AI request failed.";try{const b=await error.context?.json?.();if(b?.error==="subscription_required")detail="This AI feature requires an active subscription. Manual CV creation and export remain free.";else if(b?.message)detail=b.message;else if(b?.error)detail=b.error;}catch(_){}throw new Error(detail);}
  const result=typeof data?.text==="string"?data.text:(typeof data?.result==="string"?data.result:"");
  if(!result.trim())throw new Error(data?.error||"The AI service returned an empty response.");
  return result;
 }
 async function generateAITool(action,jobId){
  if(!requireUser())return;if(!uuidOK(jobId))return msg("aiOutput","This job has no valid database ID. Search again and select a current job.","error");
- if(!$("aiConsent").checked)return msg("aiOutput","Please check the consent box before using AI.","error");
+ if(!hasAIConsent(action)){const selected=$("aiSelectedJob");if(selected&&[...selected.options].some(o=>o.value===jobId))selected.value=jobId;if(window.showCareerTab)window.showCareerTab("job-ai",true);msg("jobAIOutput",action==="cover_letter"?"Please review and check the separate consent box for AI Cover Letter, then press Generate AI Cover Letter.":"Please review and check the separate consent box for Interview Preparation, then press Prepare for Interview.","error");return;}
  document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true);msg("aiOutput","Generating your result. Please wait...");
  try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("aiOutput",result+"\n\nPlease verify every detail before using this draft.","good");await loadAIHistory();}
  catch(e){msg("aiOutput","AI generation failed: "+e.message,"error");}
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
 async function generateStandaloneAI(action){
- if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+ if(!requireUser())return;if(!hasAIConsent(action))return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please give consent in this AI service section before continuing.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
  if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
  try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:"auto"}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};
@@ -2138,13 +2954,21 @@ function buildCV(){
  cvText=parts.filter((v,i)=>v!==""||[3,6,9].includes(i)).join("\n");$("cvPreview").textContent=cvText||"Add your details to preview your CV.";
 }
 function downloadCV(){if(!cvText)buildCV();const blob=new Blob([cvText],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Global-Career-AI-CV.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function printManualCV(){if(!cvText)buildCV();if(!cvText.trim())return;const safe=s=>String(s||"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));const title=safe($("cvName").value.trim()||"Professional CV");const rows=[["PROFESSIONAL SUMMARY",$("cvSummary").value],["PROFESSIONAL EXPERIENCE",$("cvExperience").value],["EDUCATION & CERTIFICATIONS",$("cvEducation").value],["SKILLS & LANGUAGES",$("cvSkills").value]];const html=`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>body{font:11pt Arial,sans-serif;color:#172033;max-width:800px;margin:36px auto;line-height:1.5}h1{font-size:23pt;margin:0 0 4px}h2{font-size:12pt;border-bottom:1px solid #9aa8ba;padding-bottom:4px;margin-top:22px}p{white-space:pre-wrap;margin:6px 0}.meta{color:#475569} @page{size:A4;margin:18mm} @media print{body{margin:0}}</style></head><body><h1>${title}</h1><p class="meta">${safe([$("cvRole").value,$("cvEmail").value,$("cvLocation").value].filter(Boolean).join(" | "))}</p>${rows.filter(x=>String(x[1]||"").trim()).map(([h,v])=>`<h2>${h}</h2><p>${safe(v)}</p>`).join("")}<script>window.onload=()=>window.print()<\/script></body></html>`;const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print or save your CV as PDF.");return;}w.document.open();w.document.write(html);w.document.close();}
 ["careerHeadline","careerSummary","careerSkills","careerExperience","careerEducation","careerEmail","careerPhone","careerLinkedin","careerLocation","careerCertifications","careerLanguages"].forEach(id=>{
  const field=$(id);if(field)field.addEventListener("input",()=>{if(confirmedCareerProfile)invalidateConfirmation();});
 });
 client.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;renderAuth();
  if(event==="PASSWORD_RECOVERY"){$("authForms").classList.remove("hidden");$("forgotPasswordArea").classList.add("hidden");$("newPasswordArea").classList.remove("hidden");msg("authMessage","Reset link verified. Enter your new password below.","good");}
- if(currentUser){loadProfile();loadSaved();loadApplications();loadAIHistory();loadEmployerPortal();if(isSiteAdmin()){loadAdminReports();loadAdminSourceQuality();}if(isSuperAdmin())loadAdminAccounts();}else clearPrivateUI();
+ if(currentUser){
+  setTimeout(()=>{loadAuthenticatedWorkspace().catch(e=>console.error("Account workspace load failed:",e));},0);
+  setTimeout(()=>{
+   const billingReturn=new URLSearchParams(window.location.search).get("employer_billing");
+   if(billingReturn==="success")msg("employerPortalMessage","Checkout returned successfully. We are waiting for Stripe to confirm the company subscription; refresh the company workspace shortly.","good");
+   else if(billingReturn==="canceled")msg("employerPortalMessage","Company checkout was canceled. No subscription was activated.","");
+  },0);
+ }else{authWorkspaceLoad=null;clearPrivateUI();}
 });
 let adminQualityRefreshTimer=null;
 function startAdminQualityAutoRefresh(){
@@ -2158,8 +2982,18 @@ document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="visible"&&isSiteAdmin())loadAdminSourceQuality();
 });
 startAdminQualityAutoRefresh();
-setupServicePanels();
-refreshUser();
+try{setupServicePanels();}catch(e){console.error("Section controls initialization failed:",e);}
+refreshUser().catch(e=>console.error("Initial session refresh failed:",e));
 </script>
+<script>(() => {
+const button=document.getElementById('installAppButton');if(!button)return;let installPrompt=null;
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone())button.hidden=true;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;button.hidden=false;});
+window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;});
+button.addEventListener('click',async()=>{if(standalone()){button.hidden=true;return;}if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}
+const ua=navigator.userAgent||'';const apple=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+alert(apple?'Install Global Career AI on iPhone/iPad:\n1. Open this page in Safari.\n2. Tap Share.\n3. Choose “Add to Home Screen”.\n4. Enable “Open as Web App” if shown, then tap Add.':'To install Global Career AI, open your browser menu and choose “Install app” or “Add to Home screen”.');});
+if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA service worker registration failed:',e)));
+})();</script>
 </body>
 </html>

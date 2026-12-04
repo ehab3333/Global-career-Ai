@@ -1,0 +1,44 @@
+name: Windows desktop installer
+
+on:
+  push:
+    branches: [project-completion, main]
+    paths:
+      - 'package.json'
+      - 'desktop/**'
+      - 'index.html'
+      - 'scripts/**'
+      - '.github/workflows/windows-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-installer:
+    name: Build Windows x64 installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate website JavaScript
+        run: npm run test:web
+      - name: Build Windows installer
+        run: npm run desktop:build
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-windows-x64-installer
+          path: dist-desktop/*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,270 @@
+name: Mobile cloud builds
+
+on:
+  push:
+    branches: [project-completion, main]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'scripts/**'
+      - 'icons/**'
+      - '.github/workflows/mobile-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'scripts/**'
+      - 'icons/**'
+      - '.github/workflows/mobile-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK and AAB
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Prepare web bundle
+        run: npm run mobile:prepare
+      - name: Validate web JavaScript
+        run: npm run test:web
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Build unsigned release AAB (signing key not configured)
+        working-directory: android
+        run: ./gradlew bundleRelease
+      - name: Upload Android APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-android-unsigned-and-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-simulator:
+    name: iOS simulator build (unsigned)
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Prepare web bundle
+        run: npm run mobile:prepare
+      - name: Validate web JavaScript
+        run: npm run test:web
+      - name: Generate iOS project
+        run: npx cap add ios
+      - name: Sync Capacitor
+        run: npx cap sync ios
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: |
+          cd "$RUNNER_TEMP/ios-build/Build/Products/Debug-iphonesimulator"
+          zip -r "$RUNNER_TEMP/GlobalCareerAI-iOS-Simulator.zip" App.app
+      - name: Upload iOS simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-ios-simulator
+          path: ${{ runner.temp }}/GlobalCareerAI-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  android-signed-release:
+    name: Signed Android AAB (optional)
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Check signing configuration
+        id: signing
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Android release signing secrets are not configured; unsigned AAB is available in the Android job."
+          fi
+      - name: Checkout
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/checkout@v4
+      - name: Set up Node
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Java
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install and prepare
+        if: steps.signing.outputs.configured == 'true'
+        run: |
+          npm install --no-audit --no-fund
+          npm run mobile:prepare
+          npx cap add android
+          npx cap sync android
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/global-career-upload.jks"
+      - name: Build signed Play Store AAB
+        if: steps.signing.outputs.configured == 'true'
+        run: |
+          npx cap build android \
+            --androidreleasetype AAB \
+            --keystorepath "$RUNNER_TEMP/global-career-upload.jks" \
+            --keystorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            --keystorealias "$ANDROID_KEY_ALIAS" \
+            --keystorealiaspass "$ANDROID_KEY_PASSWORD"
+      - name: Upload signed AAB
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-android-release-signed
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-signed-release:
+    name: Signed iOS IPA (optional)
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: macos-26
+    env:
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+    steps:
+      - name: Check Apple signing configuration
+        id: signing
+        run: |
+          if [ -n "$APPLE_CERTIFICATE_BASE64" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ] && [ -n "$APPLE_PROVISIONING_PROFILE_BASE64" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_KEYCHAIN_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Apple signing secrets are not configured; unsigned simulator build is available in the iOS job."
+          fi
+      - name: Checkout
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/checkout@v4
+      - name: Set up Node
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        if: steps.signing.outputs.configured == 'true'
+        run: npm install --no-audit --no-fund
+      - name: Prepare iOS project
+        if: steps.signing.outputs.configured == 'true'
+        run: |
+          npm run mobile:prepare
+          npx cap add ios
+          npx cap sync ios
+      - name: Install Apple signing assets
+        if: steps.signing.outputs.configured == 'true'
+        id: apple-assets
+        env:
+          KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+        run: |
+          CERT_PATH="$RUNNER_TEMP/apple-distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/app-profile.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/app.mobileprovision"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          echo "profile_uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
+      - name: Build signed IPA
+        if: steps.signing.outputs.configured == 'true'
+        run: |
+          npx cap build ios \
+            --configuration Release \
+            --xcode-team-id "$APPLE_TEAM_ID" \
+            --xcode-export-method app-store-connect \
+            --xcode-signing-style manual \
+            --xcode-signing-certificate "Apple Distribution" \
+            --xcode-provisioning-profile "${{ steps.apple-assets.outputs.profile_uuid }}"
+      - name: Upload signed IPA
+        if: steps.signing.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-ios-ipa
+          path: ios/App/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  edge-functions:
+    name: Supabase Edge Function type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Function entrypoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            echo "Checking $file"
+            deno check "$file"
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)

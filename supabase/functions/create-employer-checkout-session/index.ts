@@ -86,6 +86,25 @@ Deno.serve(async (req: Request) => {
     : Deno.env.get("STRIPE_EMPLOYER_PRICE_ANNUAL");
   if (!priceId) return reply({ error: "employer_price_not_configured" }, 503);
 
+  // Reserve the organization's one-time monthly trial atomically before contacting Stripe.
+  const trialClaimId = plan === "monthly" && context.has_previous_subscription !== true
+    ? crypto.randomUUID()
+    : null;
+  if (trialClaimId) {
+    const { data: claim, error: claimError } = await admin.rpc("acquire_employer_trial_claim", {
+      p_organization_id: organizationId,
+      p_actor_user_id: authData.user.id,
+      p_claim_id: trialClaimId,
+    });
+    if (claimError) {
+      console.error("Employer trial reservation failed:", claimError.code ?? "database_error");
+      return reply({ error: "employer_trial_reservation_unavailable" }, 503);
+    }
+    if (claim?.acquired !== true) {
+      return reply({ error: "employer_trial_already_reserved_or_used" }, 409);
+    }
+  }
+
   const successUrl = new URL("/", appUrl);
   successUrl.hash = "employerPortal";
   successUrl.searchParams.set("employer_billing", "success");
@@ -111,10 +130,14 @@ Deno.serve(async (req: Request) => {
     form.set("customer_email", authData.user.email);
   }
 
-  // Introductory trial is one-time per organization and applies only to monthly.
-  if (plan === "monthly" && context.has_previous_subscription !== true) {
+  // Only a successfully reserved first monthly trial receives the 30-day trial.
+  if (trialClaimId) {
     form.set("subscription_data[trial_period_days]", "30");
+    form.set("subscription_data[metadata][trial_claim_id]", trialClaimId);
+    form.set("metadata[trial_claim_id]", trialClaimId);
   }
+  // Bound the Stripe checkout lifetime to the reservation window.
+  form.set("expires_at", String(Math.floor(Date.now() / 1000) + 30 * 60));
 
   const requestId = typeof body.idempotency_key === "string" && /^[0-9a-f-]{36}$/i.test(body.idempotency_key)
     ? body.idempotency_key
@@ -133,12 +156,24 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
+    // The outcome is unknown: Stripe may have created a session before the timeout.
+    // Keep the reservation until its short lease expires to prevent a second trial.
     return reply({ error: "payment_provider_unavailable" }, 502);
   }
 
   const stripeResult = await stripeResponse.json();
-  if (!stripeResponse.ok || typeof stripeResult?.url !== "string") {
+  if (!stripeResponse.ok) {
+    if (trialClaimId) {
+      await admin.rpc("release_employer_trial_claim", {
+        p_organization_id: organizationId,
+        p_claim_id: trialClaimId,
+      });
+    }
     console.error("Employer Stripe checkout failed with status", stripeResponse.status);
+    return reply({ error: "checkout_session_creation_failed" }, 502);
+  }
+  if (typeof stripeResult?.url !== "string" || typeof stripeResult?.id !== "string") {
+    // Do not release on an ambiguous response; the session may already exist.
     return reply({ error: "checkout_session_creation_failed" }, 502);
   }
   return reply({ checkout_url: stripeResult.url, session_id: stripeResult.id });

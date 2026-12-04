@@ -2138,7 +2138,7 @@ function employerAdminActionButton(label,decision,type,id,noteEl,style=""){
  button.onclick=async()=>{
   button.disabled=true;
   const note=noteEl?.value?.trim()||"";
-  if(["reject","suspend"].includes(decision)&&note.length<8){msg("employerAdminReviewMessage","Add a verification basis or review reason of at least 8 characters before continuing.","error");button.disabled=false;return;}
+  if(["verify","reject","suspend"].includes(decision)&&note.length<8){msg("employerAdminReviewMessage",decision==="verify"?"Add the official source or public registry used to verify this company (at least 8 characters).":"Add a clear review reason of at least 8 characters before continuing.","error");note.focus();button.disabled=false;return;}
   try{
    msg("employerAdminReviewMessage","Saving administrative decision...");
    await callEmployerAdminReview({action:"review",entity_type:type,entity_id:id,decision,note});

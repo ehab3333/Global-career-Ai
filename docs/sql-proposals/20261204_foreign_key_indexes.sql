@@ -1,9 +1,8 @@
--- REVIEW DRAFT ONLY. Not an applied migration.
--- Advisor identified 13 foreign keys without covering indexes on 2026-12-04.
--- Review table size, existing indexes, and write workload before applying.
--- For large/high-traffic tables, plan CREATE INDEX CONCURRENTLY as a separately
--- executed operational step; do not run CONCURRENTLY inside a transaction.
--- These indexes are outside the recovered historical migration sequence.
+-- APPLIED TO LIVE PRODUCTION on 2026-12-04 as migration
+-- 20261204070522_add_missing_employer_and_candidate_fk_indexes.
+-- Canonical migration source: supabase/migrations/20261204070522_add_missing_employer_and_candidate_fk_indexes.sql.
+-- Tables were confirmed small (24-80 kB) before applying these ordinary transactional indexes.
+-- Retained here as the review/proposal record; do not re-apply manually.
 
 begin;
 

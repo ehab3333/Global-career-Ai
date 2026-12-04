@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://global-career-ai.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -13,14 +13,20 @@ function reply(body: Record<string, unknown>, status = 200) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+  if (req.headers.get("origin") && req.headers.get("origin") !== "https://global-career-ai.vercel.app") {
+    return reply({ error: "Origin not allowed." }, 403);
+  }
 
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const authHeader = req.headers.get("Authorization") ?? "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const token = authHeader.replace(/^Bearer\\s+/i, "");
   if (!url || !anon || !service) return reply({ error: "Review service is not configured." }, 500);
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number; company_name?: string; job_title?: string; job_url?: string; organization_id?: string; employer_job_id?: string; complaint_type?: string; details?: string; requested_amount?: number; requested_currency?: string; evidence_url?: string; complaint_id?: string; company_action?: string } = {};
+  try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
+
   let isCronRequest = false;
   let actor: any = null;
   const cronToken = req.headers.get("x-cron-token");
@@ -28,18 +34,61 @@ Deno.serve(async (req: Request) => {
     const { data: validCronToken, error: cronAuthError } = await admin.rpc("verify_job_link_cron_token", { p_token: cronToken });
     if (cronAuthError || validCronToken !== true) return reply({ error: "Invalid scheduled-check authorization." }, 401);
     isCronRequest = true;
+    if (body.action !== "check_links") return reply({ error: "Scheduled credentials may only run link checks." }, 403);
   } else {
     if (!token || token === authHeader) return reply({ error: "Sign in is required." }, 401);
     const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Your session is invalid. Sign in again." }, 401);
     actor = authData.user;
-    if (actor.app_metadata?.role !== "admin") return reply({ error: "Administrator access is required." }, 403);
+    if (body.action !== "submit_employer_complaint" && actor.app_metadata?.role !== "admin") {
+      return reply({ error: "Administrator access is required." }, 403);
+    }
   }
 
-  let body: { action?: string; status?: string; report_id?: string; resolution_note?: string; moderation_action?: string; batch_size?: number } = {};
-  try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
-  if (isCronRequest && body.action !== "check_links") return reply({ error: "Scheduled credentials may only run link checks." }, 403);
+  if (body.action === "submit_employer_complaint") {
+    const companyName = String(body.company_name ?? "").trim().slice(0, 200);
+    const complaintType = String(body.complaint_type ?? "");
+    const details = String(body.details ?? "").trim();
+    const jobTitle = String(body.job_title ?? "").trim().slice(0, 300) || null;
+    const jobUrl = String(body.job_url ?? "").trim().slice(0, 1000) || null;
+    const evidenceUrl = String(body.evidence_url ?? "").trim().slice(0, 1000) || null;
+    const orgId = String(body.organization_id ?? "");
+    const employerJobId = String(body.employer_job_id ?? "");
+    const allowedTypes = ["applicant_fee","fake_job","impersonation","payment_or_bank_details","identity_document_misuse","misleading_offer","harassment_or_threats","other"];
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const validWebUrl = (value: string | null) => {
+      if (!value) return true;
+      try { const u = new URL(value); return ["http:","https:"].includes(u.protocol) && !u.username && !u.password; }
+      catch { return false; }
+    };
+    if (companyName.length < 2) return reply({ error: "Enter the company or recruiter name." }, 400);
+    if (!allowedTypes.includes(complaintType)) return reply({ error: "Choose a valid complaint reason." }, 400);
+    if (details.length < 20 || details.length > 4000) return reply({ error: "Describe what happened in at least 20 characters (maximum 4000)." }, 400);
+    if ((orgId && !uuidPattern.test(orgId)) || (employerJobId && !uuidPattern.test(employerJobId))) return reply({ error: "Invalid company or job reference." }, 400);
+    if (!validWebUrl(jobUrl) || !validWebUrl(evidenceUrl)) return reply({ error: "Links must be valid HTTP or HTTPS URLs." }, 400);
+    const { count, error: rateError } = await admin.from("employer_complaints")
+      .select("id", { count: "exact", head: true })
+      .eq("reporter_user_id", actor.id)
+      .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    if (rateError) return reply({ error: "Could not validate complaint submission limits." }, 500);
+    if ((count ?? 0) >= 5) return reply({ error: "You have reached the limit of 5 company complaints in 24 hours. Contact support if this is an urgent safety issue." }, 429);
+    const amount = body.requested_amount === undefined || body.requested_amount === null || body.requested_amount === "" ? null : Number(body.requested_amount);
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 1000000000)) return reply({ error: "Enter a valid requested amount." }, 400);
+    const { data: complaint, error: insertError } = await admin.from("employer_complaints").insert({
+      reporter_user_id: actor.id, organization_id: orgId || null, employer_job_id: employerJobId || null,
+      company_name: companyName, job_title: jobTitle, job_url: jobUrl, complaint_type: complaintType,
+      details, requested_amount: amount,
+      requested_currency: String(body.requested_currency ?? "").trim().slice(0, 12) || null,
+      evidence_url: evidenceUrl,
+      risk_level: ["applicant_fee","fake_job","impersonation","payment_or_bank_details","harassment_or_threats"].includes(complaintType) ? "high" : "normal",
+    }).select("id,status,created_at").single();
+    if (insertError) {
+      console.error("Employer complaint submission failed:", insertError);
+      return reply({ error: "Your complaint could not be submitted. Please try again." }, 400);
+    }
+    return reply({ ok: true, complaint });
+  }
 
   if (body.action === "list") {
     const { data: reports, error } = await admin.from("job_listing_reports")
@@ -78,13 +127,47 @@ Deno.serve(async (req: Request) => {
       current.push(item);
       auditMap.set(item.report_id, current);
     }
+    const { data: employerComplaints, error: employerComplaintError } = await admin.from("employer_complaints")
+      .select("id,reporter_user_id,organization_id,employer_job_id,company_name,job_title,job_url,complaint_type,details,requested_amount,requested_currency,evidence_url,status,risk_level,created_at,reviewed_by,reviewed_at,resolution_note")
+      .order("created_at", { ascending: false }).limit(200);
+    if (employerComplaintError) return reply({ error: "Could not load employer complaints." }, 500);
+    const complaintIds = (employerComplaints ?? []).map(c => c.id);
+    let complaintAuditRows: any[] = [];
+    if (complaintIds.length) {
+      const { data: rows, error: complaintAuditError } = await admin.from("employer_complaint_audit")
+        .select("id,complaint_id,actor_user_id,action,previous_status,new_status,company_previous_status,company_new_status,note,created_at")
+        .in("complaint_id", complaintIds).order("created_at", { ascending: false });
+      if (complaintAuditError) return reply({ error: "Could not load employer complaint history." }, 500);
+      complaintAuditRows = rows ?? [];
+    }
+    const complaintAuditMap = new Map<string, any[]>();
+    for (const item of complaintAuditRows) {
+      const history = complaintAuditMap.get(item.complaint_id) ?? [];
+      history.push(item); complaintAuditMap.set(item.complaint_id, history);
+    }
+    const orgIds = [...new Set((employerComplaints ?? []).map(c => c.organization_id).filter(Boolean))];
+    let linkedOrganizations: any[] = [];
+    if (orgIds.length) {
+      const { data: orgRows, error: orgError } = await admin.from("employer_organizations")
+        .select("id,legal_name,display_name,country,verification_status,website").in("id", orgIds);
+      if (orgError) return reply({ error: "Could not load linked company details." }, 500);
+      linkedOrganizations = orgRows ?? [];
+    }
+    const orgMap = new Map(linkedOrganizations.map(o => [o.id,o]));
+    const { data: allEmployerOrganizations, error: allOrganizationsError } = await admin.from("employer_organizations")
+      .select("id,legal_name,display_name,country,verification_status").order("display_name").limit(500);
+    if (allOrganizationsError) return reply({ error: "Could not load company records for complaint matching." }, 500);
+    const employerComplaintCounts = { pending_review: 0, under_review: 0, resolved: 0, dismissed: 0 };
+    for (const c of employerComplaints ?? []) if (Object.hasOwn(employerComplaintCounts,c.status)) employerComplaintCounts[c.status as keyof typeof employerComplaintCounts]++;
     return reply({
-      reports: (reports ?? []).map(r => ({
-        ...r,
-        job: r.job_id ? jobMap.get(r.job_id) ?? null : null,
-        audit_history: auditMap.get(r.id) ?? [],
-      })),
+      reports: (reports ?? []).map(r => ({ ...r, job: r.job_id ? jobMap.get(r.job_id) ?? null : null, audit_history: auditMap.get(r.id) ?? [] })),
       counts,
+      employer_complaints: (employerComplaints ?? []).map(c => ({
+        ...c, organization: c.organization_id ? orgMap.get(c.organization_id) ?? null : null,
+        audit_history: complaintAuditMap.get(c.id) ?? [],
+      })),
+      employer_complaint_counts: employerComplaintCounts,
+      employer_organizations_for_linking: allEmployerOrganizations ?? [],
     });
   }
 
@@ -232,6 +315,40 @@ Deno.serve(async (req: Request) => {
     }
     const summary = results.reduce((acc: Record<string, number>, r: any) => { acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, {});
     return reply({ checked: results.length, summary, results, note: "HTTP reachability is not proof that a vacancy is genuine or still open. Blocked and temporary errors are not treated as broken links. No job is automatically deleted or suspended." });
+  }
+
+  if (body.action === "link_employer_complaint") {
+    const complaintId = String(body.complaint_id ?? "");
+    const organizationId = String(body.organization_id ?? "");
+    const note = String(body.resolution_note ?? "").trim();
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuid.test(complaintId) || !uuid.test(organizationId)) return reply({ error: "Invalid complaint or company record ID." }, 400);
+    if (note.length < 8 || note.length > 2000) return reply({ error: "Explain the identity check used to link the company (at least 8 characters)." }, 400);
+    const { data, error } = await admin.rpc("admin_link_employer_complaint", {
+      p_complaint_id: complaintId, p_organization_id: organizationId,
+      p_actor_user_id: actor.id, p_note: note,
+    });
+    if (error) return reply({ error: error.message || "Company record could not be linked." }, 400);
+    return reply(data ?? { ok: true });
+  }
+
+  if (body.action === "review_employer_complaint") {
+    const complaintId = String(body.complaint_id ?? "");
+    const status = String(body.status ?? "");
+    const companyAction = String(body.company_action ?? "none");
+    const note = String(body.resolution_note ?? "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(complaintId)) return reply({ error: "Invalid complaint ID." }, 400);
+    if (!["under_review","resolved","dismissed"].includes(status)) return reply({ error: "Invalid complaint status." }, 400);
+    if (!["none","suspend_company","reinstate_company"].includes(companyAction)) return reply({ error: "Invalid company action." }, 400);
+    if (note.length < 8 || note.length > 2000) return reply({ error: "A review note of at least 8 characters is required." }, 400);
+    if (companyAction === "suspend_company" && status !== "resolved" && status !== "under_review") return reply({ error: "A company can only be suspended while a complaint is actively investigated or confirmed." }, 400);
+    if (companyAction === "reinstate_company" && status !== "dismissed") return reply({ error: "A reinstatement request must follow a dismissed or unsubstantiated complaint." }, 400);
+    const { data, error } = await admin.rpc("admin_review_employer_complaint", {
+      p_complaint_id: complaintId, p_actor_user_id: actor.id, p_new_status: status,
+      p_company_action: companyAction, p_resolution_note: note,
+    });
+    if (error) return reply({ error: error.message || "Complaint review could not be saved." }, 400);
+    return reply(data ?? { ok: true });
   }
 
   if (body.action === "review") {

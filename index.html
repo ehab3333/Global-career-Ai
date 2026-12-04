@@ -2330,7 +2330,7 @@ async function hasAIConsent(action){
  const ids={career_advisor:"aiConsent",cover_letter:"aiCoverConsent",interview_prep:"aiInterviewConsent",cv_builder:"aiCvConsent"};
  const control=$(ids[action]);return !!control&&control.checked;
 }
-function callAITool(action,jobId=null,extra={}){
+async function callAITool(action,jobId=null,extra={}){
  if(!requireUser())throw new Error("Please sign in first.");
  if(!hasAIConsent(action))throw new Error("Please give separate consent for this AI service before continuing.");
  const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();

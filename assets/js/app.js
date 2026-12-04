@@ -771,9 +771,20 @@ async function searchJobs(page=1){
  try{
   // Fetch one bounded, unified result set; pagination happens only after all sources
   // (including verified employer vacancies) have been merged and sorted.
-  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:1,page_size:200},signal:searchController.signal});
-  if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  const publicJobs=(data.jobs||[]).filter(job=>data.work_mode===work_mode||jobMatchesWorkMode(job,work_mode));
+  const selectedCountries=country.split(/[;|]/).map(value=>value.trim()).filter(Boolean);
+  if(selectedCountries.length>5)throw new Error("Search up to five countries at a time. Use Worldwide for a broader global search.");
+  const searchPayloads=selectedCountries.length>1
+   ? selectedCountries.map(selectedCountry=>({...jobsSearchParams,country:selectedCountry,page:1,page_size:200}))
+   : [{...jobsSearchParams,page:1,page_size:200}];
+  const searchResponses=await Promise.all(searchPayloads.map(async payload=>{
+   const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:payload,signal:searchController.signal});
+   if(error)throw error;
+   if(!data?.success)throw new Error(data?.message||"Search failed.");
+   return data;
+  }));
+  const data=searchResponses[0];
+  const publicJobs=searchResponses.flatMap(response=>response.jobs||[])
+   .filter(job=>searchResponses.some(response=>response.work_mode===work_mode)||jobMatchesWorkMode(job,work_mode));
   const employerFeed=await client.from("employer_jobs")
    .select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)")
    .eq("status","published").order("published_at",{ascending:false}).limit(250);

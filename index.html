@@ -1147,7 +1147,21 @@ function clearPrivateUI(){
  $("savedJobs").textContent="Sign in to view your saved jobs."; $("applications").textContent="Sign in to view your applications."; $("aiHistoryList").textContent="Sign in to view your AI history.";
  confirmedCareerProfile=null;$("confirmationBadge").textContent="Not confirmed";$("profileMessage").textContent="Sign in to save your profile.";if($("candidateVisibilityToggle"))$("candidateVisibilityToggle").checked=false;if($("candidateVisibilityStatus"))$("candidateVisibilityStatus").textContent="Sign in to manage your visibility.";if($("candidateInterviewRequests"))$("candidateInterviewRequests").textContent="Sign in to view interview invitations.";
 }
-function openEmployerPortalFromNav(event){\n if(event)event.preventDefault();\n if(!currentUser){\n  const account=document.getElementById("account");\n  if(account)account.scrollIntoView({behavior:"smooth",block:"start"});\n  const message=document.getElementById("authMessage");\n  if(message)message.textContent="Please sign in or create an account to open the Company Portal.";\n  return false;\n }\n const portal=document.getElementById("employerPortal");\n if(portal){portal.classList.remove("hidden");portal.scrollIntoView({behavior:"smooth",block:"start"});}\n return false;\n}\nwindow.openEmployerPortalFromNav=openEmployerPortalFromNav;\nfunction renderAuth(){
+function openEmployerPortalFromNav(event){
+ if(event)event.preventDefault();
+ if(!currentUser){
+  const account=document.getElementById("account");
+  if(account)account.scrollIntoView({behavior:"smooth",block:"start"});
+  const message=document.getElementById("authMessage");
+  if(message)message.textContent="Please sign in or create an account to open the Company Portal.";
+  return false;
+ }
+ const portal=document.getElementById("employerPortal");
+ if(portal){portal.classList.remove("hidden");portal.scrollIntoView({behavior:"smooth",block:"start"});}
+ return false;
+}
+window.openEmployerPortalFromNav=openEmployerPortalFromNav;
+function renderAuth(){
  syncAdminUI();
  document.querySelectorAll(".requires-auth").forEach(el=>el.classList.toggle("hidden",!currentUser));
  document.querySelectorAll(".requires-auth-nav").forEach(el=>el.classList.toggle("hidden",!currentUser));

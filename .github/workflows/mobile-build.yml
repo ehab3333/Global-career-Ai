@@ -30,6 +30,15 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/**'
       - 'icons/**'
+      - 'assets/**'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'offline.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'about.html'
+      - 'contact.html'
+      - 'pricing.html'
       - '.github/workflows/mobile-build.yml'
   workflow_dispatch:
 

@@ -5,7 +5,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining",
 };
 
 const json = (body: unknown, status = 200) =>
@@ -83,7 +82,6 @@ const countryAliases: Record<string, string> = {
   "the netherlands": "Netherlands",
   "schweiz": "Switzerland",
   "suisse": "Switzerland",
-  "switzerland": "Switzerland",
   "türkiye": "Turkey",
   "turkiye": "Turkey",
   "turkey": "Turkey",
@@ -142,8 +140,6 @@ Object.assign(countryAliases, {
   "us": "USA",
   "u.s.": "USA",
   "united states": "USA",
-  "united states of america": "USA",
-  "us": "USA",
   "u s": "USA",
   "uk": "UK",
   "united kingdom": "UK",
@@ -177,7 +173,6 @@ Object.assign(countryAliases, {
   "viet nam": "Vietnam",
   "ivory coast": "Côte d'Ivoire",
   "cote d ivoire": "Côte d'Ivoire",
-  "ivory coast": "Côte d'Ivoire",
   "congo": "Republic of the Congo",
   "dr congo": "Democratic Republic of the Congo",
   "drc": "Democratic Republic of the Congo",
@@ -340,11 +335,9 @@ const cityCountries: Record<string, string> = {
   "st gallen": "Switzerland",
   "stallikon": "Switzerland",
   "wettingen": "Switzerland",
-  "zurich": "Switzerland",
   "clermont ferrand": "France",
   "lannion": "France",
   "vaires sur marne": "France",
-  "edinburgh": "UK",
   "hendon": "UK",
   "tipton": "UK",
   "west yorkshire": "UK",
@@ -353,7 +346,6 @@ const cityCountries: Record<string, string> = {
   "salt lake city": "USA",
   "san isidro lima province": "Peru",
   "lima province": "Peru",
-  "kriftel": "Germany",
   "toulouse": "France",
   "lille": "France",
   "nantes": "France",
@@ -380,7 +372,6 @@ const cityCountries: Record<string, string> = {
   "sie​​gen": "Germany",
   "sie­gen": "Germany",
   "stuttgart": "Germany",
-  "london": "UK",
   "chelmsford": "UK",
 };
 
@@ -468,6 +459,24 @@ function normalizeSearchText(value: unknown): string {
 function keywordRoleAliases(keyword: string): string[] {
   const q = normalizeSearchText(keyword);
   const groups: [RegExp, string[]][] = [
+    [/\b(massage therapist|massage therapy|massage practitioner|massage)\b/, ["massage therapist","massage therapy","massage practitioner","masseur","masseuse","masseurin","spa therapeut","spa therapeutin","massage therapist spa","spa massage therapist","body therapist","bodywork therapist"]],
+    [/\b(spa therapist|spa therapy|spa practitioner|spa)\b/, ["spa therapist","spa therapeut","spa therapeutin","spa therapeut/in","masseur","masseuse","masseurin","massage therapist","massage therapy","wellness therapist","hydrotherapist","beauty therapist","body therapist","bodywork therapist"]],
+    [/\b(physical therapist|physiotherapist|physiotherapy|physical therapy)\b/, ["physical therapist","physiotherapist","physiotherapy","physical therapy","sports therapist","rehabilitation therapist","rehabilitation physiotherapist"]],
+    [/\b(sports therapist|sports therapy|sports rehabilitation)\b/, ["sports therapist","sports therapy","sports rehabilitation","athletic therapist","rehabilitation therapist","physical therapist"]],
+    [/\b(rehabilitation therapist|rehabilitation therapy|rehabilitation)\b/, ["rehabilitation therapist","rehabilitation therapy","rehabilitation specialist","physical therapist","physiotherapist","occupational therapist"]],
+    [/\b(occupational therapist|occupational therapy)\b/, ["occupational therapist","occupational therapy","occupational therapy assistant"]],
+    [/\b(recreational therapist|therapeutic recreation|recreation therapy)\b/, ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist"]],
+    [/\b(therapist|therapy)\b/, ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant"]],
+    [/\b(laboratory|medical laboratory|lab technician|medical technologist)\b/, ["medical laboratory","medical laboratory scientist","medical laboratory technician","lab technician","medical technologist","clinical laboratory scientist"]],
+    [/\b(nurse|nursing)\b/, ["nurse","nursing","registered nurse","staff nurse","nursing assistant"]],
+    [/\b(physician|doctor|medical doctor)\b/, ["physician","medical doctor","doctor","general practitioner","medical specialist"]],
+    [/\b(engineer|engineering)\b/, ["engineer","engineering","engineering specialist","engineering technician"]],
+    [/\b(civil engineer|civil engineering)\b/, ["civil engineer","civil engineering","structural engineer","site engineer","construction engineer"]],
+    [/\b(mechanical engineer|mechanical engineering)\b/, ["mechanical engineer","mechanical engineering","hvac engineer","maintenance engineer"]],
+    [/\b(electrical engineer|electrical engineering)\b/, ["electrical engineer","electrical engineering","electronic engineer","power systems engineer"]],
+    [/\b(architect|architecture)\b/, ["architect","architecture","architectural designer","bim architect"]],
+    [/\b(hotel manager|hospitality|hotel operations)\b/, ["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]],
+    [/\b(spa manager|spa director)\b/, ["spa manager","spa director","spa operations manager","wellness manager","spa supervisor"]],
     [/\b(product manager|product management|product owner|product lead)\b/, ["product manager", "product management", "product owner", "product lead"]],
     [/\b(software engineer|software developer|software development)\b/, ["software engineer", "software developer", "software development"]],
     [/\b(front end|frontend developer|frontend engineer)\b/, ["frontend", "front end", "front end developer", "frontend developer", "frontend engineer"]],
@@ -524,6 +533,15 @@ function jobicyGeoSlug(country: string): string {
 
 function jobicySearchTag(keyword: string): string {
   const query = normalizeSearchText(keyword);
+  if (/\b(spa therapist|spa therapy|spa practitioner|wellness therapist|beauty therapist|hydrotherapist)\b/.test(query)) {
+    return 'spa,wellness,massage,beauty';
+  }
+  if (/\b(massage therapist|massage therapy|massage practitioner)\b/.test(query)) {
+    return 'massage,spa,wellness,beauty';
+  }
+  if (/\b(physical therapist|physiotherapist|physical therapy|physiotherapy|rehabilitation therapist|sports therapist)\b/.test(query)) {
+    return 'healthcare,medical,health,fitness';
+  }
   if (/\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/.test(query)) {
     // Jobicy accepts comma-separated OR alternatives; search the role family,
     // not just the first word typed by the user.
@@ -550,56 +568,56 @@ function keywordRelevance(job: any, keyword: string): number {
 
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
-  const searchableFields = [title, tags].filter(Boolean);
-
-  // Match the adjective "recreational" to "recreation", but avoid engineering jobs
-  // where "recreational" describes the product rather than the job function.
-  if (/\brecreat(?:ion|ional)\b/.test(title) &&
-      !/\b(engineering|technology)\b/.test(tags)) return 145;
-  if (!searchableFields.length) return 0;
-
   const aliases = keywordRoleAliases(keyword);
+
+  const genericTherapist = /\b(therapist|therapy)\b/.test(query) &&
+    !/\b(massage|spa|physical|physio|sports|rehabilitation|occupational|speech|recreational|hydro|beauty|wellness|mental|behavioral|behavioural)\b/.test(query);
+  const mentalHealthContent = /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags);
+  if (genericTherapist && mentalHealthContent) return 0;
+
+  const recreationQuery = /\b(recreation|recreational|leisure|activities|guest activities|sports and recreation|spa and recreation|entertainment manager|animation manager)\b/.test(query);
+  if (recreationQuery && /\b(recreat(?:ion|ional)|leisure|activities coordinator|activity coordinator)\b/.test(title)) return 150;
+
+  // A job must match its title or professional tags. A passing mention in
+  // the description is never enough to qualify an unrelated occupation.
   if (aliases.length) {
-    // The query may use one industry term while the vacancy uses a recognized synonym.
-    // Example: "recreation" can match "Leisure Manager" or "Activities Manager".
-    const queryPhrase = aliases.find(alias => containsSearchPhrase(query, alias));
-    if (!queryPhrase) return 0;
+    const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
+    const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
+    if (!titleAlias && !tagAlias) return 0;
 
-    const matchedTitleAliases = aliases.filter(alias => containsSearchPhrase(title, alias));
-    const matchedTagAliases = aliases.filter(alias => containsSearchPhrase(tags, alias));
-    if (!matchedTitleAliases.length && !matchedTagAliases.length) return 0;
+    if (!/\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(query) &&
+        /\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\b/.test(title + " " + tags)) return 0;
 
-    const modifiers = query
-      .replace(queryPhrase, " ")
-      .split(/\s+/)
-      .filter(Boolean);
-    if (modifiers.some(term =>
-      !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-    )) return 0;
-
-    const bestTitleAlias = matchedTitleAliases[0] ?? "";
-    const bestTagAlias = matchedTagAliases[0] ?? "";
-    return (bestTitleAlias ? 125 : 88) +
-      Math.min(20, bestTitleAlias.length) +
-      modifiers.length * 8;
+    return titleAlias ? 180 + Math.min(20, titleAlias.length)
+      : 120 + Math.min(15, (tagAlias ?? "").length);
   }
 
-  const stopWords = new Set([
-    "a", "an", "and", "at", "for", "from", "in", "of", "on", "or",
-    "the", "to", "with", "der", "die", "das", "und", "im", "mit",
-  ]);
+  const stopWords = new Set(["a","an","and","at","for","from","in","of","on","or","the","to","with","der","die","das","und","im","mit"]);
   const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
-
-  // For non-aliased searches, require every meaningful keyword in the title or tags.
-  const titleHits = terms.filter(term => containsSearchPhrase(title, term)).length;
-  const tagHits = terms.filter(term => containsSearchPhrase(tags, term)).length;
-  if (terms.some(term =>
-    !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-  )) return 0;
-
-  return 60 + titleHits * 12 + tagHits * 7 +
-    (containsSearchPhrase(title, query) ? 20 : 0);
+  const variants = (term: string): string[] => {
+    const values = new Set([term]);
+    const singular = term.replace(/(ies)$/, "y").replace(/(ches|shes|xes|zes|sses)$/, (m) => m.slice(0, -2)).replace(/s$/, "");
+    if (singular && singular !== term && singular.length > 2) values.add(singular);
+    const irregular: Record<string, string[]> = {
+      nurses: ["nurse"], therapists: ["therapist"], developers: ["developer"],
+      engineers: ["engineer"], analysts: ["analyst"], managers: ["manager"],
+      technicians: ["technician"], designers: ["designer"], assistants: ["assistant"],
+      specialists: ["specialist"], coordinators: ["coordinator"], accountants: ["accountant"],
+      consultants: ["consultant"], administrators: ["administrator"], recruiters: ["recruiter"],
+      operators: ["operator"], supervisors: ["supervisor"], directors: ["director"],
+      physicians: ["physician"], doctors: ["doctor"], chefs: ["chef"], cooks: ["cook"],
+      waitresses: ["waitress", "waiter"], waiters: ["waiter", "waitress"],
+    };
+    for (const value of irregular[term] ?? []) values.add(value);
+    return [...values];
+  };
+  const titleHits = terms.filter(term => variants(term).some(v => containsSearchPhrase(title, v))).length;
+  const tagHits = terms.filter(term => variants(term).some(v => containsSearchPhrase(tags, v))).length;
+  const coverage = (titleHits * 2 + tagHits * 1.5) / (terms.length * 2);
+  if (coverage < 0.5 || (!titleHits && !tagHits)) return 0;
+  return (coverage >= 0.95 ? 80 : 40) + titleHits * 25 + tagHits * 12 +
+    (containsSearchPhrase(title, query) ? 50 : 0) + Math.round(coverage * 20);
 }
 function countryMatch(job: any, country: string): boolean {
   if (!country) return true;
@@ -676,7 +694,7 @@ function isValidHttpUrl(value: unknown): boolean {
 // A shared gate protects the Edge worker when many providers are queried
 // together. Provider-level Promise.allSettled remains isolated, while outbound
 // requests are capped globally to avoid large fan-out spikes.
-const MAX_CONCURRENT_SOURCE_FETCHES = 4;
+const MAX_CONCURRENT_SOURCE_FETCHES = 10;
 const MAX_SOURCE_RESPONSE_BYTES = 8 * 1024 * 1024;
 let activeSourceFetches = 0;
 const sourceFetchWaiters: Array<() => void> = [];
@@ -751,6 +769,63 @@ async function readJsonWithLimit(response: Response): Promise<any> {
   }
 }
 
+async function fetchText(url: string): Promise<string> {
+  return await withSourceFetchSlot(async () => {
+    const response = await fetch(url, {
+      headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "GlobalCareerAI/1.0 (+https://global-career-ai.vercel.app)" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
+    const body = await response.text();
+    if (body.length > 2_000_000) throw new Error("Source response exceeded size limit");
+    return body;
+  });
+}
+
+function decodeAccorHtml(value: string): string {
+  return value
+    .replace(/&amp;/gi, "&").replace(/&nbsp;/gi, " ")
+    .replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"')
+    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function fetchAccorSearch(keyword: string, country: string): Promise<any> {
+  const base = new URL("https://careers.accor.com/global/en/jobs");
+  base.searchParams.set("q", keyword);
+  base.searchParams.set("page", "1");
+  base.searchParams.set("la", "0");
+  base.searchParams.set("lo", "0");
+  base.searchParams.set("lr", "1");
+  let firstHtml = await fetchText(base.toString());
+  let countryOption = "";
+  if (country && !["remote", "remote work", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
+    const options = /data-option-id=['"](\d+)['"][^>]*>[\s\S]{0,700}?aria-label=['"]([^'"]+)['"]/gi;
+    let match: RegExpExecArray | null;
+    while ((match = options.exec(firstHtml)) !== null) {
+      const label = decodeAccorHtml(match[2]);
+      if (normalizeCountry(label) === normalizeCountry(country) ||
+          normalizeSearchText(label) === normalizeSearchText(country)) {
+        countryOption = match[1];
+        break;
+      }
+    }
+    if (countryOption) {
+      base.searchParams.set("options", countryOption);
+      firstHtml = await fetchText(base.toString());
+    }
+  }
+  const pages = [firstHtml];
+  // Two additional pages give a useful first-pass pool without excessive feed latency.
+  for (const page of [2, 3]) {
+    const pageUrl = new URL(base.toString());
+    pageUrl.searchParams.set("page", String(page));
+    pages.push(await fetchText(pageUrl.toString()));
+  }
+  return { pages, country_option_found: Boolean(countryOption), query: keyword };
+}
+
 async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
   return await withSourceFetchSlot(async () => {
     const response = await fetch(url, {
@@ -759,7 +834,7 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
         Accept: "application/json",
         ...((init.headers ?? {}) as Record<string, string>),
       },
-      signal: init.signal ?? AbortSignal.timeout(10000),
+      signal: init.signal ?? AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {
@@ -1132,6 +1207,177 @@ function normalizeHimalayas(data: any, requestedCountry: string): any[] {
   }).filter(Boolean);
 }
 
+function normalizeMarriottJobs(data: any): any[] {
+  const rows = Array.isArray(data?.items?.[0]?.requisitionList)
+    ? data.items[0].requisitionList
+    : [];
+  const countryCodes: Record<string, string> = {
+    US: "USA", GB: "UK", UK: "UK", AE: "United Arab Emirates", SA: "Saudi Arabia",
+    EG: "Egypt", IN: "India", JP: "Japan", SG: "Singapore", MY: "Malaysia",
+    TH: "Thailand", ID: "Indonesia", MV: "Maldives", CR: "Costa Rica",
+    MX: "Mexico", CA: "Canada", AU: "Australia", NZ: "New Zealand",
+    DE: "Germany", FR: "France", ES: "Spain", IT: "Italy", NL: "Netherlands",
+    CH: "Switzerland", QA: "Qatar", BH: "Bahrain", JO: "Jordan", OM: "Oman",
+    KW: "Kuwait", TR: "Turkey", BR: "Brazil", PH: "Philippines", KR: "South Korea",
+    VN: "Vietnam", ZA: "South Africa", NG: "Nigeria", KE: "Kenya", PK: "Pakistan",
+    LK: "Sri Lanka", TW: "Taiwan", HK: "Hong Kong", IE: "Ireland", PT: "Portugal",
+    AT: "Austria", BE: "Belgium", SE: "Sweden", NO: "Norway", DK: "Denmark",
+    FI: "Finland", PL: "Poland", CZ: "Czechia", HU: "Hungary", RO: "Romania",
+    AR: "Argentina", CL: "Chile", CO: "Colombia", PE: "Peru", EC: "Ecuador",
+  };
+  return rows.map((row: any) => {
+    const id = clean(row.Id, 100);
+    const title = clean(row.Title, 250);
+    const location = clean(row.PrimaryLocation || "", 250);
+    const code = clean(row.PrimaryLocationCountry, 4).toUpperCase();
+    const rawCountry = countryCodes[code] || "";
+    const details = [
+      row.ShortDescriptionStr,
+      row.ExternalResponsibilitiesStr,
+      row.ExternalQualificationsStr,
+    ].filter((v) => typeof v === "string" && v.trim()).join(" ");
+    const description = clean(details || "Official Marriott vacancy. Open the original listing to review the full job description, responsibilities and application requirements.", 5000);
+    const remote = /ORA_REMOTE/i.test(String(row.WorkplaceTypeCode || "")) ||
+      /^remote$/i.test(clean(row.WorkplaceType, 40));
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const url = id
+      ? `https://ejwl.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/${encodeURIComponent(id)}`
+      : "";
+    return {
+      source: "Marriott Careers",
+      external_id: id,
+      title,
+      company: "Marriott",
+      location: location || rawCountry || (remote ? "Remote" : "Location not specified"),
+      raw_country: rawCountry,
+      country: inferCountry(location, rawCountry),
+      description,
+      url,
+      source_listing_url: url,
+      type: [clean(row.JobSchedule || row.JobType || "", 100)].filter(Boolean),
+      tags: [row.JobFamily, row.JobFunction, row.Department, row.Organization]
+        .map((v: any) => typeof v === "string" ? clean(v, 100) : "")
+        .filter(Boolean),
+      seniority: clean(row.ManagerLevel || row.StudyLevel || "", 100),
+      posted: row.PostedDate || null,
+      is_remote: remote,
+    };
+  }).filter((job: any) =>
+    job.external_id && job.title && job.description &&
+    isValidHttpUrl(job.url)
+  );
+}
+
+function normalizeAccorJobs(data: any): any[] {
+  const pages = Array.isArray(data?.pages) ? data.pages : [];
+  const output: any[] = [];
+  const seen = new Set<string>();
+  for (const html of pages) {
+    if (typeof html !== "string") continue;
+    const anchors = /<a[^>]*class=["'][^"']*attrax-vacancy-tile__title[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = anchors.exec(html)) !== null) {
+      const href = clean(match[1], 1000);
+      const title = decodeAccorHtml(match[2]);
+      const idMatch = href.match(/jid-(\d+)/i);
+      const id = idMatch?.[1] || href;
+      if (!title || !href || seen.has(id)) continue;
+      seen.add(id);
+      const tileStart = Math.max(
+        html.lastIndexOf("<div class='attrax-vacancy-tile", match.index),
+        html.lastIndexOf('<div class="attrax-vacancy-tile', match.index),
+      );
+      const nextSingle = html.indexOf("<div class='attrax-vacancy-tile", match.index + match[0].length);
+      const nextDouble = html.indexOf('<div class="attrax-vacancy-tile', match.index + match[0].length);
+      const nextCandidates = [nextSingle, nextDouble].filter((v) => v >= 0);
+      const tileEnd = nextCandidates.length ? Math.min(...nextCandidates) : Math.min(html.length, match.index + 9000);
+      const tile = html.slice(tileStart >= 0 ? tileStart : match.index, tileEnd);
+      const field = (pattern: RegExp) => {
+        const found = tile.match(pattern);
+        return found ? decodeAccorHtml(found[1]) : "";
+      };
+      const location = field(/attrax-vacancy-tile__location-freetext[\s\S]{0,800}?attrax-vacancy-tile__item-value[^>]*>([\s\S]*?)<\/p>/i);
+      const schedule = field(/attrax-vacancy-tile__option-job-schedule[\s\S]{0,700}?attrax-vacancy-tile__item-value[^>]*>([\s\S]*?)<\/p>/i);
+      const experience = field(/attrax-vacancy-tile__option-experience-level[\s\S]{0,700}?attrax-vacancy-tile__item-value[^>]*>([\s\S]*?)<\/p>/i);
+      const salary = field(/attrax-vacancy-tile__salary-value[^>]*>([\s\S]*?)<\/p>/i);
+      const url = new URL(href, "https://careers.accor.com").toString();
+      const remote = /\b(remote|work from home)\b/i.test(location);
+      output.push({
+        source: "Accor Careers",
+        external_id: id,
+        title,
+        company: "Accor",
+        location: location || "Location not specified",
+        country: inferCountry(location, ""),
+        description: "Official Accor vacancy. Open the original listing for the full role description, responsibilities and application requirements.",
+        url,
+        source_listing_url: url,
+        type: schedule ? [schedule] : [],
+        tags: [experience].filter(Boolean),
+        seniority: experience,
+        salary_text: salary || null,
+        is_remote: remote,
+      });
+    }
+  }
+  return output;
+}
+
+function normalizeHiltonJobs(data: any): any[] {
+  const rows = Array.isArray(data?.items?.[0]?.requisitionList)
+    ? data.items[0].requisitionList
+    : [];
+  const countryCodes: Record<string, string> = {
+    US: "USA", GB: "UK", UK: "UK", AE: "United Arab Emirates", SA: "Saudi Arabia",
+    EG: "Egypt", IN: "India", JP: "Japan", SG: "Singapore", MY: "Malaysia",
+    TH: "Thailand", ID: "Indonesia", MV: "Maldives", CR: "Costa Rica",
+    MX: "Mexico", CA: "Canada", AU: "Australia", NZ: "New Zealand",
+    DE: "Germany", FR: "France", ES: "Spain", IT: "Italy", NL: "Netherlands",
+    CH: "Switzerland", QA: "Qatar", BH: "Bahrain", JO: "Jordan", OM: "Oman",
+    KW: "Kuwait", TR: "Turkey", BR: "Brazil", PH: "Philippines", KR: "South Korea",
+    VN: "Vietnam", ZA: "South Africa", NG: "Nigeria", KE: "Kenya", PK: "Pakistan",
+    LK: "Sri Lanka", TW: "Taiwan", HK: "Hong Kong", IE: "Ireland", PT: "Portugal",
+    AT: "Austria", BE: "Belgium", SE: "Sweden", NO: "Norway", DK: "Denmark",
+    FI: "Finland", PL: "Poland", CZ: "Czechia", HU: "Hungary", RO: "Romania",
+    AR: "Argentina", CL: "Chile", CO: "Colombia", PE: "Peru", EC: "Ecuador",
+  };
+  return rows.map((row: any) => {
+    const id = clean(row.Id, 100);
+    const title = clean(row.Title, 250);
+    const location = clean(row.PrimaryLocation || row.Location || "", 250);
+    const code = clean(row.PrimaryLocationCountry, 4).toUpperCase();
+    const rawCountry = countryCodes[code] || "";
+    const description = clean(row.ShortDescriptionStr || "", 5000);
+    const remote = /ORA_REMOTE/i.test(String(row.WorkplaceTypeCode || "")) ||
+      /^remote$/i.test(clean(row.WorkplaceType, 40));
+    const job: any = {
+      source: "Hilton Careers",
+      external_id: id,
+      title,
+      company: "Hilton",
+      location: location || rawCountry || "Not specified",
+      raw_country: rawCountry,
+      country: inferCountry(location, rawCountry),
+      description,
+      url: id
+        ? `https://efet.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1009/job/${encodeURIComponent(id)}`
+        : "",
+      type: [clean(row.JobSchedule || row.JobType || "", 100)].filter(Boolean),
+      tags: [row.Category, row.JobFamily, row.JobFunction].map((v: any) =>
+        typeof v === "string" ? clean(v, 100) : clean(v?.Meaning || v?.Name || v?.label || "", 100)
+      ).filter(Boolean),
+      seniority: clean(row.JobLevel || "", 100),
+      posted: row.PostedDate || row.ExternalPostedStartDate || null,
+      remote,
+      is_remote: remote,
+    };
+    return job;
+  }).filter((job: any) =>
+    job.external_id && job.title && job.description.length >= 20 &&
+    isValidHttpUrl(job.url)
+  );
+}
+
 function normalizeLeverSpotify(data: any): any[] {
   const rows = Array.isArray(data) ? data : [];
   const countryNames: Record<string, string> = {
@@ -1469,23 +1715,28 @@ Deno.serve(async (req) => {
     }, 500);
   }
 
-  // Public preview is allowed. Validate any real user JWT server-side.
-  // supabase-js may send the public anon key as Bearer when no session exists.
   const authHeader = req.headers.get("Authorization") ?? "";
-  let authenticatedUser: { id: string } | null = null;
-  if (authHeader.startsWith("Bearer ")) {
-    const bearer = authHeader.slice(7).trim();
-    if (bearer && bearer !== anonKey) {
-      const userClient = createClient(supabaseUrl, anonKey, {
-        global: { headers: { Authorization: authHeader } },
-        auth: { persistSession: false },
-      });
-      const { data: authData, error: authError } = await userClient.auth.getUser();
-      if (authError || !authData.user) {
-        return json({ success: false, message: "Your session is invalid. Please sign in again." }, 401);
-      }
-      authenticatedUser = { id: authData.user.id };
-    }
+
+  if (!authHeader.startsWith("Bearer ")) {
+    return json({
+      success: false,
+      message: "Please sign in first.",
+    }, 401);
+  }
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false },
+  });
+
+  const { data: authData, error: authError } =
+    await userClient.auth.getUser();
+
+  if (authError || !authData.user) {
+    return json({
+      success: false,
+      message: "Your session is invalid. Please sign in again.",
+    }, 401);
   }
 
   let payload: any;
@@ -1513,63 +1764,16 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  // Protect the public preview from automated abuse. Only guest traffic is
-  // throttled; authenticated users retain the existing search experience.
-  if (!authenticatedUser) {
-    const clientIp = clean(
-      req.headers.get("cf-connecting-ip") ?? "",
-      100,
-    );
-    if (!clientIp) {
-      return json({ success: false, code: "rate_limit_identity_unavailable", message: "Search is temporarily unavailable. Please try again shortly." }, 503);
-    }
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(serviceKey + ":guest-search:" + clientIp),
-    );
-    const ipKeyHash = Array.from(new Uint8Array(digest))
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
-    const { data: rateRows, error: rateError } = await admin.rpc(
-      "consume_guest_search_rate_limit",
-      { p_key_hash: ipKeyHash, p_per_minute: 4, p_per_hour: 60 },
-    );
-    if (rateError) {
-      console.error("Guest search rate-limit check failed:", rateError);
-      return json({ success: false, message: "Search is temporarily unavailable. Please try again shortly." }, 503);
-    }
-    const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
-    if (!rate?.allowed) {
-      const retryAfter = Math.max(1, Number(rate?.retry_after_seconds) || 60);
-      return new Response(JSON.stringify({
-        success: false,
-        code: "search_rate_limited",
-        message: `Too many public searches. Please try again in ${retryAfter} seconds.`,
-        retry_after_seconds: retryAfter,
-      }), {
-        status: 429,
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-          "Retry-After": String(retryAfter),
-          "X-RateLimit-Limit": "4",
-          "X-RateLimit-Remaining": String(rate?.remaining_minute ?? 0),
-        },
-      });
-    }
-  }
-
-  let isTestAccount = false;
-  if (authenticatedUser) {
-    const { data: testAccountData, error: testAccountError } = await admin.rpc(
-      "is_test_account_for_edge",
-      { p_user_id: authenticatedUser.id },
-    );
-    if (testAccountError) {
-      console.error("Test-account status lookup failed:", testAccountError);
-      return json({ success: false, message: "Could not verify account access. Please try again." }, 500);
-    }
-    isTestAccount = testAccountData === true;
+  const { data: isTestAccount, error: testAccountError } = await admin.rpc(
+    "is_test_account_for_edge",
+    { p_user_id: authData.user.id },
+  );
+  if (testAccountError) {
+    console.error("Test-account status lookup failed:", testAccountError);
+    return json({
+      success: false,
+      message: "Could not verify account access. Please try again.",
+    }, 500);
   }
 
   try {
@@ -1585,23 +1789,11 @@ Deno.serve(async (req) => {
     const approvalBlockedSources = (sources ?? []).filter(
       (s: any) => String(s.sync_status ?? "").toLowerCase() === "approval_required",
     );
-    // Only sources that have passed technical and reuse review may be queried.
-    // "is_enabled" alone is not sufficient: discovery records can be staged in
-    // the registry before their API and terms are verified.
-    const eligibleSources = (sources ?? []).filter((s: any) =>
-      ["connected", "active"].includes(String(s.sync_status ?? "").toLowerCase())
-    );
     const enabled = new Set(
-      eligibleSources.map((s: any) => String(s.name).toLowerCase()),
+      (sources ?? [])
+        .filter((s: any) => String(s.sync_status ?? "").toLowerCase() !== "approval_required")
+        .map((s: any) => String(s.name).toLowerCase()),
     );
-    // Cache fallback must obey the same eligibility gate as live provider calls.
-    // Keep the legacy USAJOBS stored-source label mapped to its registry row.
-    const eligibleSourceNames = new Set<string>();
-    for (const source of eligibleSources) {
-      const normalizedName = normalizeSearchText(String(source.name ?? ""));
-      if (normalizedName) eligibleSourceNames.add(normalizedName);
-      if (normalizedName.includes("usajobs")) eligibleSourceNames.add("usajobs");
-    }
 
     const tasks: Promise<any>[] = [];
     const taskNames: string[] = [];
@@ -1671,17 +1863,22 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("himalayas")) {
-      const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
-      himalayasUrl.searchParams.set("q", keyword);
-      himalayasUrl.searchParams.set("sort", "recent");
-      himalayasUrl.searchParams.set("page", "1");
-      if (country && ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country))) {
-        himalayasUrl.searchParams.set("worldwide", "true");
-      } else if (country) {
-        himalayasUrl.searchParams.set("country", country);
+      // Search the exact phrase plus professional synonyms; one literal query
+      // misses jobs published under local or industry-specific titles.
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 4)])].slice(0, 5);
+      for (const roleQuery of roleQueries) {
+        const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
+        himalayasUrl.searchParams.set("q", roleQuery);
+        himalayasUrl.searchParams.set("sort", "recent");
+        himalayasUrl.searchParams.set("page", "1");
+        if (country && ["remote", "remote work", "worldwide", "anywhere", "global"].includes(normalizeSearchText(country))) {
+          himalayasUrl.searchParams.set("worldwide", "true");
+        } else if (country) {
+          himalayasUrl.searchParams.set("country", country);
+        }
+        tasks.push(fetchJson(himalayasUrl.toString()));
+        taskNames.push("Himalayas");
       }
-      tasks.push(fetchJson(himalayasUrl.toString()));
-      taskNames.push("Himalayas");
     }
 
     if (enabled.has("jobicy")) {
@@ -1701,7 +1898,7 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("arbeitnow")) {
-      for (const sourcePage of Array.from({ length: 2 }, (_, i) => i + 1)) {
+      for (const sourcePage of Array.from({ length: 5 }, (_, i) => i + 1)) {
         tasks.push(fetchJson(
           `https://www.arbeitnow.com/api/job-board-api?page=${sourcePage}`,
         ));
@@ -1715,23 +1912,67 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("yubhub")) {
-      const roleQueries = keywordRoleAliases(keyword).length &&
-          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword))
+      const recreationFamily = /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword));
+      const roleQueries = recreationFamily
         ? ["recreation", "leisure", "activities", "spa"]
-        : [keyword];
-      for (const roleQuery of [...new Set(roleQueries)].slice(0, 2)) {
+        : [keyword, ...keywordRoleAliases(keyword).slice(0, 5)];
+      for (const roleQuery of [...new Set(roleQueries)].slice(0, 6)) {
         const url = new URL("https://api.yubhub.co/search");
         url.searchParams.set("q", roleQuery);
         url.searchParams.set("page", "1");
-        url.searchParams.set("perPage", "30");
+        url.searchParams.set("perPage", "50");
         tasks.push(fetchJson(url.toString()));
         taskNames.push("YubHub");
       }
     }
 
+    if (enabled.has("accor careers")) {
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 4)])].slice(0, 5);
+      for (const roleQuery of roleQueries) {
+        tasks.push(fetchAccorSearch(roleQuery, country));
+        taskNames.push("Accor Careers");
+      }
+    }
+
+    if (enabled.has("marriott careers")) {
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 6)])].slice(0, 7);
+      for (const roleQuery of roleQueries) {
+        const url = new URL("https://ejwl.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions");
+        url.searchParams.set("onlyData", "true");
+        url.searchParams.set("expand", "requisitionList.secondaryLocations");
+        const finderParts = ["siteNumber=CX", "limit=50", "offset=0", "sortBy=POSTING_DATES_DESC"];
+        const safeKeyword = roleQuery.replace(/[";]/g, " ").slice(0, 100);
+        if (safeKeyword) finderParts.push(`keyword="${safeKeyword}"`);
+        if (country && !["remote", "remote work", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
+          finderParts.push(`location="${country.replace(/[";]/g, " ").slice(0, 100)}"`);
+        }
+        url.searchParams.set("finder", "findReqs;" + finderParts.join(","));
+        tasks.push(fetchJson(url.toString()));
+        taskNames.push("Marriott Careers");
+      }
+    }
+
+    if (enabled.has("hilton careers")) {
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword).slice(0, 2)])].slice(0, 3);
+      for (const roleQuery of roleQueries) {
+        const url = new URL("https://efet.fa.us2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions");
+        url.searchParams.set("onlyData", "true");
+        url.searchParams.set("expand", "requisitionList.secondaryLocations");
+        const finderParts = ["siteNumber=CX_1009", "limit=50", "offset=0", "sortBy=POSTING_DATES_DESC"];
+        const safeKeyword = roleQuery.replace(/[";]/g, " ").slice(0, 100);
+        if (safeKeyword) finderParts.push(`keyword="${safeKeyword}"`);
+        if (country && !["remote", "remote work", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
+          finderParts.push(`location="${country.replace(/[";]/g, " ").slice(0, 100)}"`);
+        }
+        url.searchParams.set("finder", "findReqs;" + finderParts.join(","));
+        tasks.push(fetchJson(url.toString()));
+        taskNames.push("Hilton Careers");
+      }
+    }
+
     // Ashby public posting feeds are employer-specific. Only query a board
     // after its individual registry row has been explicitly enabled/reviewed.
-    for (const row of eligibleSources) {
+    for (const row of sources ?? []) {
       const sourceName = clean(row.name, 200);
       if (!sourceName.toLowerCase().startsWith("ashby - ")) continue;
       try {
@@ -1805,6 +2046,12 @@ Deno.serve(async (req) => {
           rawJobs.push(...normalizeGreenhouseStripe(value));
         } else if (source === "Norway Arbeidsplassen NAV") {
           rawJobs.push(...normalizeNAVFeed(value));
+        } else if (source === "Accor Careers") {
+          rawJobs.push(...normalizeAccorJobs(value));
+        } else if (source === "Marriott Careers") {
+          rawJobs.push(...normalizeMarriottJobs(value));
+        } else if (source === "Hilton Careers") {
+          rawJobs.push(...normalizeHiltonJobs(value));
         } else if (source === "Lever - Spotify") {
           rawJobs.push(...normalizeLeverSpotify(value));
         } else if (source === "Himalayas") {
@@ -1914,62 +2161,70 @@ Deno.serve(async (req) => {
           experienceMatch(job, experience);
       });
 
-    // If live feeds return no matching vacancies, use recently verified jobs
-    // already stored in our database. This keeps search resilient during
-    // temporary upstream outages without presenting old or expired listings.
+    // Always combine fresh provider results with the verified local job index.
+    // Previously the database was consulted only when live matching returned
+    // exactly zero jobs; one live result therefore hid hundreds of cached matches.
+    // Read recent active records in bounded pages to cover the whole searchable index.
     let usingCachedFallback = false;
-    if (matchedJobs.length === 0) {
-      const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const { data: cachedRows, error: cacheError } = await admin
-        .from("jobs")
-        .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at")
-        .eq("status", "active")
-        .eq("moderation_status", "clear")
-        .gte("last_seen_at", cacheCutoff)
-        .order("last_seen_at", { ascending: false })
-        .limit(1000);
-
-      if (cacheError) {
-        console.error("Recent job cache lookup failed:", cacheError);
-      } else {
-        const cachedJobs = (cachedRows ?? []).map((row: any) => {
-          const cached: any = {
-            id: row.id,
-            source: clean(row.source_name, 100),
-            external_id: clean(row.source_job_id, 500),
-            title: clean(row.title || row.job_title, 250),
-            company: clean(row.employer || row.company_name, 200),
-            location: clean([row.city, row.country].filter(Boolean).join(", "), 200),
-            country: clean(row.country, 100) || null,
-            description: clean(row.description, 5000),
-            url: clean(row.apply_url || row.job_url || row.source_url, 1000),
-            type: arr(row.employment_type),
-            tags: arr(row.skills),
-            seniority: clean(row.experience_level, 100),
-            is_remote: row.is_remote === true,
-            _cached_id: row.id,
-          };
-          cached._relevance = keywordRelevance(cached, keyword);
-          return cached;
-        });
-        matchedJobs = cachedJobs.filter((job: any) => {
-          const sourceId = job.source && job.external_id
-            ? `${String(job.source).toLowerCase()}:${String(job.external_id).toLowerCase()}`
-            : "";
-          const blocked = (sourceId && blockedSourceIds.has(sourceId)) ||
-            blockedUrls.has(normalizeJobUrl(job.url));
-          return eligibleSourceNames.has(normalizeSearchText(job.source)) &&
-            !blocked &&
-            Boolean(job.title && job.company && job.description &&
-            job.url && isValidHttpUrl(job.url) &&
-            ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
-          job._relevance > 0 &&
-          countryMatch(job, country) &&
-          experienceMatch(job, experience);
-        });
-        usingCachedFallback = matchedJobs.length > 0;
-      }
+    const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const cacheSelect = "id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at";
+    const cachePages = await Promise.all(
+      [0, 1000, 2000, 3000].map((offset) =>
+        admin.from("jobs")
+          .select(cacheSelect)
+          .eq("status", "active")
+          .eq("moderation_status", "clear")
+          .gte("last_seen_at", cacheCutoff)
+          .order("last_seen_at", { ascending: false })
+          .range(offset, offset + 999)
+      )
+    );
+    const cacheErrors = cachePages.filter((page: any) => page.error);
+    if (cacheErrors.length) {
+      console.error("Job index lookup failed:", cacheErrors.map((page: any) => page.error));
+      sourceErrors.push("Some saved job-index pages could not be loaded");
     }
+    const cachedRows = cachePages.flatMap((page: any) => page.data ?? []);
+    const approvalBlockedSourceNames = new Set(
+      approvalBlockedSources.map((source: any) => normalizeSearchText(source.name)),
+    );
+    const cachedJobs = cachedRows.map((row: any) => {
+      const cached: any = {
+        id: row.id,
+        source: clean(row.source_name, 100),
+        external_id: clean(row.source_job_id, 500),
+        title: clean(row.title || row.job_title, 250),
+        company: clean(row.employer || row.company_name, 200),
+        location: clean([row.city, row.country].filter(Boolean).join(", "), 200),
+        country: clean(row.country, 100) || null,
+        description: clean(row.description, 5000),
+        url: clean(row.apply_url || row.job_url || row.source_url, 1000),
+        type: arr(row.employment_type),
+        tags: arr(row.skills),
+        seniority: clean(row.experience_level, 100),
+        is_remote: row.is_remote === true,
+        _cached_id: row.id,
+      };
+      cached._relevance = keywordRelevance(cached, keyword);
+      return cached;
+    });
+    const cachedMatches = cachedJobs.filter((job: any) => {
+      const sourceId = job.source && job.external_id
+        ? `${String(job.source).toLowerCase()}:${String(job.external_id).toLowerCase()}`
+        : "";
+      const blocked = (sourceId && blockedSourceIds.has(sourceId)) ||
+        blockedUrls.has(normalizeJobUrl(job.url));
+      return !blocked &&
+        !approvalBlockedSourceNames.has(normalizeSearchText(job.source)) &&
+        Boolean(job.title && job.company && job.description &&
+          job.url && isValidHttpUrl(job.url) &&
+          ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
+        job._relevance > 0 &&
+        countryMatch(job, country) &&
+        experienceMatch(job, experience);
+    });
+    usingCachedFallback = matchedJobs.length === 0 && cachedMatches.length > 0;
+    matchedJobs = [...matchedJobs, ...cachedMatches];
 
     // Merge the same vacancy when it appears under multiple source URLs/domains.
     // Keep distinct jobs when title, employer, or location differs.
@@ -2015,55 +2270,52 @@ Deno.serve(async (req) => {
 
     // Searching is always open and must never consume a free opportunity.
     // Claims are recorded only when the user explicitly saves/claims a job.
-    let usedCount: number | null = null;
-    let hasSubscription = false;
-    if (authenticatedUser) {
-      const { count, error: usageError } = await admin
-        .from("free_opportunity_claims")
-        .select("job_id", { count: "exact", head: true })
-        .eq("user_id", authenticatedUser.id);
-      if (usageError) throw usageError;
-      usedCount = count ?? 0;
+    const { count: usedCount, error: usageError } = await admin
+      .from("free_opportunity_claims")
+      .select("job_id", { count: "exact", head: true })
+      .eq("user_id", authData.user.id);
 
-      const { data: activeSubscriptions, error: subscriptionError } = await admin
-        .from("subscriptions")
-        .select("status,current_period_end")
-        .eq("user_id", authenticatedUser.id)
-        .in("status", ["active", "trialing"])
-        .limit(10);
-      if (subscriptionError) throw subscriptionError;
-      hasSubscription = (activeSubscriptions ?? []).some((s: any) =>
-        !s.current_period_end || new Date(s.current_period_end).getTime() > Date.now()
-      );
-    }
+    if (usageError) throw usageError;
+
+    const { data: activeSubscriptions, error: subscriptionError } = await admin
+      .from("subscriptions")
+      .select("status,current_period_end")
+      .eq("user_id", authData.user.id)
+      .in("status", ["active", "trialing"])
+      .limit(10);
+
+    if (subscriptionError) throw subscriptionError;
+
+    const hasSubscription = (activeSubscriptions ?? []).some((s: any) =>
+      !s.current_period_end || new Date(s.current_period_end).getTime() > Date.now()
+    );
 
     const total = normalized.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const safePage = Math.min(page, totalPages);
     const from = total ? (safePage - 1) * pageSize : 0;
     const pageJobs = normalized.slice(from, from + pageSize);
-    const visible = pageJobs.map((job) => {
-      const source = job.source === "YubHub" ? "Data by YubHub" : job.source;
-      if (!authenticatedUser) {
-        return {
-          title: job.title, company: job.company, location: job.location,
-          country: job.country, is_remote: job.is_remote,
-          description: clean(job.description, 260).replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+|www\.\S+/gi, "[link hidden]"), type: job.type, source,
-          preview_only: true,
-        };
-      }
-      return {
-        id: job.id, title: job.title, company: job.company, location: job.location,
-        country: job.country, is_remote: job.is_remote,
-        apply_url: job.url, source_url: job.url, description: job.description,
-        url: job.url, type: job.type, source,
-      };
-    });
+    const visible = pageJobs.map((job) => ({
+      id: job.id,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      country: job.country,
+      is_remote: job.is_remote,
+      apply_url: job.url,
+      source_url: job.url,
+      description: job.description,
+      url: job.url,
+      type: job.type,
+      source: job.source === "YubHub"
+        ? "Data by YubHub (https://yubhub.co)"
+        : job.source,
+    }));
 
-    const remaining = !authenticatedUser ? null : hasSubscription || isTestAccount === true
+    const remaining = hasSubscription || isTestAccount === true
       ? -1
       : Math.max(0, 5 - (usedCount ?? 0));
-    const accessReason = !authenticatedUser ? "guest_preview" : hasSubscription
+    const accessReason = hasSubscription
       ? "subscription"
       : isTestAccount === true
       ? "test_account"
@@ -2088,7 +2340,7 @@ Deno.serve(async (req) => {
       sources: sourceList,
 
       // Distinguish successful HTTP responses from feeds with usable jobs.
-      source_diagnostics: authenticatedUser ? sourceDiagnostics : sourceDiagnostics.map((item: any) => ({ source: item.source, status: item.status, fetched_count: item.fetched_count, normalized_count: item.normalized_count })),
+      source_diagnostics: sourceDiagnostics,
 
       remaining_free: remaining,
       access: accessReason,
@@ -2097,14 +2349,10 @@ Deno.serve(async (req) => {
         ? "Jobs retrieved successfully"
         : "No available opportunities were found for this search. Searching is free; the five-opportunity limit applies only to saving or tracking.",
 
-      warnings: authenticatedUser
-        ? [
-            ...new Set(sourceErrors),
-            ...(usingCachedFallback ? ["Showing recently verified saved listings because live sources returned no matching jobs."] : []),
-          ].slice(0, 4)
-        : (sourceErrors.length || usingCachedFallback)
-          ? ["Some sources may be temporarily unavailable. Please try again later."]
-          : [],
+      warnings: [
+        ...new Set(sourceErrors),
+        ...(usingCachedFallback ? ["Showing recently verified saved listings because live sources returned no matching jobs."] : []),
+      ].slice(0, 4),
     });
   } catch (error) {
     console.error("smooth-endpoint error:", error);

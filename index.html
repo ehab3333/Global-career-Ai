@@ -1311,7 +1311,24 @@ async function renderEmployerOrganization(){
  $("employerBillingPanel").classList.toggle("hidden",!verified||!termsAccepted);
  await loadEmployerJobs();
 }
-function openEmployerBillingPortal(){const status=$("employerBillingMessage");if(status)status.textContent="The employer billing portal is not enabled yet. No payment or subscription changes were made.";}
+async function openEmployerBillingPortal(){
+ if(!requireUser())return;
+ const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);
+ if(!org||org.verification_status!=="verified")return msg("employerBillingMessage","Company verification is required before opening billing settings.","error");
+ const button=[...$("employerBillingPanel").querySelectorAll("button")].find(b=>b.textContent.includes("Manage existing subscription"));
+ if(button)button.disabled=true;
+ msg("employerBillingMessage","Opening secure billing portal…","info");
+ try{
+  const result=await client.functions.invoke("create-employer-billing-portal",{body:{organization_id:org.id}});
+  if(result.error)throw result.error;
+  const portalUrl=result.data?.portal_url;
+  if(typeof portalUrl!=="string"||!portalUrl.startsWith("https://billing.stripe.com/"))throw new Error(result.data?.error||"The billing portal is not available for this company yet.");
+  window.location.assign(portalUrl);
+ }catch(error){
+  msg("employerBillingMessage",error.message||"Could not open company billing settings.","error");
+  if(button)button.disabled=false;
+ }
+}
 async function startEmployerCheckout(plan){
  if(!requireUser())return;
  const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);

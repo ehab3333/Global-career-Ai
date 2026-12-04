@@ -2016,7 +2016,7 @@ async function searchJobs(page=1){
   const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value;
  if(!keyword)return msg("searchMessage","Choose a career field and specialty, or type a job title in the open field.","error");
  jobsCurrentPage=Math.max(1,Number(page)||1);jobsPageSize=Number($("jobsPageSize")?.value||20);
- jobsSearchParams={keyword,country,experience};
+ jobsSearchParams={keyword,country,experience,career_field:selectedField,department:selectedDepartment,specialty:selectedSpecialty};
  const b=$("searchButton");b.disabled=true;
  const searchController=new AbortController();
  const searchTimeout=setTimeout(()=>searchController.abort(),30000);
@@ -2031,11 +2031,17 @@ async function searchJobs(page=1){
   if(jobsCurrentPage===1){
    const employerFeed=await client.from("employer_jobs").select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)").eq("status","published").order("published_at",{ascending:false}).limit(250);
    if(!employerFeed.error){
-    const term=keyword.toLowerCase();
+    const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+    const terms=normalizeTerm(keyword).split(/\\s+/).filter(x=>x.length>1);
     const internal=(employerFeed.data||[]).filter(j=>{
-     const hay=[j.title,j.description,(j.skills||[]).join(" "),j.employer_organizations?.display_name].join(" ").toLowerCase();
-     const countryMatch=!country||(/^(remote|worldwide|anywhere|global)$/i.test(country)?j.work_mode==="remote":[j.country,j.city].join(" ").toLowerCase().includes(country.toLowerCase()));
-     return countryMatch&&hay.includes(term);
+     const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
+     const hay=normalizeTerm([j.title,j.description,(j.skills||[]).join(" ")].join(" "));
+     const titleMatch=title.includes(normalizeTerm(keyword));
+     const matched=terms.filter(term=>title.includes(term)||skills.includes(term)).length;
+     const roleMatch=titleMatch||(terms.length>0&&matched>=Math.ceil(terms.length*0.6));
+     const jobCountry=[j.country,j.city].join(" ").toLowerCase();
+     const countryMatch=!country||(/^(remote|worldwide|anywhere|global)$/i.test(country)?j.work_mode==="remote":jobCountry.includes(country.toLowerCase()));
+     return countryMatch&&roleMatch;
     }).map(j=>({...j,is_employer_job:true,company:j.employer_organizations?.display_name||"Verified employer",source:"Global Career AI · Verified Employer"}));
     const existing=new Set(lastJobs.map(j=>String(j.id)));
     const uniqueInternal=internal.filter(j=>!existing.has(String(j.id)));

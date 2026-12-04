@@ -584,7 +584,27 @@ async function fetchJobicyJobs(keyword: string, country: string): Promise<any> {
       // A taxonomy outage must not turn an otherwise usable feed into HTTP 400.
     }
   }
-  return await fetchJson(url.toString());
+  const first = await fetchJson(url.toString());
+  const combined = Array.isArray(first?.jobs) ? [...first.jobs] : [];
+  // Jobicy now uses opaque cursors for the seven-day public feed. Fetch one
+  // additional page when available so popular roles/countries are not limited
+  // to the newest 100 records; preserve the exact filter set and cursor.
+  if (first?.nextCursor) {
+    try {
+      const nextUrl = new URL(url.toString());
+      nextUrl.searchParams.set("cursor", String(first.nextCursor));
+      const second = await fetchJson(nextUrl.toString());
+      combined.push(...(Array.isArray(second?.jobs) ? second.jobs : []));
+    } catch {
+      // Keep the valid first page if continuation is temporarily unavailable.
+    }
+  }
+  const unique = new Map<string, any>();
+  for (const job of combined) {
+    const id = String(job?.id ?? job?.url ?? "");
+    if (id && !unique.has(id)) unique.set(id, job);
+  }
+  return { ...first, jobs: [...unique.values()] };
 }
 
 function jobicyGeoSlug(country: string): string {

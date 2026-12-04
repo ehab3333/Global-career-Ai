@@ -123,7 +123,8 @@ const webhookHandler = withSupabase(
             } else {
               await tx`
                 UPDATE private.employer_trial_claims
-                SET reserved_until = now(),
+                SET claim_status = 'released',
+                    reserved_until = NULL,
                     stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${typeof session.id === 'string' ? session.id : null})
                 WHERE organization_id = ${organizationId}::uuid
                   AND claim_id = ${trialClaimId}::uuid

@@ -1929,6 +1929,7 @@ async function searchJobs(page=1){
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
   lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
   // Add verified employer-posted vacancies to the same global search results.
+  let employerVacancyCount=0;
   if(jobsCurrentPage===1){
    const employerFeed=await client.from("employer_jobs").select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)").eq("status","published").order("published_at",{ascending:false}).limit(250);
    if(!employerFeed.error){
@@ -1939,14 +1940,16 @@ async function searchJobs(page=1){
      return countryMatch&&hay.includes(term);
     }).map(j=>({...j,is_employer_job:true,company:j.employer_organizations?.display_name||"Verified employer",source:"Global Career AI · Verified Employer"}));
     const existing=new Set(lastJobs.map(j=>String(j.id)));
-    lastJobs=[...lastJobs,...internal.filter(j=>!existing.has(String(j.id)))];
+    const uniqueInternal=internal.filter(j=>!existing.has(String(j.id)));
+    employerVacancyCount=uniqueInternal.length;
+    lastJobs=[...lastJobs,...uniqueInternal];
    }else console.warn("Employer vacancy feed unavailable:",employerFeed.error.message);
   }
   renderJobs(lastJobs);fillAIJobOptions();
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
-  $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
+  $("resultsSummary").textContent=`Showing ${lastJobs.length} results on this page · ${Number(data.total||0)+employerVacancyCount} matching opportunities in total`;
   renderJobsPagination();
-  msg("searchMessage",data.access==="guest_preview"?`Found ${data.total??lastJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
+  msg("searchMessage",data.access==="guest_preview"?`Found ${Number(data.total||0)+employerVacancyCount} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${Number(data.total||0)+employerVacancyCount} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
  }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}

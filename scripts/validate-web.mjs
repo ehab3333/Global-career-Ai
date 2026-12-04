@@ -91,6 +91,12 @@ if (!searchEngineSource.includes('seenListingIdentities')) {
   throw new Error('Search deduplication must retain source-native listing identity checks.');
 }
 
+const employerSearchSource = runtimeSources.find(source => source.includes('async function searchJobs(')) || '';
+if (!employerSearchSource.includes('descriptionScore') ||
+    !employerSearchSource.includes('descriptionTokens')) {
+  throw new Error('Verified employer job search must consider description evidence at a lower relevance weight.');
+}
+
 for (const marker of ['work_mode', 'relevance_score', '__searchScore', 'jobMatchesWorkMode']) {
   if (!runtimeSources.some(source => source.includes(marker))) throw new Error('Missing unified job-search behavior: ' + marker);
 }

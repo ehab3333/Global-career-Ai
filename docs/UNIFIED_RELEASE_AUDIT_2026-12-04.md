@@ -9,7 +9,7 @@
 
 ## Scope and safety
 
-This is a staged integration, not a production release. The production Vercel alias remains attached to `main`. Changes are isolated in the integration branch and pull request #5. No user rows, job rows, subscription rows, payment records, or database schema were changed during this integration pass.
+This is a staged integration, not a production frontend release. The production Vercel alias remains attached to `main`. Changes are isolated in the integration branch and pull request #5. No user rows, job rows, subscription rows, payment records, or database schema were changed during this integration pass.
 
 ## Repository consolidation
 
@@ -33,18 +33,18 @@ This is a staged integration, not a production release. The production Vercel al
 
 There are 13 active Edge Functions in the live project.
 
-- `smooth-endpoint`: source was refreshed from deployed version 133 before editing, avoiding rollback to an older repository copy. Cached job descriptions are now loaded only for the final ranked result set; the cache scan is bounded to two 1,000-row pages and excludes empty descriptions. This is a source change awaiting Deno checks and deployment.
+- `smooth-endpoint`: source was refreshed from deployed version 133 before editing, avoiding rollback to an older repository copy. Cached job descriptions are now loaded in 100-ID chunks only for the final ranked result set; the cache scan is bounded to two 1,000-row pages and excludes empty descriptions. Deployed as version 134 after Deno checks passed.
 - `ai-career-tools`: repository source retains the same temporary, server-verified super-admin test access window as deployed version 55; no user-editable metadata is trusted.
-- `job-report-review`: repository source was synchronized with deployed version 14, including restricted-origin handling, scheduled link-check authentication, and employer complaint submission.
-- `create-checkout-session`: integration source preserves the approved 30-day first-time monthly trial and now checks recent subscription history rather than relying on an unordered single row. This is awaiting Deno checks and deployment.
-- `create-billing-portal`: integration return URL points back to the single-page account section (`/#account`).
+- `job-report-review`: repository source was synchronized with deployed version 14, including restricted-origin handling, scheduled link-check authentication, and employer complaint submission. A Deno type error in the optional complaint amount input was corrected; version 15 is deployed and verified against the repository source.
+- `create-checkout-session`: integration source preserves the approved 30-day first-time monthly trial and checks recent subscription history rather than relying on an unordered single row. Deployed as version 13 after Deno checks passed.
+- `create-billing-portal`: return URL points back to the single-page account section (`/#account`). Deployed as version 13.
 - The remaining active functions were verified as source-identical to the live project at audit time.
 
-No Edge Function was deployed to production in this pass.
+Four Edge Functions were deployed after successful Deno type checks: `smooth-endpoint` v134, `job-report-review` v15, `create-billing-portal` v13, and `create-checkout-session` v13. Deployed source was re-fetched and matched the integration branch exactly.
 
 ## Production log findings
 
-- Historical `smooth-endpoint` failures were traced to old deployed versions: versions 109–112 hit memory limits, and version 120 logged an undefined `titleDomainHit` reference. Current deployed versions 121–133 returned successful search responses in the sampled logs; version 133 returned 4/4 successful POSTs. The integration source includes a bounded/lazy-description improvement to reduce future memory pressure.
+- Historical `smooth-endpoint` failures were traced to old deployed versions: versions 109–112 hit memory limits, and version 120 logged an undefined `titleDomainHit` reference. Versions 121–133 returned successful sampled requests; version 133 returned 4/4 successful POSTs. Version 134 now includes bounded/lazy-description hydration; recheck live requests after the next user search.
 - Earlier `employer-admin-review` permission errors occurred before the current `service_role` SELECT grants were present. The current grants are present and later version-6 requests returned HTTP 200.
 - Some employer checkout and Stripe webhook requests returned HTTP 503. These flows still require confirmed provider secrets/price configuration and end-to-end test-mode verification; they were not activated or changed here.
 - A small number of `job-report-review` HTTP 503 responses appeared in the logs without a matching application-level error message. Recheck after the next release before treating them as persistent code failures.
@@ -59,7 +59,7 @@ No Edge Function was deployed to production in this pass.
 
 ## Release gates still required
 
-1. Pass the latest GitHub Actions web checks and Deno Edge Function type checks after the final source changes.
+1. Keep the successful web and Deno checks green after any further source changes.
 2. Complete Android debug APK/AAB and iOS simulator builds; signed store artifacts still require signing credentials.
 3. Verify the latest Vercel preview in an authenticated browser, including Arabic/English switching, job pagination, per-card AI button behavior, and mobile layout.
 4. Deploy only the reviewed Edge Function source changes after checks pass, then recheck Supabase logs.

@@ -67,7 +67,7 @@ AS $function$
   where s.semantic_score > 0 or s.keyword_score > 0
   order by similarity desc, s.created_at desc
   limit least(greatest(coalesce(p_limit, 20), 1), 50);
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.claim_free_opportunity(p_job_id uuid)
@@ -217,7 +217,7 @@ BEGIN
     END
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.reserve_ai_generation_quota_v1()
@@ -302,7 +302,7 @@ BEGIN
 
   RETURN v_reservation;
 END;
-$function$
+$function$;
 
 
 -- Keep the premium search RPC authenticated-only; entitlement is checked inside it.

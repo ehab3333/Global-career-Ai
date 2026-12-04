@@ -113,6 +113,11 @@ if (!searchEngineSource.includes('const descriptionAlias = aliases.find') ||
     !searchEngineSource.includes('const descriptionHits = terms.filter')) {
   throw new Error('Backend role matching must include lower-weight description evidence.');
 }
+if (!searchEngineSource.includes('freshness_checked_at') ||
+    !searchEngineSource.includes('source_published_at.is.null,last_seen_at.gte.') ||
+    !searchEngineSource.includes('publication date to the user')) {
+  throw new Error('Cached jobs with unknown publication dates must use recent last-seen freshness without inventing a publication date.');
+}
 if (!employerSearchSource.includes('selectedCountries.length>5') ||
     !employerSearchSource.includes('searchPayloads=selectedCountries.length>1')) {
   throw new Error('Frontend multi-country fan-out and its bounded query count are missing.');

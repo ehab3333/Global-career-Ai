@@ -186,3 +186,16 @@ The following changes have now been committed on the canonical development branc
 - Cross-source deduplication still needs canonical application URL identity and conservative multi-location/requisition handling.
 
 These changes are development-branch source only. They have not been deployed to the production website or Supabase Edge Functions. They must pass the repository pre-release workflow and preview smoke tests before any release.
+
+
+## Implementation progress — location-safe deduplication pass
+
+A second backend pass now preserves city-level distinctions during cross-source deduplication. Previously, once a country was inferred, the deduplication key used only that country and ignored the city/location tokens. This could collapse two legitimate vacancies for the same employer and title in different cities of one country. The revised key combines the canonical country with normalized location parts, sorts the components so reversed location formats remain comparable, and excludes generic work-mode/location labels. Source-native listing identity checks remain in place.
+
+A release validator guard now checks that the backend keeps both source-native identity and city-level location distinctions. This is a static regression guard; it does not replace live provider fixtures or a real end-to-end search test.
+
+## Remaining critical search work
+
+- Stable server-side pagination/search snapshots are still not implemented. The public search remains capped at 200 results per request, so client pagination cannot browse beyond that cap.
+- Employer vacancies are still retrieved in a separate browser query and merged client-side; verified-organization RLS remains the protection for that feed.
+- The new backend search code is still not deployed to the production Supabase Edge Function. Production remains on the previously verified version until a separately approved release.

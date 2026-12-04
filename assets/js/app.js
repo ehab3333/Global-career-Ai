@@ -745,10 +745,10 @@ function renderJobsPage(page=1){
  renderJobsPagination();
 }
 async function searchJobs(page=1){
- const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value,date_range_days=Number($("jobDateRange")?.value||28);
+ const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),work_mode=$("workMode")?.value||"Any Work Mode",experience=$("experience").value,date_range_days=Number($("jobDateRange")?.value||28);
  if(!keyword)return msg("searchMessage","Choose a career field and specialty, or type a job title in the open field.","error");
  jobsCurrentPage=1;jobsPageSize=Number($("jobsPageSize")?.value||20);
- jobsSearchParams={keyword,country,experience,date_range_days,career_field:selectedField,department:selectedDepartment,specialty:selectedSpecialty};
+ jobsSearchParams={keyword,country,work_mode,experience,date_range_days,career_field:selectedField,department:selectedDepartment,specialty:selectedSpecialty};
  const b=$("searchButton");b.disabled=true;
  const searchController=new AbortController();
  const searchTimeout=setTimeout(()=>searchController.abort(),30000);
@@ -793,13 +793,16 @@ async function searchJobs(page=1){
         terms.every(term=>skills.split(" ").includes(term))
        ));
     const mode=normalizeTerm(j.work_mode);
-    const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
-    const countryMatch=!country
-     ? true
-     : ["remote","remote work","worldwide","anywhere","global"].includes(requestedCountry)
-      ? mode==="remote"
-      : countryParts.includes(canonicalCountry(country));
-    return roleMatch&&countryMatch;
+     const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
+     const countryMatch=!country||countryParts.includes(canonicalCountry(country));
+     const workModeMatch=work_mode==="Any Work Mode"||
+      (work_mode==="Remote"?mode==="remote":
+       work_mode==="Hybrid"?mode==="hybrid":
+       work_mode==="On-site"?!["remote","hybrid"].includes(mode):true);
+     const titleScore=roleAliases.some(alias=>title.includes(normalizeTerm(alias)))?180:(title.includes(query)?150:0);
+     const skillScore=roleAliases.some(alias=>skills.includes(normalizeTerm(alias)))?95:(terms.filter(term=>skills.split(" ").includes(term)).length*12);
+     j.__searchScore=titleScore||skillScore;
+     return roleMatch&&countryMatch&&workModeMatch;
    }).map(j=>({
     ...j,company:j.employer_organizations?.display_name||"Verified employer",
     source:"Global Career AI · Verified Employer",
@@ -821,11 +824,13 @@ async function searchJobs(page=1){
    return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   }
   allSearchJobs.sort((a,b)=>{
-   const ad=new Date(a.posted_at||a.published_at||a.created_at||0).getTime()||0;
-   const bd=new Date(b.posted_at||b.published_at||b.created_at||0).getTime()||0;
-   return bd-ad;
-  });
-  renderJobsPage(1);
+    const scoreDiff=Number(b.relevance_score??b.__searchScore??0)-Number(a.relevance_score??a.__searchScore??0);
+    if(scoreDiff)return scoreDiff;
+    const ad=new Date(a.posted_at||a.published_at||a.created_at||0).getTime()||0;
+    const bd=new Date(b.posted_at||b.published_at||b.created_at||0).getTime()||0;
+    return bd-ad;
+   });
+   renderJobsPage(1);
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
   msg("searchMessage",data.access==="guest_preview"
    ? `Found ${allSearchJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links.`
@@ -851,7 +856,13 @@ function renderJobsPagination(){
 }
 function changeJobsPageSize(){jobsPageSize=Number($("jobsPageSize").value||20);if(jobsSearchParams)renderJobsPage(1);}
 function searchJobsInMarket(market){
- $("country").value=market;
+ if(market==="Remote"){
+  $("country").value="";$("workMode").value="Remote";
+ }else if(market==="Worldwide"){
+  $("country").value="";$("workMode").value="Any Work Mode";
+ }else{
+  $("country").value=market;$("workMode").value="Any Work Mode";
+ }
  if(!$("keyword").value.trim()){
   msg("searchMessage","Choose a job title or keyword, then select a market to search.","error");
   $("keyword").focus();return;

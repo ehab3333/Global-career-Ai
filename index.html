@@ -86,15 +86,20 @@ button,.button{background:var(--blue);color:white;border:0;padding:11px 16px;bor
 
 
 /* Native bilingual website language selector */
-.site-language{display:flex;align-items:center;gap:7px;min-width:170px}
-.site-language label{margin:0;color:var(--muted);white-space:nowrap;font-size:12px}
-.site-language select{width:auto;min-width:130px;min-height:38px;margin:0;padding:7px 28px 7px 9px}
+.header-actions{display:flex;align-items:center;gap:9px;margin-inline-start:auto;position:relative}
+.site-language{display:flex;align-items:center;gap:0;min-width:0;position:relative}
+.language-short{width:44px;min-width:44px;height:42px;min-height:42px;margin:0;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:800;letter-spacing:.04em}
+.site-language select{display:none;position:absolute;z-index:100;top:calc(100% + 7px);inset-inline-end:0;width:180px;min-width:180px;min-height:42px;margin:0;padding:8px 28px 8px 10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 24px #0004}
+.site-language.open select{display:block}
+.account-launcher{position:static;transform:none;z-index:30;width:auto;min-width:132px;height:42px;min-height:42px;padding:0 13px;border:1px solid #35c995;border-radius:11px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 14px #0003;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
+.account-launcher:hover{background:#176451;transform:translateY(-1px)}
 html[dir="rtl"] body{text-align:right}
 html[dir="rtl"] header{direction:rtl}
 html[dir="rtl"] nav{direction:rtl}
 html[dir="rtl"] .actions,html[dir="rtl"] .section-head,html[dir="rtl"] .service-header{direction:rtl}
 html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align:right;direction:rtl}
-@media(max-width:700px){.site-language{width:100%;justify-content:flex-end}.site-language select{flex:1;max-width:220px}}
+@media(max-width:700px){header{gap:9px}.header-actions{order:2;margin-inline-start:auto;gap:7px}.language-short{width:40px;min-width:40px;height:40px;min-height:40px}.account-launcher{min-width:118px;height:40px;min-height:40px;padding:0 10px;font-size:12px} .site-language select{width:170px;min-width:170px}}
+@media(max-width:380px){.account-launcher{min-width:108px;padding:0 8px}.account-launcher svg{width:18px;height:18px}}
 
 
 /* Light/dark theme and independent service tabs */
@@ -132,7 +137,7 @@ main>section#home.tab-active{display:block!important}
 .account-drawer-close{width:38px;height:38px;min-width:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:26px;line-height:1}
 .account-drawer-panel #account{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 .account-drawer-panel #account .section-head{align-items:flex-start}
-@media(max-width:600px){.account-launcher{inset-inline-end:10px;bottom:114px;width:46px;height:46px;min-width:46px}.account-drawer-panel{width:calc(100vw - 12px);padding:12px}.account-drawer-top{margin:-12px -12px 12px;padding:12px}}
+@media(max-width:600px){.account-drawer-panel{width:calc(100vw - 12px);padding:12px}.account-drawer-top{margin:-12px -12px 12px;padding:12px}}
 /* Floating page navigation controls */
 .page-scroll-controls{position:fixed;inset-inline-end:18px;bottom:22px;z-index:20;display:flex;flex-direction:column;gap:8px}
 .page-scroll-controls button{width:44px;height:44px;min-width:44px;padding:0;margin:0;border:1px solid #45617f;border-radius:50%;background:#203b5c;color:#fff;font-size:23px;line-height:1;box-shadow:0 4px 14px #0006;display:flex;align-items:center;justify-content:center}
@@ -185,9 +190,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </style>
 </head>
 <body>
-<button id="accountLauncher" class="account-launcher" type="button" aria-label="Open account" aria-controls="accountDrawer" aria-expanded="false" title="Account" onclick="toggleAccountDrawer()">
- <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.7 3.1-5.5 7-5.5s6.3 1.8 7 5.5"></path></svg>
-</button>
 <div id="accountDrawer" class="account-drawer" aria-hidden="true" onclick="if(event.target===this)closeAccountDrawer()">
  <div class="account-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="accountDrawerTitle">
   <div class="account-drawer-top"><strong id="accountDrawerTitle">Account & Sign in</strong><button type="button" class="account-drawer-close" aria-label="Close account panel" onclick="closeAccountDrawer()">×</button></div>
@@ -203,7 +205,16 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#talentMarketplace" class="requires-auth-nav">Talent Marketplace</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#employerPortal" class="nav-employer-button" onclick="openEmployerPortalFromNav(event)">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
 <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme">☀️ Light</button>
-<div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
+<div class="header-actions">
+ <div class="site-language" id="siteLanguagePicker">
+  <button id="siteLanguageShort" class="language-short" type="button" aria-label="Choose website language" aria-controls="siteLanguage" aria-expanded="false" onclick="toggleLanguagePicker()">EN</button>
+  <select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value);closeLanguagePicker()" oninput="applySiteLanguage(this.value);closeLanguagePicker()"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select>
+ </div>
+ <button id="accountLauncher" class="account-launcher" type="button" aria-label="Sign In" aria-controls="accountDrawer" aria-expanded="false" title="Sign In" onclick="toggleAccountDrawer()">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.7 3.1-5.5 7-5.5s6.3 1.8 7 5.5"></path></svg>
+  <span>Sign In</span>
+ </button>
+</div>
 </header>
 <main>
 <section class="hero" id="home">
@@ -1263,9 +1274,22 @@ function applySiteLanguage(language){
  persistSiteLanguage(activeSiteLanguage);
  const selector=document.getElementById("siteLanguage");
  if(selector&&selector.value!==activeSiteLanguage)selector.value=activeSiteLanguage;
+ const shortCode=document.getElementById("siteLanguageShort");
+ if(shortCode)shortCode.textContent=({en:"EN",ar:"AR",de:"DE",fr:"FR",es:"ES",ja:"JA"})[activeSiteLanguage]||"EN";
  translateWebsiteText(document);
 }
 window.applySiteLanguage=applySiteLanguage;
+function toggleLanguagePicker(){
+ const wrap=document.getElementById("siteLanguagePicker"),selector=document.getElementById("siteLanguage"),trigger=document.getElementById("siteLanguageShort");
+ if(!wrap||!selector||!trigger)return;
+ const open=!wrap.classList.contains("open");
+ wrap.classList.toggle("open",open);trigger.setAttribute("aria-expanded",String(open));
+ if(open){selector.focus();try{if(selector.showPicker)selector.showPicker();else selector.click();}catch(error){selector.click();}}
+}
+function closeLanguagePicker(){
+ const wrap=document.getElementById("siteLanguagePicker"),trigger=document.getElementById("siteLanguageShort");
+ if(wrap)wrap.classList.remove("open");if(trigger)trigger.setAttribute("aria-expanded","false");
+}
 function initSiteLanguage(){
  const selector=document.getElementById("siteLanguage");
  if(!selector)return;

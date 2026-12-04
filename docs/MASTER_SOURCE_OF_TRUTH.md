@@ -22,13 +22,15 @@ All UI and business-logic changes must originate in the canonical web source. Ge
 |---|---|
 | Page structure, semantic markup, forms and section IDs | `index.html` |
 | Shared site styles and responsive rules | `assets/css/app.css` |
-| Application logic, API calls, state, translations and AI interactions | `assets/js/app.js` |
+| Static language dictionaries and translation additions | `assets/js/translations-data.js` |
+| Translation engine, persistence, direction and dynamic DOM translation | `assets/js/translations.js` |
+| Application logic, API calls, state and AI interactions | `assets/js/app.js` |
 | Theme and section navigation | `assets/js/theme.js` |
 | PWA install prompt and service-worker registration | `assets/js/install.js` |
 | Offline shell and cache policy | `sw.js` |
 | PWA metadata | `manifest.webmanifest` |
 
-Runtime CSS and application JavaScript are external, cacheable assets. The runtime HTML must not grow new inline CSS or duplicate application scripts. The small conditional Supabase SDK fallback is retained so the second CDN is requested only if the primary CDN fails.
+Runtime CSS and application JavaScript are external, cacheable assets. Static translation data is separated from the translation engine and core application logic. The runtime HTML must not grow new inline CSS or duplicate application scripts. The small conditional Supabase SDK fallback is retained so the second CDN is requested only if the primary CDN fails.
 
 ## 3. Mobile and desktop
 

@@ -3,8 +3,8 @@ import vm from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../assets/css/app.css', import.meta.url), 'utf8');
-const runtimePaths = ['../assets/js/theme.js', '../assets/js/app.js', '../assets/js/install.js'];
-const runtimeNames = ['theme.js', 'app.js', 'install.js'];
+const runtimePaths = ['../assets/js/theme.js', '../assets/js/translations-data.js', '../assets/js/translations.js', '../assets/js/app.js', '../assets/js/install.js'];
+const runtimeNames = ['theme.js', 'translations-data.js', 'translations.js', 'app.js', 'install.js'];
 const runtimeSources = await Promise.all(runtimePaths.map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 let checked = 0;
 let cursor = 0;
@@ -50,7 +50,7 @@ for (let i = 0; i < runtimeSources.length; i++) {
 }
 
 if (!html.includes('href="/assets/css/app.css"')) throw new Error('Missing canonical shared stylesheet link.');
-for (const path of ['/assets/js/theme.js', '/assets/js/app.js', '/assets/js/install.js']) {
+for (const path of ['/assets/js/theme.js', '/assets/js/translations-data.js', '/assets/js/translations.js', '/assets/js/app.js', '/assets/js/install.js']) {
   if (!html.includes('src="' + path + '"')) throw new Error('Missing canonical runtime asset: ' + path);
 }
 if ((html.match(/<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.117\.2["']/gi) || []).length !== 1) {
@@ -148,5 +148,5 @@ if (JSON.stringify(functionNames) !== JSON.stringify(expectedFunctions.slice().s
 }
 
 if (process.exitCode) process.exit(process.exitCode);
-if (checked !== 4) throw new Error('Expected 4 JavaScript sources to validate, checked ' + checked + '.');
+if (checked !== 6) throw new Error('Expected 6 JavaScript sources to validate, checked ' + checked + '.');
 console.log('Validated ' + checked + ' JavaScript sources, shared CSS, unique UI identifiers/functions, and 13 Edge Function entrypoints.');

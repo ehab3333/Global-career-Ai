@@ -7,6 +7,8 @@ const SHELL = [
   '/offline.html',
   '/assets/css/app.css',
   '/assets/js/theme.js',
+  '/assets/js/translations-data.js',
+  '/assets/js/translations.js',
   '/assets/js/app.js',
   '/assets/js/install.js'
 ];

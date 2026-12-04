@@ -32,8 +32,7 @@
 }
 </script>
 
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8202069269499025"
-     crossorigin="anonymous"></script>
+<!-- AdSense is intentionally disabled until a Google-certified CMP and consent flow are configured. -->
 <title>Global Career AI | Your Career. Your World.</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2.117.2"></script>
@@ -278,7 +277,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div class="section-head"><div><h2>Your Account</h2><div class="muted">Sign in to save jobs and keep your career profile in sync.</div></div><div id="accountBadge" class="pill">Not signed in</div></div>
 <div id="authForms">
 <div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div></div>
-<label class="checkline" style="margin:14px 0"><input id="policyConsent" type="checkbox" required><span>I have read and agree to the <a href="https://github.com/ehab3333/Global-career-Ai/blob/main/TERMS_OF_USE.md" target="_blank" rel="noopener noreferrer">Terms of Use</a> and acknowledge the <a href="https://github.com/ehab3333/Global-career-Ai/blob/main/PRIVACY_NOTICE_DRAFT.md" target="_blank" rel="noopener noreferrer">Privacy Notice (review draft)</a>. This agreement does not waive any rights provided by applicable law.</span></label><div class="actions"><button onclick="signUp()">Create Account</button><button class="secondary" onclick="signIn()">Sign In</button></div>
+<label class="checkline" style="margin:14px 0"><input id="policyConsent" type="checkbox" required><span>I have read and agree to the <a href="/terms.html" target="_blank" rel="noopener noreferrer">Terms of Use</a> and acknowledge the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. This agreement does not waive any rights provided by applicable law.</span></label><div class="actions"><button onclick="signUp()">Create Account</button><button class="secondary" onclick="signIn()">Sign In</button></div>
 <div class="actions" style="margin-top:8px"><button type="button" class="secondary" onclick="signInWithPasskey()">Sign in with Passkey / البصمة أو قفل الجهاز</button><button type="button" class="secondary" onclick="showForgotPassword()">Forgot Password? / نسيت كلمة المرور؟</button></div>
 <div id="forgotPasswordArea" class="hidden notice"><strong>Reset your password</strong><p class="small">Enter your account email and we will send you a secure reset link.</p><label>Email</label><input id="resetEmail" type="email" placeholder="you@example.com"><button onclick="sendPasswordReset()">Send reset link</button><button class="secondary" onclick="hideForgotPassword()">Cancel</button></div>
 <div id="newPasswordArea" class="hidden notice"><strong>Choose a new password</strong><label>New password</label><input id="newPassword" type="password" minlength="6"><label>Confirm new password</label><input id="confirmNewPassword" type="password" minlength="6"><button onclick="saveNewPassword()">Save new password</button></div>
@@ -1472,7 +1471,7 @@ async function signUp(){
  if(!email||password.length<6)return msg("authMessage","Enter a valid email and password of at least 6 characters.","error");
  authRequestInProgress=true;msg("authMessage","Creating your account...","");
  try{
-  const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:email.split("@")[0],policy_consent:true,policy_consent_at:new Date().toISOString(),terms_version:"1.1-draft",privacy_notice_version:"draft-2026-12-03"}}});
+  const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:email.split("@")[0],policy_consent:true,policy_consent_at:new Date().toISOString(),terms_version:"2026-12-02",privacy_notice_version:"2026-12-03"}}});
   if(error)throw error;
   if(data.session){await refreshUser();msg("authMessage","Your account was created and you are signed in.","good");}
   else msg("authMessage","Account created. Check your email to confirm, then return here to sign in.","good");

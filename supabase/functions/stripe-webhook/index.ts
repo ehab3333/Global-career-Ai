@@ -115,6 +115,7 @@ const webhookHandler = withSupabase(
                     consumed_at = COALESCE(consumed_at, now())
                 WHERE organization_id = ${organizationId}::uuid
                   AND claim_id = ${trialClaimId}::uuid
+                  AND (stripe_checkout_session_id IS NULL OR stripe_checkout_session_id = ${typeof session.id === 'string' ? session.id : null})
                   AND (claim_status = 'reserved' OR claim_status = 'consumed')
                 RETURNING organization_id
               `;
@@ -122,9 +123,11 @@ const webhookHandler = withSupabase(
             } else {
               await tx`
                 UPDATE private.employer_trial_claims
-                SET reserved_until = now()
+                SET reserved_until = now(),
+                    stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${typeof session.id === 'string' ? session.id : null})
                 WHERE organization_id = ${organizationId}::uuid
                   AND claim_id = ${trialClaimId}::uuid
+                  AND (stripe_checkout_session_id IS NULL OR stripe_checkout_session_id = ${typeof session.id === 'string' ? session.id : null})
                   AND claim_status = 'reserved'
               `;
             }

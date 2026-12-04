@@ -745,7 +745,7 @@ function filterCareerSpecialties(){
 function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v){$("keyword").value=v;$("careerSpecialtyFilter").value=v;}}
 window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.filterCareerSpecialties=filterCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;
 
-let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null;
+let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null,lastSearchDiagnostics=[],lastSearchWarnings=[];
 function renderJobsPage(page=1){
  jobsTotalPages=Math.max(1,Math.ceil(allSearchJobs.length/Math.max(1,jobsPageSize)));
  jobsCurrentPage=Math.min(jobsTotalPages,Math.max(1,Number(page)||1));
@@ -783,6 +783,8 @@ async function searchJobs(page=1){
    return data;
   }));
   const data=searchResponses[0];
+  lastSearchDiagnostics=searchResponses.flatMap(response=>response.source_diagnostics||[]);
+  lastSearchWarnings=[...new Set(searchResponses.flatMap(response=>response.warnings||[]))];
   const publicJobs=searchResponses.flatMap(response=>response.jobs||[])
    .filter(job=>searchResponses.some(response=>response.work_mode===work_mode)||jobMatchesWorkMode(job,work_mode));
   const employerFeed=await client.from("employer_jobs")
@@ -859,9 +861,14 @@ async function searchJobs(page=1){
    });
    renderJobsPage(1);
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
-  msg("searchMessage",data.access==="guest_preview"
-   ? `Found ${allSearchJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links.`
-   : `Found ${allSearchJobs.length} available opportunities. Free opportunities remaining: ${remaining}.`,"good");
+  const visitorNotice=data.access==="guest_preview"?" Visitor mode does not limit job discovery; registration is only needed to unlock full details and original application links.":"";
+  if(allSearchJobs.length){
+   msg("searchMessage",`Found ${allSearchJobs.length} matching opportunities.${visitorNotice}${data.access==="guest_preview"?"":` Free opportunities remaining: ${remaining}.`}`,"good");
+  }else{
+   const activeSources=lastSearchDiagnostics.filter(item=>item.status==="jobs_found").length;
+   const warningText=lastSearchWarnings.length?" Source notes: "+lastSearchWarnings.slice(0,2).join("; "):"";
+   msg("searchMessage",`No matching opportunities were returned for this search. Searching is free; sign-in does not unlock additional search results. Try a related job title or broaden the selected date/location filters.${visitorNotice} ${activeSources} source(s) returned usable listings before relevance and filter checks.${warningText}`,"");
+  }
  }catch(e){
   const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");
   if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")msg("searchMessage",detail.message||"Too many searches. Please wait before trying again.","error");else msg("searchMessage","Search error: "+reason,"error");}catch{msg("searchMessage","Search error: "+reason,"error");}}
@@ -946,7 +953,15 @@ function renderJobs(jobs){
   for(const [label,url] of [["Search LinkedIn Jobs",li.toString()],["Search Indeed Jobs",indeed.toString()]]){
    const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="button secondary";a.textContent=label;links.append(a);
   }
-  if(currentUser)box.append(note,links);else box.append(note);return;
+  if(currentUser)box.append(note,links);else box.append(note);
+  if(lastSearchDiagnostics.length){
+   const diag=document.createElement("p");diag.className="small muted";
+   const failed=lastSearchDiagnostics.filter(item=>["request_failed","invalid_response","approval_required"].includes(item.status));
+   const usable=lastSearchDiagnostics.filter(item=>item.status==="jobs_found");
+   diag.textContent=`Search diagnostics: ${usable.length} sources returned listings; ${failed.length} sources were unavailable or restricted. Registration does not change these search results.`;
+   box.append(diag);
+  }
+  return;
 }
  for(const j of jobs){
   if(j.is_employer_job){

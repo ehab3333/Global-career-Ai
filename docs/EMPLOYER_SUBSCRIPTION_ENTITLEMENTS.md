@@ -75,3 +75,13 @@ Keep provider event idempotency records in a private schema. Only the verified p
 ## Migration and deployment gate
 
 All 24 original applied migration files have been recovered and verified byte-for-byte against the database's stored migration statements. A clean replay on a disposable database is still outstanding. Do not add the employer billing proposal to the historical migration sequence; add it as a separately reviewed forward migration only after replay and schema comparison. Rehearse the combined migration set before production.
+
+
+## Additional release-gate review (2026-12-04)
+
+- Confirmed against the live database that `private` exists and the employer tables/columns referenced by this proposal exist.
+- The live `employer_terms_acceptances` table currently contains zero rows. No existing employer should be grandfathered into paid actions without an explicit current acceptance.
+- The branch frontend checks declaration version `2026-12-03-v1`, and the submission RPC checks the same version. The checkout/billing context RPC must also enforce this declaration server-side; the SQL proposal now includes that check.
+- The privileged RPC guard now checks the JWT role claim for `service_role` rather than relying on the deprecated `auth.role()` helper.
+- **Trial concurrency remains a release blocker:** the current checkout handler decides trial eligibility from the existence of a subscription row, but that row is normally written only after Stripe sends a subscription webhook. Two owner/admin requests can therefore create separate checkout sessions before either webhook is processed. Add a database-backed, atomic one-time trial reservation/claim with expiry and reconciliation before enabling monthly trials. A frontend button-disable or a random Stripe idempotency key is not sufficient across tabs or multiple company admins.
+- The live `employer_jobs` update policy still permits `draft` to `pending_review` through the Data API. The replacement policy and server submission RPC remain unapplied until the coordinated Edge Function + frontend rollout is ready.

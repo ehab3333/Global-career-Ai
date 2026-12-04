@@ -1360,7 +1360,7 @@ const SUPABASE_KEY="sb_publishable_o-a3w_No9SKnabEJM8Mp-A_XhN3vlEK";
 const FUNCTION_NAME="smooth-endpoint";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-let currentUser=null,lastJobs=[],cvText="",confirmedCareerProfile=null;
+let currentUser=null,lastJobs=[],allSearchJobs=[],cvText="",confirmedCareerProfile=null;
 const $=id=>document.getElementById(id);
 function msg(id,text,kind=""){const el=$(id);el.textContent=text;el.className="notice"+(kind?" "+kind:"");}
 function requireUser(){if(!currentUser){msg("authMessage","Please sign in first.","error");return false;}return true;}
@@ -2090,55 +2090,124 @@ function applyCareerSpecialty(){const v=$("careerSpecialty").value;if(v){$("keyw
 window.updateCareerDepartments=updateCareerDepartments;window.updateCareerSpecialties=updateCareerSpecialties;window.filterCareerSpecialties=filterCareerSpecialties;window.applyCareerSpecialty=applyCareerSpecialty;
 
 let jobsCurrentPage=1,jobsTotalPages=1,jobsPageSize=20,jobsSearchParams=null;
+function renderJobsPage(page=1){
+ jobsTotalPages=Math.max(1,Math.ceil(allSearchJobs.length/Math.max(1,jobsPageSize)));
+ jobsCurrentPage=Math.min(jobsTotalPages,Math.max(1,Number(page)||1));
+ const from=(jobsCurrentPage-1)*jobsPageSize;
+ lastJobs=allSearchJobs.slice(from,from+jobsPageSize);
+ renderJobs(lastJobs);fillAIJobOptions();
+ $("resultsSummary").textContent=allSearchJobs.length
+  ? `Showing ${from+1}–${from+lastJobs.length} of ${allSearchJobs.length} matching opportunities`
+  : "No matching opportunities found.";
+ renderJobsPagination();
+}
 async function searchJobs(page=1){
-  const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value,date_range_days=Number($("jobDateRange")?.value||28);
+ const typedKeyword=$("keyword").value.trim(),selectedSpecialty=$("careerSpecialty")?.value||"",selectedDepartment=$("careerDepartment")?.value||"",selectedField=$("careerField")?.value||"",keyword=typedKeyword||selectedSpecialty||selectedDepartment||selectedField,country=$("country").value.trim(),experience=$("experience").value,date_range_days=Number($("jobDateRange")?.value||28);
  if(!keyword)return msg("searchMessage","Choose a career field and specialty, or type a job title in the open field.","error");
- jobsCurrentPage=Math.max(1,Number(page)||1);jobsPageSize=Number($("jobsPageSize")?.value||20);
+ jobsCurrentPage=1;jobsPageSize=Number($("jobsPageSize")?.value||20);
  jobsSearchParams={keyword,country,experience,date_range_days,career_field:selectedField,department:selectedDepartment,specialty:selectedSpecialty};
  const b=$("searchButton");b.disabled=true;
  const searchController=new AbortController();
  const searchTimeout=setTimeout(()=>searchController.abort(),30000);
- msg("searchMessage",jobsCurrentPage===1?"Searching all available matching jobs...":"Loading the selected results page...");
+ allSearchJobs=[];lastJobs=[];
+ msg("searchMessage","Searching all available matching jobs...");
  $("results").innerHTML="";$("jobsPagination").classList.add("hidden");
  try{
-  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:jobsCurrentPage,page_size:jobsPageSize},signal:searchController.signal});
+  // Fetch one bounded, unified result set; pagination happens only after all sources
+  // (including verified employer vacancies) have been merged and sorted.
+  const {data,error}=await client.functions.invoke(FUNCTION_NAME,{body:{...jobsSearchParams,page:1,page_size:200},signal:searchController.signal});
   if(error)throw error;if(!data?.success)throw new Error(data?.message||"Search failed.");
-  lastJobs=data.jobs||[];jobsCurrentPage=Number(data.page||jobsCurrentPage);jobsTotalPages=Number(data.total_pages||1);
-  // Add verified employer-posted vacancies to the same global search results.
-  let employerVacancyCount=0;
-  if(jobsCurrentPage===1){
-   const employerFeed=await client.from("employer_jobs").select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)").eq("status","published").order("published_at",{ascending:false}).limit(250);
-   if(!employerFeed.error){
-    const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
-    const terms=normalizeTerm(keyword).split(/\\s+/).filter(x=>x.length>1);
-    const internal=(employerFeed.data||[]).filter(j=>{
-     const publishedAt=j.published_at||j.created_at;
-     const publishedMs=publishedAt?new Date(publishedAt).getTime():NaN;
-     if(!Number.isFinite(publishedMs)||publishedMs<Date.now()-date_range_days*86400000||publishedMs>Date.now()+86400000)return false;
-     const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
-     const hay=normalizeTerm([j.title,j.description,(j.skills||[]).join(" ")].join(" "));
-     const titleMatch=title.includes(normalizeTerm(keyword));
-     const matched=terms.filter(term=>title.includes(term)||skills.includes(term)).length;
-     const roleMatch=titleMatch||(terms.length>0&&matched>=Math.ceil(terms.length*0.6));
-     const jobCountry=[j.country,j.city].join(" ").toLowerCase();
-     const countryMatch=!country||(/^(remote|worldwide|anywhere|global)$/i.test(country)?j.work_mode==="remote":jobCountry.includes(country.toLowerCase()));
-     return countryMatch&&roleMatch;
-    }).map(j=>({...j,is_employer_job:true,company:j.employer_organizations?.display_name||"Verified employer",source:"Global Career AI · Verified Employer"}));
-    const existing=new Set(lastJobs.map(j=>String(j.id)));
-    const uniqueInternal=internal.filter(j=>!existing.has(String(j.id)));
-    employerVacancyCount=uniqueInternal.length;
-    lastJobs=[...lastJobs,...uniqueInternal];
-   }else console.warn("Employer vacancy feed unavailable:",employerFeed.error.message);
+  const publicJobs=data.jobs||[];
+  const employerFeed=await client.from("employer_jobs")
+   .select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)")
+   .eq("status","published").order("published_at",{ascending:false}).limit(250);
+  let internal=[];
+  if(!employerFeed.error){
+   const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+   const query=normalizeTerm(keyword),terms=query.split(/\s+/).filter(x=>x.length>1);
+   const roleAliasGroups=[
+    {test:/^(therapist|therapy|therapists|therapies)$/,values:["therapist","therapy","physical therapist","physiotherapist","massage therapist","spa therapist","occupational therapist","recreational therapist","speech therapist","psychotherapist","sports therapist","rehabilitation therapist","hydrotherapist","beauty therapist","wellness therapist"]},
+    {test:/^(physio|physiotherapist|physiotherapy|physical therapist|physical therapy)$/,values:["physiotherapist","physiotherapy","physical therapist","physical therapy","sports therapist","rehabilitation therapist"]},
+    {test:/^(nurse|nursing)$/,values:["nurse","nursing","registered nurse","staff nurse","nursing assistant"]},
+    {test:/^(engineer|engineering)$/,values:["engineer","engineering"]},
+    {test:/^(accountant|accounting)$/,values:["accountant","accounting","financial accountant"]},
+    {test:/^(product manager|product management|product owner)$/,values:["product manager","product management","product owner"]},
+    {test:/^(hotel manager|hospitality)$/,values:["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]}
+   ];
+   const roleAliases=roleAliasGroups.find(group=>group.test.test(query))?.values||[];
+   const requestedCountry=normalizeTerm(country);
+   const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};
+   const canonicalCountry=value=>countryAliases[normalizeTerm(value)]||normalizeTerm(value);
+   internal=(employerFeed.data||[]).filter(j=>{
+    const publishedAt=j.published_at||j.created_at;
+    const publishedMs=publishedAt?new Date(publishedAt).getTime():NaN;
+    if(!Number.isFinite(publishedMs)||publishedMs<Date.now()-date_range_days*86400000||publishedMs>Date.now()+86400000)return false;
+    const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
+    const roleMatch=roleAliases.length
+     ? roleAliases.some(alias=>title.includes(normalizeTerm(alias))||skills.includes(normalizeTerm(alias)))
+     : (terms.length>0&&(
+        terms.every(term=>title.split(" ").includes(term))||
+        terms.every(term=>skills.split(" ").includes(term))
+       ));
+    const mode=normalizeTerm(j.work_mode);
+    const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
+    const countryMatch=!country
+     ? true
+     : ["remote","remote work","worldwide","anywhere","global"].includes(requestedCountry)
+      ? mode==="remote"
+      : countryParts.includes(canonicalCountry(country));
+    return roleMatch&&countryMatch;
+   }).map(j=>({
+    ...j,company:j.employer_organizations?.display_name||"Verified employer",
+    source:"Global Career AI · Verified Employer",
+    location:[j.city,j.country].filter(Boolean).join(", "),
+    is_remote:normalizeTerm(j.work_mode)==="remote",
+    posted_at:j.published_at||j.created_at||null,
+    apply_url:j.application_url||j.apply_url||null,
+    url:j.application_url||j.apply_url||null,
+    type:j.employment_type?[j.employment_type]:[]
+   }));
+  }else console.warn("Employer vacancy feed unavailable:",employerFeed.error.message);
+  const combined=[...publicJobs,...internal];
+  const seen=new Set();
+  allSearchJobs=combined.filter(j=>{
+   const identity=j.id?String(j.id):[normalizeTerm(j.title),normalizeTerm(j.company),canonicalSafeCountry(j.country),normalizeTerm(j.location)].join("|");
+   if(seen.has(identity))return false;seen.add(identity);return true;
+  });
+  function canonicalSafeCountry(value){
+   return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   }
-  renderJobs(lastJobs);fillAIJobOptions();
+  allSearchJobs.sort((a,b)=>{
+   const ad=new Date(a.posted_at||a.published_at||a.created_at||0).getTime()||0;
+   const bd=new Date(b.posted_at||b.published_at||b.created_at||0).getTime()||0;
+   return bd-ad;
+  });
+  renderJobsPage(1);
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
-  $("resultsSummary").textContent=`Showing ${lastJobs.length} results on this page · ${Number(data.total||0)+employerVacancyCount} matching opportunities in total`;
-  renderJobsPagination();
-  msg("searchMessage",data.access==="guest_preview"?`Found ${Number(data.total||0)+employerVacancyCount} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${Number(data.total||0)+employerVacancyCount} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
+  msg("searchMessage",data.access==="guest_preview"
+   ? `Found ${allSearchJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`
+   : `Found ${allSearchJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
- }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
- finally{clearTimeout(searchTimeout);b.disabled=false;}
+ }catch(e){
+  const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");
+  if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")msg("searchMessage",detail.message||"Too many searches. Please wait before trying again.","error");else msg("searchMessage","Search error: "+reason,"error");}catch{msg("searchMessage","Search error: "+reason,"error");}}
+  else msg("searchMessage","Search error: "+reason,"error");
+ }finally{clearTimeout(searchTimeout);b.disabled=false;}
 }
+function renderJobsPagination(){
+ const box=$("jobsPagination");box.innerHTML="";
+ if(jobsTotalPages<=1){box.classList.add("hidden");return;}
+ box.classList.remove("hidden");
+ const add=(label,page,disabled=false,active=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;if(active)b.classList.add("active");b.onclick=()=>renderJobsPage(page);box.append(b);};
+ add("« Previous",jobsCurrentPage-1,jobsCurrentPage<=1);
+ const first=Math.max(1,jobsCurrentPage-2),last=Math.min(jobsTotalPages,jobsCurrentPage+2);
+ if(first>1){add("1",1,false,jobsCurrentPage===1);if(first>2){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}}
+ for(let p=first;p<=last;p++)add(String(p),p,false,p===jobsCurrentPage);
+ if(last<jobsTotalPages){if(last<jobsTotalPages-1){const dots=document.createElement("span");dots.textContent="…";box.append(dots);}add(String(jobsTotalPages),jobsTotalPages,false,jobsCurrentPage===jobsTotalPages);}
+ add("Next »",jobsCurrentPage+1,jobsCurrentPage>=jobsTotalPages);
+ const info=document.createElement("span");info.className="page-info";info.textContent=`Page ${jobsCurrentPage} of ${jobsTotalPages}`;box.append(info);
+}
+function changeJobsPageSize(){jobsPageSize=Number($("jobsPageSize").value||20);if(jobsSearchParams)renderJobsPage(1);}
 function searchJobsInMarket(market){
  $("country").value=market;
  if(!$("keyword").value.trim()){

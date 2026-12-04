@@ -2450,15 +2450,27 @@ Deno.serve(async (req) => {
     // "Germany", "Germany Office", and "Berlin, Germany" duplicates while
     // preserving same-title roles in different countries.
     const deduplicated = new Map<string, any>();
+    const seenListingIdentities = new Set<string>();
     for (const job of matchedJobs) {
+      // First suppress repeated rows that point to the exact same stored job
+      // or the same source-native listing identifier.
+      const stableIdentity = job._cached_id || job.id
+        ? "job:" + String(job._cached_id || job.id)
+        : job.source && job.external_id
+        ? "source:" + normalizeSearchText(job.source) + ":" + normalizeSearchText(job.external_id)
+        : "";
+      if (stableIdentity && seenListingIdentities.has(stableIdentity)) continue;
+      if (stableIdentity) seenListingIdentities.add(stableIdentity);
+
       const canonicalTitle = normalizeSearchText(job.title);
       const canonicalCompany = normalizeSearchText(job.company);
       const explicitCountry = job.country
         ? normalizeSearchText(normalizeCountry(String(job.country)) || String(job.country))
         : normalizeSearchText(inferCountry(String(job.location ?? "")) ?? "");
-      const canonicalLocation = explicitCountry || normalizeSearchText(job.location)
-        .replace(/\b(remote|hybrid|on site|onsite|office|headquarters|hq)\b/g, " ")
-        .replace(/\s+/g, " ").trim();
+      const locationParts = String(job.location ?? "").split(/[,;|/]/)
+        .map((part: string) => normalizeSearchText(part)).filter(Boolean);
+      const canonicalLocation = explicitCountry ||
+        (locationParts.length >= 5 ? "multi-country" : locationParts.join(" "));
       const key = [canonicalTitle, canonicalCompany, canonicalLocation].join("|");
       const previous = deduplicated.get(key);
       const jobPosted = new Date(job.posted ?? job.source_published_at ?? 0).getTime() || 0;

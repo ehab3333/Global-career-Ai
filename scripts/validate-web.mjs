@@ -63,6 +63,12 @@ if (html.includes('document.querySelectorAll(".ai-button").forEach(b=>b.disabled
   throw new Error('A single AI action must not disable every job-card AI button.');
 }
 
+
+for (const functionName of ['renderJobsPagination', 'changeJobsPageSize']) {
+  const count = (html.match(new RegExp('function ' + functionName + '\\s*\\(', 'g')) || []).length;
+  if (count !== 1) throw new Error('Expected one definition of ' + functionName + ', found ' + count);
+}
+
 if (process.exitCode) process.exit(process.exitCode);
 if (checked === 0) throw new Error('No inline JavaScript blocks were validated.');
 console.log(`Validated ${checked} inline JavaScript block(s).`);

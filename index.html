@@ -2297,7 +2297,7 @@ function renderJobs(jobs){
    const title=document.createElement("h3");title.textContent=j.title||"Untitled opportunity";
    const meta=document.createElement("p");meta.textContent=[j.company||"Employer not specified",j.location||j.country||"Location not specified",j.is_remote?"Remote":""].filter(Boolean).join(" · ");
    const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,220);
-   const source=document.createElement("p");source.className="small";source.textContent="Source: "+(j.source||"Connected job source");
+   const source=document.createElement("p");source.className="small";const sourceLabels={"Germany Karriere.NRW Open Data":"Karriere.NRW / Land NRW (2026)","Spain ECYL Open Vacancies":"Junta de Castilla y León / ECYL"};source.textContent="Source: "+(sourceLabels[j.source]||j.source||"Connected job source");
    const cta=document.createElement("button");cta.type="button";cta.className="secondary";cta.textContent="Register to view details and apply";
    cta.onclick=()=>{msg("authMessage","Create an account or sign in to unlock full job details and original application links.");$("account").scrollIntoView({behavior:"smooth",block:"start"});};
    card.append(title,meta,desc,source,cta);box.append(card);continue;

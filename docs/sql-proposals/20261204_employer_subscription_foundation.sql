@@ -56,8 +56,6 @@ alter table private.employer_billing_events enable row level security;
 
 revoke all on private.employer_subscriptions from anon, authenticated;
 revoke all on private.employer_billing_events from anon, authenticated;
-grant select,insert,update,delete on private.employer_subscriptions to service_role;
-grant select,insert,update,delete on private.employer_billing_events to service_role;
 
 create or replace function private.has_active_employer_entitlement(p_organization_id uuid)
 returns boolean
@@ -79,7 +77,8 @@ as $function$
 $function$;
 
 revoke all on function private.has_active_employer_entitlement(uuid) from public, anon, authenticated;
-grant execute on function private.has_active_employer_entitlement(uuid) to service_role;
+-- Internal helper is called only from the owner-controlled SECURITY DEFINER RPC below.
+-- No API role receives schema USAGE or direct EXECUTE access to this private helper.
 
 -- Checkout context is available only to the service-role Edge Function.
 create or replace function public.get_employer_checkout_context(

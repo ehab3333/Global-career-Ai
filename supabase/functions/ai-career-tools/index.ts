@@ -162,7 +162,8 @@ function validateInterviewPrep(output: string): { ok: boolean; reason: string } 
       const intersection = [...a].filter(x => b.has(x)).length;
       const union = new Set([...a, ...b]).size;
       const jaccard = intersection / Math.max(1, union);
-      // Avoid false positives from ordinary shared role vocabulary.\n      if (intersection >= 5 && jaccard >= 0.84) {
+      // Avoid false positives from ordinary shared role vocabulary.
+      if (intersection >= 5 && jaccard >= 0.84) {
         return { ok: false, reason: 'duplicate_or_near_duplicate_questions' };
       }
     }

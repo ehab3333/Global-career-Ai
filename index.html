@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Global Career AI — discover global jobs, build your CV and track applications.">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -34,7 +34,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <style>
 :root{--bg:#08111f;--panel:#111e30;--panel2:#0d1929;--text:#edf4ff;--muted:#9aabc1;--blue:#4388ff;--teal:#35c995;--line:#263951;--red:#ff7777;--gold:#f2c66d}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;min-height:100%}body{min-height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,Arial,sans-serif}
 a{color:#83b4ff}header{position:sticky;top:0;z-index:5;background:#08111fee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .logo{font-size:21px;font-weight:800;color:#75aaff}nav{display:flex;gap:15px;flex-wrap:wrap}nav a{color:var(--muted);text-decoration:none;font-size:14px}nav a:hover{color:white}
 main{max-width:1120px;margin:auto;padding:26px 16px 60px}.hero{text-align:center;padding:54px 10px 36px}.eyebrow{color:var(--teal);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
@@ -118,6 +118,11 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 .employer-job-card{background:#0b1726;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
 .employer-job-card h3{margin:0 0 6px}
 .employer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+
+/* Native mobile WebView ergonomics */
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:600px){input,select,textarea{font-size:16px}button,.button{min-height:44px}}
 </style>
 </head>
 <body>

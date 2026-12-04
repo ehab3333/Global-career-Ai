@@ -1,0 +1,22 @@
+# Node / Capacitor
+node_modules/
+www/
+
+# Android generated files
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+
+# iOS generated files
+Pods/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# General
+.DS_Store
+.env
+.env.*
+!.env.example

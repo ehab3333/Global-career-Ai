@@ -1311,6 +1311,7 @@ async function renderEmployerOrganization(){
  $("employerBillingPanel").classList.toggle("hidden",!verified||!termsAccepted);
  await loadEmployerJobs();
 }
+function openEmployerBillingPortal(){const status=$("employerBillingMessage");if(status)status.textContent="The employer billing portal is not enabled yet. No payment or subscription changes were made.";}
 async function startEmployerCheckout(plan){
  if(!requireUser())return;
  const org=employerOrganizations.find(o=>o.id===activeEmployerOrganizationId);

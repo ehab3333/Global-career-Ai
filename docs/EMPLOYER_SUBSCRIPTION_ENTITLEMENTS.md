@@ -96,3 +96,6 @@ All 24 original applied migration files have been recovered and verified byte-fo
 - Stripe Checkout sessions are capped at 30 minutes while the reservation lease is 35 minutes. A definitive Stripe HTTP rejection releases the reservation. Network timeouts and ambiguous responses deliberately retain the lease to avoid creating a second trial if Stripe actually created the session.
 - The trial claim ID is attached to signed Stripe subscription metadata. The webhook consumes the matching claim transactionally and rejects a trial subscription whose claim does not match the organization.
 - These are branch/source changes only. The SQL remains a proposal; no production schema, Stripe configuration, checkout or webhook deployment was changed.
+
+- Reservation recovery was tightened: the database claim lease is 24 hours, Stripe Checkout expires after 30 minutes, and signed `checkout.session.completed` / `checkout.session.expired` events consume or release the claim. The subscription webhook independently validates and consumes the matching claim, with Stripe event idempotency preserved.
+- Static source review confirms the reservation occurs before the Stripe API call, annual plans do not receive a trial, ambiguous network outcomes retain the reservation, and API roles have no direct access to the private claim table.

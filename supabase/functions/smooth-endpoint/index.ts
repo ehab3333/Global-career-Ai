@@ -748,9 +748,9 @@ function keywordRelevance(job: any, keyword: string, department = ""): number {
     (containsSearchPhrase(title, query) ? 50 : 0) + Math.round(coverage * 20);
 }
 function countryMatch(job: any, country: string): boolean {
-  if (!country) return true;
-  const requested = normalizeSearchText(country);
-  if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
+  const requestedCountries = String(country ?? "").split(/[;|]/).map((value) => normalizeSearchText(value)).filter(Boolean);
+  if (!requestedCountries.length) return true;
+  if (requestedCountries.some((requested) => ["worldwide", "anywhere", "all countries", "global"].includes(requested))) return true;
   // A provider request parameter is not proof that every returned listing
   // is eligible for the requested country. Accept unrestricted listings only
   // when the listing itself explicitly says Anywhere / Worldwide.
@@ -761,12 +761,12 @@ function countryMatch(job: any, country: string): boolean {
   if (explicitLocationParts.some((part: string) =>
     ["anywhere", "worldwide", "global", "work from anywhere", "all countries"].includes(part)
   )) return true;
-  const target = normalizeCountry(country) || country.trim();
-  const targetNormalized = normalizeSearchText(target);
+  const targets = requestedCountries.map((requested) => normalizeCountry(requested) || requested);
+  const targetNormalized = new Set(targets.map(normalizeSearchText));
   const actual = job.country
     ? normalizeCountry(String(job.country)) || String(job.country)
     : "";
-  if (normalizeSearchText(actual) === targetNormalized) return true;
+  if (targetNormalized.has(normalizeSearchText(actual))) return true;
   // Multi-country listings can legitimately be eligible in several countries.
   // Match only explicit country names in the source location; never infer from
   // broad regions such as Europe, EMEA, or Worldwide.
@@ -777,14 +777,14 @@ function countryMatch(job: any, country: string): boolean {
 
   return locationParts.some((part: string) => {
     const explicitCountry = normalizeCountry(part) || part;
-    if (normalizeSearchText(explicitCountry) === targetNormalized) return true;
+    if (targetNormalized.has(normalizeSearchText(explicitCountry))) return true;
 
     // Recognize an explicitly listed city even when the source omits its country,
     // e.g. "Munich, Bavaria", "Berlin Office", or "Frankfurt".
     const knownCityCountry = Object.entries(cityCountries).find(([city]) =>
       normalizeSearchText(city) === part
     )?.[1];
-    return normalizeSearchText(knownCityCountry) === targetNormalized;
+    return targetNormalized.has(normalizeSearchText(knownCityCountry));
   });
 }
 
@@ -2187,7 +2187,7 @@ Deno.serve(async (req) => {
   const department = clean(payload.department, 120);
   const careerField = clean(payload.career_field, 100);
   const specialty = clean(payload.specialty, 120);
-  const country = clean(payload.country ?? payload.location, 100);
+  const country = clean(payload.country ?? payload.location, 300);
   const workMode = clean(payload.work_mode, 40) || "Any Work Mode";
   const experience = clean(payload.experience, 50) || "Any Experience";
   const requestedAgeDays = Number.parseInt(String(payload.date_range_days ?? "28"), 10);
@@ -2318,8 +2318,8 @@ Deno.serve(async (req) => {
 
     // USAJOBS is a U.S.-only federal vacancy source. Do not query it for
     // country-specific searches outside the United States.
-    const normalizedRequestedCountry = normalizeSearchText(country);
-    const isUSSearch = !country || ["usa", "us", "united states", "united states of america"].includes(normalizedRequestedCountry);
+    const normalizedRequestedCountries = country.split(/[;|]/).map((value) => normalizeSearchText(value)).filter(Boolean);
+    const isUSSearch = !normalizedRequestedCountries.length || normalizedRequestedCountries.some((value) => ["usa", "us", "united states", "united states of america"].includes(value));
     const usaJobsKey = Deno.env.get("USAJOBS_API_KEY") ?? "";
     const usaJobsUserAgent = Deno.env.get("USAJOBS_USER_AGENT") ?? "";
     if (isUSSearch && [...enabled].some((name) => name.includes("usajobs"))) {
@@ -2345,17 +2345,17 @@ Deno.serve(async (req) => {
 
     // Sweden's Public Employment Service publishes a public JobSearch API.
     // Its job ads are CC0; query only on a user-initiated Sweden search.
-    const isSwedenSearch = ["sweden", "sverige", "se"].includes(normalizedRequestedCountry);
+    const isSwedenSearch = normalizedRequestedCountries.includes("sweden") || normalizedRequestedCountries.includes("sverige") || normalizedRequestedCountries.includes("se");
 
     // JobAd Links is a CC0, no-key search API and includes job-board ads
     // beyond Platsbanken. Its records link users to the original publisher.
-    const isGermanySearch = !country || ["germany", "de"].includes(normalizedRequestedCountry);
+    const isGermanySearch = !normalizedRequestedCountries.length || normalizedRequestedCountries.includes("germany") || normalizedRequestedCountries.includes("de");
     if (isGermanySearch && enabled.has("germany karriere.nrw open data")) {
       tasks.push(fetchKarriereNRWJobs(keyword));
       taskNames.push("Germany Karriere.NRW Open Data");
     }
 
-    const isSpainSearch = !country || ["spain", "es", "espana"].includes(normalizedRequestedCountry);
+    const isSpainSearch = !normalizedRequestedCountries.length || normalizedRequestedCountries.some((value) => ["spain", "es", "espana"].includes(value));
     if (isSpainSearch && enabled.has("spain ecyl open vacancies")) {
       tasks.push(fetchECYLJobs(keyword));
       taskNames.push("Spain ECYL Open Vacancies");

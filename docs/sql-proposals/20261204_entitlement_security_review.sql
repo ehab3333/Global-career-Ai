@@ -1,6 +1,7 @@
 -- REVIEW DRAFT ONLY. Not an applied migration.
--- Kept outside supabase/migrations because applied migration bodies are missing.
--- Apply only after recovering/reconciling the baseline and rehearsing on a disposable DB.
+-- All 24 historical migration bodies have been recovered and verified byte-for-byte.
+-- This proposal remains outside supabase/migrations until the historical sequence
+-- is replayed and reconciled on a clean disposable database, then separately reviewed.
 -- Policy: advanced AI match is subscriber-only; valid subscription needs active/trialing
 -- status and non-null future period end; save/track remains capped at five;
 -- authorized test accounts retain their exemption; regular AI quota is four/day.

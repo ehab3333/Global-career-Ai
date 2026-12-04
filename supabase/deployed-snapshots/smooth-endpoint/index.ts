@@ -2060,7 +2060,7 @@ Deno.serve(async (req) => {
     if (enabled.has("himalayas")) {
       // Search the exact phrase plus professional synonyms; one literal query
       // misses jobs published under local or industry-specific titles.
-      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 4)])].slice(0, 5);
+      const roleQueries = [...new Set([keyword, ...keywordRoleAliases(keyword, department).slice(0, 3)])].slice(0, 4);
       for (const roleQuery of roleQueries) {
         const himalayasUrl = new URL("https://himalayas.app/jobs/api/search");
         himalayasUrl.searchParams.set("q", roleQuery);
@@ -2096,7 +2096,7 @@ Deno.serve(async (req) => {
       // Arbeitnow is paginated and newest-first. Expand the number of pages
       // according to the selected freshness window so broader searches do not
       // stop after an arbitrary first five pages.
-      const sourcePageCount = dateRangeDays >= 28 ? 10 : dateRangeDays >= 14 ? 7 : dateRangeDays >= 7 ? 5 : dateRangeDays >= 3 ? 3 : 1;
+      const sourcePageCount = dateRangeDays >= 28 ? 5 : dateRangeDays >= 14 ? 4 : dateRangeDays >= 7 ? 3 : dateRangeDays >= 3 ? 2 : 1;
       for (const sourcePage of Array.from({ length: sourcePageCount }, (_, i) => i + 1)) {
         tasks.push(fetchJson(
           `https://www.arbeitnow.com/api/job-board-api?page=${sourcePage}`,
@@ -2115,7 +2115,7 @@ Deno.serve(async (req) => {
       const roleQueries = recreationFamily
         ? ["recreation", "leisure", "activities", "spa"]
         : [keyword, ...keywordRoleAliases(keyword, department).slice(0, 5)];
-      for (const roleQuery of [...new Set(roleQueries)].slice(0, 6)) {
+      for (const roleQuery of [...new Set(roleQueries)].slice(0, 5)) {
         const url = new URL("https://api.yubhub.co/search");
         url.searchParams.set("q", roleQuery);
         url.searchParams.set("page", "1");

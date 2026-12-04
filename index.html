@@ -169,9 +169,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div id="accountDrawer" class="account-drawer" aria-hidden="true" onclick="if(event.target===this)closeAccountDrawer()">
  <div class="account-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="accountDrawerTitle">
   <div class="account-drawer-top"><strong id="accountDrawerTitle">Account & Sign in</strong><button type="button" class="account-drawer-close" aria-label="Close account panel" onclick="closeAccountDrawer()">×</button></div>
-  <section class="panel" id="account">
- <button type="button" aria-label="Scroll to top" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
- <button type="button" aria-label="Scroll to bottom" title="Go to bottom" onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})">↓</button>
+ </div>
 </div>
 <header>
 <div class="logo">GLOBAL CAREER AI</div>
@@ -201,8 +199,6 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div id="userArea" class="hidden"><p id="userInfo"></p><div class="notice"><strong>Secure sign-in / تسجيل دخول آمن</strong><p class="small">Add a passkey to sign in with your device fingerprint, face unlock, PIN or screen lock. Global Career AI never receives or stores your biometric data.</p><button type="button" onclick="registerPasskey()">Add a passkey / إضافة مفتاح مرور</button><button type="button" class="secondary" onclick="listPasskeys()">View my passkeys</button><div id="passkeyMessage" class="small" aria-live="polite"></div><div id="passkeyList" class="small"></div></div><button class="secondary" onclick="signOut()">Sign Out</button></div>
 <div id="authMessage" class="notice">Create an account or sign in to get started.</div>
   </section>
- </div>
-</div>
 
 <section class="panel requires-auth" id="employerPortal">
  <div class="section-head"><div><h2>Company Portal</h2><p class="muted">Register and manage your employer organisation. Candidate contact details are never shown here without the candidate’s explicit consent.</p></div><span class="pill">Employer workspace</span></div>
@@ -533,6 +529,9 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
  }
  function initTabs(){
   const main=document.querySelector("main");if(!main)return;
+  const accountSection=main.querySelector(":scope > section#account");
+  const drawerPanel=document.querySelector(".account-drawer-panel");
+  if(accountSection&&drawerPanel)drawerPanel.appendChild(accountSection);
   const views=[...document.querySelectorAll("main > section[id],body > section[id]")].filter(el=>el.id!=="account");
   const ids=new Set(views.map(el=>el.id).filter(Boolean));
   function show(id,updateHash){

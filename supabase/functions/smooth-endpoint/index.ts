@@ -2968,6 +2968,11 @@ Deno.serve(async (req) => {
       is_remote: job.is_remote,
       relevance_score: job._relevance,
       posted_at: dateOrNull(job.posted ?? job.source_published_at),
+      date_status: job.posted ?? job.source_published_at
+        ? "published_date_available"
+        : job._cached_id && job.freshness_checked_at
+        ? "recently_verified_date_unknown"
+        : "date_unavailable",
       apply_url: job.url,
       source_url: job.url,
       description: job.description,

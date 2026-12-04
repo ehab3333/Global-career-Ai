@@ -459,6 +459,24 @@ function normalizeSearchText(value: unknown): string {
 function keywordRoleAliases(keyword: string): string[] {
   const q = normalizeSearchText(keyword);
   const groups: [RegExp, string[]][] = [
+    [/\b(therapist|therapy)\b/, ["massage therapist","spa therapist","physical therapist","physiotherapist","sports therapist","rehabilitation therapist","occupational therapist","speech therapist","recreational therapist","hydrotherapist","beauty therapist","wellness therapist","therapy assistant"]],
+    [/\b(massage therapist|massage therapy|massage practitioner|massage)\b/, ["massage therapist","massage therapy","massage practitioner","massage therapist spa","spa massage therapist","body therapist","bodywork therapist","masseur","masseuse"]],
+    [/\b(spa therapist|spa therapy|spa practitioner|spa)\b/, ["spa therapist","spa therapy","spa practitioner","massage therapist","wellness therapist","hydrotherapist","beauty therapist","spa attendant","spa receptionist"]],
+    [/\b(physical therapist|physiotherapist|physiotherapy|physical therapy)\b/, ["physical therapist","physiotherapist","physiotherapy","physical therapy","sports therapist","rehabilitation therapist","rehabilitation physiotherapist"]],
+    [/\b(sports therapist|sports therapy|sports rehabilitation)\b/, ["sports therapist","sports therapy","sports rehabilitation","athletic therapist","rehabilitation therapist","physical therapist"]],
+    [/\b(rehabilitation therapist|rehabilitation therapy|rehabilitation)\b/, ["rehabilitation therapist","rehabilitation therapy","rehabilitation specialist","physical therapist","physiotherapist","occupational therapist"]],
+    [/\b(occupational therapist|occupational therapy)\b/, ["occupational therapist","occupational therapy","occupational therapy assistant"]],
+    [/\b(recreational therapist|therapeutic recreation|recreation therapy)\b/, ["recreational therapist","therapeutic recreation","recreation therapy","activities therapist","recreation specialist"]],
+    [/\b(laboratory|medical laboratory|lab technician|medical technologist)\b/, ["medical laboratory","medical laboratory scientist","medical laboratory technician","lab technician","medical technologist","clinical laboratory scientist"]],
+    [/\b(nurse|nursing)\b/, ["nurse","nursing","registered nurse","staff nurse","nursing assistant"]],
+    [/\b(physician|doctor|medical doctor)\b/, ["physician","medical doctor","doctor","general practitioner","medical specialist"]],
+    [/\b(engineer|engineering)\b/, ["engineer","engineering","engineering specialist","engineering technician"]],
+    [/\b(civil engineer|civil engineering)\b/, ["civil engineer","civil engineering","structural engineer","site engineer","construction engineer"]],
+    [/\b(mechanical engineer|mechanical engineering)\b/, ["mechanical engineer","mechanical engineering","hvac engineer","maintenance engineer"]],
+    [/\b(electrical engineer|electrical engineering)\b/, ["electrical engineer","electrical engineering","electronic engineer","power systems engineer"]],
+    [/\b(architect|architecture)\b/, ["architect","architecture","architectural designer","bim architect"]],
+    [/\b(hotel manager|hospitality|hotel operations)\b/, ["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]],
+    [/\b(spa manager|spa director)\b/, ["spa manager","spa director","spa operations manager","wellness manager","spa supervisor"]],
     [/\b(product manager|product management|product owner|product lead)\b/, ["product manager", "product management", "product owner", "product lead"]],
     [/\b(software engineer|software developer|software development)\b/, ["software engineer", "software developer", "software development"]],
     [/\b(front end|frontend developer|frontend engineer)\b/, ["frontend", "front end", "front end developer", "frontend developer", "frontend engineer"]],
@@ -582,15 +600,17 @@ function keywordRelevance(job: any, keyword: string): number {
   const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
 
-  // For non-aliased searches, require every meaningful keyword in the title or tags.
+  // Exact multi-word matching remains strongest. For unlisted specialties,
+  // allow a controlled nearest-match fallback when at least one meaningful term
+  // appears in the title/tags; rank exact title matches above partial matches.
   const titleHits = terms.filter(term => containsSearchPhrase(title, term)).length;
   const tagHits = terms.filter(term => containsSearchPhrase(tags, term)).length;
-  if (terms.some(term =>
-    !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-  )) return 0;
-
-  return 60 + titleHits * 12 + tagHits * 7 +
-    (containsSearchPhrase(title, query) ? 20 : 0);
+  const totalHits = titleHits + tagHits;
+  if (!totalHits) return 0;
+  const coverage = totalHits / terms.length;
+  if (coverage < 0.34) return 0;
+  return (coverage === 1 ? 60 : 28) + titleHits * 15 + tagHits * 8 +
+    (containsSearchPhrase(title, query) ? 35 : 0) + Math.round(coverage * 20);
 }
 function countryMatch(job: any, country: string): boolean {
   if (!country) return true;

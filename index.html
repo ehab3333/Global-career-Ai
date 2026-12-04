@@ -148,6 +148,24 @@ main>section#home.tab-active{display:block!important}
 /* Compact floating account drawer */
 .account-launcher{position:fixed;inset-inline-end:18px;bottom:114px;z-index:30;width:48px;height:48px;min-width:48px;padding:0;border:1px solid #35c995;border-radius:14px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;cursor:pointer}
 .account-launcher:hover{background:#176451;transform:translateY(-2px)}
+
+/* Header controls follow the active theme with a soft translucent surface */
+.header-actions .language-short,
+.header-actions .account-launcher{
+ background:color-mix(in srgb,var(--panel) 68%,transparent)!important;
+ color:var(--text)!important;
+ border:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
+ box-shadow:0 3px 12px #00000012!important;
+ -webkit-backdrop-filter:blur(12px);
+ backdrop-filter:blur(12px);
+}
+.header-actions .language-short:hover,
+.header-actions .account-launcher:hover{
+ background:color-mix(in srgb,var(--teal) 12%,var(--panel))!important;
+ color:var(--text)!important;
+ border-color:color-mix(in srgb,var(--teal) 42%,var(--line))!important;
+ transform:translateY(-1px);
+}
 .account-drawer{display:none;position:fixed;inset:0;z-index:80;background:#020813a8;backdrop-filter:blur(3px)}
 .account-drawer.open{display:block}
 .account-drawer-panel{position:absolute;inset-block:0;inset-inline-end:0;width:min(470px,calc(100vw - 22px));overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-inline-start:1px solid var(--line);box-shadow:0 0 40px #0009;padding:16px}

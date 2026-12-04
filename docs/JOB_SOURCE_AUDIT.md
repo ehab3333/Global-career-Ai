@@ -222,7 +222,7 @@ This section supersedes conflicting earlier snapshot statements above where expl
 Read-only queries against `public.job_sources` and `public.jobs` returned:
 
 - **110 registry records** (2 active government portals; 6 connected public APIs; 11 connected employer ATS/career-site records; 3 connected records with unknown source class; 18 approval-required; 70 discovery).
-- **1,803 active job rows** across the following named sources at snapshot time:
+- **1,834 active job rows** across the following named sources at snapshot time:
 
 | Stored source name | Active jobs | Seen in last 24h | Latest seen (UTC) |
 |---|---:|---:|---|

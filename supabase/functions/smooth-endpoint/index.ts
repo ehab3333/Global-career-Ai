@@ -2829,7 +2829,8 @@ Deno.serve(async (req) => {
       })
       .slice(0, 200);
 
-    // Hydrate only the cached listings that survived ranking. This avoids
+    // Hydrate only the cached listings that survived ranking. The final result cap is 200.
+    // This avoids retaining thousands of multi-kilobyte descriptions in Edge memory.
     // retaining thousands of multi-kilobyte descriptions in Edge memory.
     const cachedIds = filtered
       .filter((job: any) => job._cached_id)

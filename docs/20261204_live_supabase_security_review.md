@@ -6,7 +6,7 @@ Project status: `ACTIVE_HEALTHY`, PostgreSQL 17.
 
 ## Production changes applied and verified
 
-Two additive, transactional migrations were applied to the live project on 2026-12-04. No tables or user rows were deleted, truncated, reset, or rewritten.
+Two additive, transactional migrations and two Edge Function updates were applied to the live project on 2026-12-04. No tables or user rows were deleted, truncated, reset, or rewritten.
 
 1. `20261204070518_harden_search_entitlements_quota_and_privileges`
    - `search_jobs_ai` now requires an authenticated caller and an active/trialing subscription with a non-null future `current_period_end` inside the SECURITY DEFINER function itself. This closes the direct-RPC entitlement bypass, not merely the Edge Function route.
@@ -19,6 +19,16 @@ Two additive, transactional migrations were applied to the live project on 2026-
 2. `20261204070522_add_missing_employer_and_candidate_fk_indexes`
    - Added all 13 previously missing foreign-key indexes after confirming affected tables were small (24-80 kB).
 
+3. Edge Function `ai-career-tools`, deployed as version 51:
+   - Server-side active/trialing subscription validation is now present in the deployed code.
+   - Response and reservation behavior now match the four-per-day policy.
+   - The Interview Prep source-level validation/retry mitigation is deployed; runtime Arabic/English validation is still pending.
+
+4. Edge Function `ai-job-match`, deployed as version 11:
+   - Active/trialing subscription validation is enforced before search/recommendations and also inside the database RPC.
+   - The manual `index` action now requires the server-controlled `app_metadata.role = admin` claim, closing the prior authenticated-user indexing/cost-abuse path.
+   - Bounded background embedding indexing for subscriber searches is retained.
+
 Post-apply catalog verification:
 - Null-period subscription guard: PASS.
 - In-function paid-subscription guard on AI search: PASS.
@@ -26,6 +36,8 @@ Post-apply catalog verification:
 - `search_jobs_ai` grants: authenticated=YES, anon=NO, PUBLIC=NO.
 - `claim_free_opportunity` grants: authenticated=NO, anon=NO, PUBLIC=NO.
 - All 13 expected foreign-key indexes present: PASS.
+- A read-only synthetic-user direct-RPC smoke test with no subscription returned zero AI-search rows: PASS.
+- Save/track wrappers and quota reserve/finalize RPCs retain authenticated execution; internal claim helper owner matches save/track function owners, so wrapper calls remain valid.
 - Supabase migration history now contains the 24 recovered historical migrations plus these 2 production migrations (26 total).
 
 Canonical migration sources are committed under `supabase/migrations/`. The corresponding proposal files are retained under `docs/sql-proposals/` as review records.
@@ -43,7 +55,7 @@ Canonical migration sources are committed under `supabase/migrations/`. The corr
 
 ## Verification limits
 
-The production SQL changes were applied and verified through catalog queries. These checks do not replace authenticated end-to-end tests using a real free account and a real active subscriber, including direct RPC denial/allow tests and quota concurrency/failure-release tests. Interview Prep's recent source mitigation still needs runtime tests in Arabic and English. Career Advisor's earlier successful test remains accepted and was not reset.
+The production SQL changes and Edge Function deployments were applied and verified by re-fetching deployed source and checking catalog state. GitHub Actions run #104 passed all three build/type-check jobs before the AI Career Tools deployment; run #105 has passed the Edge Function Deno type-check job while Android/iOS build jobs were still running at the time of review. These checks do not replace authenticated end-to-end tests using a real free account and a real active subscriber, including direct RPC denial/allow tests and quota concurrency/failure-release tests. Interview Prep's recent source mitigation still needs runtime tests in Arabic and English. Career Advisor's earlier successful test remains accepted and was not reset.
 
 ## Change-control record
 

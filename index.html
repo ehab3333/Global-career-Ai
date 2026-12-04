@@ -97,6 +97,30 @@ html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align
 @media(max-width:700px){.site-language{width:100%;justify-content:flex-end}.site-language select{flex:1;max-width:220px}}
 
 
+/* Light/dark theme and independent service tabs */
+:root[data-theme="light"]{--bg:#f3f7fc;--panel:#ffffff;--panel2:#eaf0f7;--text:#172438;--muted:#586a80;--blue:#2468d8;--teal:#087d62;--line:#d2dce8;--red:#b42332;--gold:#8a5b00}
+:root[data-theme="light"] body{background:var(--bg);color:var(--text)}
+:root[data-theme="light"] header{background:#ffffffed}
+:root[data-theme="light"] nav a{color:#43566e}
+:root[data-theme="light"] nav a:hover{color:#10253f}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{background:#fff;color:#172438;border-color:var(--line)}
+:root[data-theme="light"] .notice{background:#e8f0fa;color:#243b58}
+:root[data-theme="light"] .job-trust,:root[data-theme="light"] .report-box form,:root[data-theme="light"] .admin-report-card,:root[data-theme="light"] .admin-report-stat,:root[data-theme="light"] .employer-job-card{background:#f5f8fc;color:#172438}
+:root[data-theme="light"] .account-drawer-top{background:#ffffffef}
+:root[data-theme="light"] #results{background:#eaf0f7;scrollbar-color:#9aacc1 #eaf0f7}
+:root[data-theme="light"] #results::-webkit-scrollbar-track{background:#eaf0f7}
+:root[data-theme="light"] #results::-webkit-scrollbar-thumb{background:#9aacc1;border-color:#eaf0f7}
+.theme-toggle{white-space:nowrap;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:8px 12px;margin:0}
+nav{overflow-x:auto;max-width:100%;padding:3px 0;scrollbar-width:thin}
+nav a[aria-current="page"]{color:var(--teal);font-weight:800;border-bottom:2px solid var(--teal);padding-bottom:5px}
+main>section{scroll-margin-top:110px}
+main>section:not(.tab-active){display:none!important}
+main>section.tab-active{display:block!important}
+main>section#home.tab-active{display:block!important}
+.ai-consent-card{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:12px 14px;margin:12px 0;border:1px solid var(--teal);border-radius:11px;background:color-mix(in srgb,var(--teal) 9%,var(--panel))}
+.ai-consent-card .checkline{flex:1;min-width:230px;margin:0}
+.ai-consent-card input{width:auto;min-height:0;margin-top:5px}
+@media(max-width:700px){header{gap:10px}.theme-toggle{margin-inline-start:auto}nav{width:100%;flex-wrap:nowrap;white-space:nowrap;order:3}.site-language{order:4}}
 /* Compact floating account drawer */
 .account-launcher{position:fixed;inset-inline-end:18px;top:42%;transform:translateY(-50%);z-index:30;width:52px;height:52px;min-width:52px;padding:0;border:1px solid #35c995;border-radius:14px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;cursor:pointer}
 .account-launcher:hover{background:#176451;transform:translateY(-50%) scale(1.04)}
@@ -154,6 +178,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <nav>
 <a href="#home">Home</a><a href="#jobs">Jobs</a><a href="#profile" class="requires-auth-nav">Career Profile</a><a href="#ai-tools" class="requires-auth-nav">AI Career Advisor</a><a href="#job-ai" class="requires-auth-nav">Cover Letter & Interview</a><a href="#cv" class="requires-auth-nav">CV Builder</a><a href="#saved" class="requires-auth-nav">Saved</a><a href="#tracker" class="requires-auth-nav">Tracker</a><a href="#ai-history" class="requires-auth-nav">AI History</a><a href="#employerPortal" class="nav-employer-button" onclick="openEmployerPortalFromNav(event)">Company Portal</a><a href="#adminReports" id="adminNavLink" class="hidden">Report Review</a>
 </nav>
+<button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme">☀️ Light</button>
 <div class="site-language"><label for="siteLanguage">Website language</label><select id="siteLanguage" aria-label="Website language" onchange="applySiteLanguage(this.value)" oninput="applySiteLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select></div>
 </header>
 <main>
@@ -462,6 +487,8 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div class="grid"><div><label>AI response language</label><select id="jobAIOutputLanguage"><option value="auto" selected>Auto — reply in the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label for="aiSelectedJob">Select a job from your latest search</label>
 <select id="aiSelectedJob"><option value="">Search jobs first to load available opportunities</option></select>
+<div class="ai-consent-card"><label class="checkline"><input id="aiCoverConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to create this cover letter.</span></label></div>
+<div class="ai-consent-card"><label class="checkline"><input id="aiInterviewConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to prepare for this interview.</span></label></div>
 <div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
 <div id="jobAIOutput" class="notice" aria-live="polite">Your cover letter or interview preparation will appear here.</div>
 <p class="small">You must sign in, confirm your Career Profile, and enable AI consent in the AI Career Advisor section. You can also use the Cover Letter and Interview Prep buttons on individual job cards.</p>
@@ -473,6 +500,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <section class="panel requires-auth" id="cv">
 <h2>CV Builder</h2><p class="muted">Create a CV manually for free, or use AI-powered CV improvement with an active subscription.</p>
 <div class="grid"><div><label>CV output language</label><select id="cvOutputLanguage"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
+<div class="ai-consent-card"><label class="checkline"><input id="aiCvConsent" type="checkbox"><span>I explicitly agree to send my confirmed career-profile details to AI to prepare an AI CV draft. Manual CV creation remains available without AI.</span></label></div>
 <button onclick="generateStandaloneAI('cv_builder')">Generate CV Draft from Confirmed Profile</button>
 <div id="aiCvOutput" class="notice">Your AI-generated CV draft will appear here.</div>
 <div class="actions"><button class="secondary" onclick="downloadAICV()">Download CV draft (.txt)</button><button class="secondary" onclick="printAICV()">Print / Save AI CV as PDF</button></div>
@@ -489,6 +517,52 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <footer class="site-footer"><div class="footer-brand">© 2026 Global Career AI · Your Career. Your World.</div><nav class="footer-links" aria-label="Legal and information pages"><a class="footer-link" href="/about.html">About Us</a><a class="footer-link" href="/contact.html">Contact Us</a><a class="footer-link" href="/terms.html">Terms of Use</a><a class="footer-link" href="/privacy.html">Privacy Policy</a></nav><a class="footer-top-link" href="#home">Back to top ↑</a></footer>
 
 <script>
+/* Persistent theme and one-service-per-tab navigation */
+(function(){
+ function setTheme(theme){
+  const chosen=theme==="light"?"light":"dark";
+  document.documentElement.dataset.theme=chosen;
+  try{localStorage.setItem("gcai-theme",chosen)}catch(_){}
+  const b=document.getElementById("themeToggle");
+  if(b){b.textContent=chosen==="dark"?"☀️ Light":"🌙 Dark";b.setAttribute("aria-label",chosen==="dark"?"Switch to light mode":"Switch to dark mode");b.title=chosen==="dark"?"Switch to light mode":"Switch to dark mode";}
+ }
+ function initTheme(){
+  let saved="dark";try{saved=localStorage.getItem("gcai-theme")||"dark"}catch(_){}
+  setTheme(saved);
+  const b=document.getElementById("themeToggle");if(b)b.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+ }
+ function initTabs(){
+  const main=document.querySelector("main");if(!main)return;
+  const views=[...main.children].filter(el=>el.matches("section"));
+  const ids=new Set(views.map(el=>el.id).filter(Boolean));
+  function show(id,updateHash){
+   if(!ids.has(id))return false;
+   views.forEach(el=>el.classList.toggle("tab-active",el.id===id));
+   document.querySelectorAll("header nav a[href^='#']").forEach(a=>{
+    const active=a.getAttribute("href")==="#"+id;
+    if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+   });
+   const active=views.find(el=>el.id===id);
+   if(active){
+    const toggle=active.querySelector(":scope > .service-header .service-toggle");
+    if(toggle&&toggle.getAttribute("aria-expanded")==="false")toggle.click();
+   }
+   if(updateHash&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+   window.scrollTo({top:0,behavior:"instant"});
+   return true;
+  }
+  const initial=ids.has(location.hash.slice(1))?location.hash.slice(1):"home";
+  show(initial,false);
+  document.querySelectorAll("header nav a[href^='#'],.hero a[href^='#']").forEach(a=>a.addEventListener("click",function(e){
+   const id=this.getAttribute("href").slice(1);
+   if(show(id,true)){e.preventDefault();}
+  }));
+  window.addEventListener("popstate",()=>show(location.hash.slice(1)||"home",false));
+  window.showCareerTab=show;
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{initTheme();initTabs()},{once:true});
+ else{initTheme();initTabs()}
+})();
 /* Critical UI bootstrap: section controls must not depend on Supabase or other service scripts. */
 (function(){
  function initGlobalCareerSectionControls(){
@@ -1707,7 +1781,7 @@ async function generateStandaloneJobAI(action){
  if(!["cover_letter","interview_prep"].includes(action))return;
  if(!requireUser())return;
  const jobId=$("aiSelectedJob").value;if(!uuidOK(jobId))return msg("jobAIOutput","Please search for jobs and select a current job first.","error");
- if(!$("aiConsent").checked)return msg("jobAIOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+ if(!hasAIConsent(action))return msg("jobAIOutput","Please give consent for this specific AI service before continuing.","error");
  const button=$(action==="cover_letter"?"standaloneCoverButton":"standaloneInterviewButton");if(button)button.disabled=true;
  msg("jobAIOutput",action==="cover_letter"?"Generating your tailored cover letter...":"Preparing interview questions and answer frameworks...");
  try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
@@ -2250,9 +2324,13 @@ async function updateAdminReportStatus(reportId,status,moderationAction,note,but
  }catch(error){alert("Could not save review: "+(error.message||"Unknown error."));button.disabled=false;}
 }
 
-async function callAITool(action,jobId=null,extra={}){
+async function hasAIConsent(action){
+ const ids={career_advisor:"aiConsent",cover_letter:"aiCoverConsent",interview_prep:"aiInterviewConsent",cv_builder:"aiCvConsent"};
+ const control=$(ids[action]);return !!control&&control.checked;
+}
+function callAITool(action,jobId=null,extra={}){
  if(!requireUser())throw new Error("Please sign in first.");
- if(!$("aiConsent").checked)throw new Error("Please check the AI consent box before using AI.");
+ if(!hasAIConsent(action))throw new Error("Please give separate consent for this AI service before continuing.");
  const profileResult=await client.from("career_profiles").select("headline,summary,skills,experience,education,links,data_confirmed_at").eq("user_id",currentUser.id).maybeSingle();
  if(profileResult.error)throw new Error("Could not verify your saved career profile: "+profileResult.error.message);
  if(!profileSufficientForAI(profileResult.data))throw new Error("AI generation is blocked: your career profile is not confirmed with sufficient real information. Add verified work experience or a detailed summary with skills, then save and confirm it.");
@@ -2266,14 +2344,14 @@ async function callAITool(action,jobId=null,extra={}){
 }
 async function generateAITool(action,jobId){
  if(!requireUser())return;if(!uuidOK(jobId))return msg("aiOutput","This job has no valid database ID. Search again and select a current job.","error");
- if(!$("aiConsent").checked)return msg("aiOutput","Please check the consent box before using AI.","error");
+ if(!hasAIConsent(action))return msg("aiOutput","Please give consent for this specific AI service before using it.","error");
  document.querySelectorAll(".ai-button").forEach(b=>b.disabled=true);msg("aiOutput","Generating your result. Please wait...");
  try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("aiOutput",result+"\n\nPlease verify every detail before using this draft.","good");await loadAIHistory();}
  catch(e){msg("aiOutput","AI generation failed: "+e.message,"error");}
  finally{document.querySelectorAll(".ai-button").forEach(b=>b.disabled=!b.dataset.jobId);}
 }
 async function generateStandaloneAI(action){
- if(!requireUser())return;if(!$("aiConsent").checked)return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please enable AI consent in the AI Career Advisor section first.","error");
+ if(!requireUser())return;if(!hasAIConsent(action))return msg(action==="cv_builder"?"aiCvOutput":"standaloneOutput","Please give consent in this AI service section before continuing.","error");
  if(!["career_advisor","cv_builder"].includes(action))return;
  if(action==="cv_builder")$("aiCvOutput").textContent="Generating your CV from confirmed data...";else msg("standaloneOutput","Generating from your confirmed career profile...");
  try{const extra=action==="career_advisor"?{question:$("advisorQuestion").value.trim(),output_language:"auto"}:action==="cv_builder"?{output_language:$("cvOutputLanguage").value}:{};

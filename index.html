@@ -603,6 +603,8 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
    header.appendChild(toggle);
    panel.dataset.collapsibleReady="1";
   });
+  var activePanel=document.querySelector("main > section.tab-active");
+  if(activePanel){var activeToggle=activePanel.querySelector(":scope > .service-header .service-toggle");if(activeToggle&&activeToggle.getAttribute("aria-expanded")==="false")activeToggle.click();}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initGlobalCareerSectionControls,{once:true});
  else initGlobalCareerSectionControls();

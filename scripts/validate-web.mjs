@@ -115,7 +115,8 @@ if (!searchEngineSource.includes('const descriptionAlias = aliases.find') ||
 }
 if (!searchEngineSource.includes('freshness_checked_at') ||
     !searchEngineSource.includes('source_published_at.is.null,last_seen_at.gte.') ||
-    !searchEngineSource.includes('publication date to the user')) {
+    !searchEngineSource.includes('publication date to the user') ||
+    !searchEngineSource.includes('recently_verified_date_unknown')) {
   throw new Error('Cached jobs with unknown publication dates must use recent last-seen freshness without inventing a publication date.');
 }
 if (!employerSearchSource.includes('selectedCountries.length>5') ||

@@ -1861,28 +1861,33 @@ Deno.serve(async (req) => {
     }, 500);
   }
 
+  // Job search is public. A Supabase publishable API key is not a user JWT,
+  // so only validate Authorization as a user session when it differs from
+  // the request's API key. This supports both guest and signed-in searches.
   const authHeader = req.headers.get("Authorization") ?? "";
+  const requestApiKey = req.headers.get("apikey") ?? "";
+  let authenticatedUser: any = null;
 
-  if (!authHeader.startsWith("Bearer ")) {
-    return json({
-      success: false,
-      message: "Please sign in first.",
-    }, 401);
-  }
+  if (authHeader.startsWith("Bearer ")) {
+    const bearerToken = authHeader.slice(7).trim();
+    const isApiKeyBearer = !!requestApiKey && bearerToken === requestApiKey;
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false },
-  });
+    if (bearerToken && !isApiKeyBearer) {
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+        auth: { persistSession: false },
+      });
+      const { data: authData, error: authError } =
+        await userClient.auth.getUser();
 
-  const { data: authData, error: authError } =
-    await userClient.auth.getUser();
-
-  if (authError || !authData.user) {
-    return json({
-      success: false,
-      message: "Your session is invalid. Please sign in again.",
-    }, 401);
+      if (authError || !authData.user) {
+        return json({
+          success: false,
+          message: "Your session is invalid. Please refresh your sign-in and try again.",
+        }, 401);
+      }
+      authenticatedUser = authData.user;
+    }
   }
 
   let payload: any;
@@ -1922,16 +1927,20 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  const { data: isTestAccount, error: testAccountError } = await admin.rpc(
-    "is_test_account_for_edge",
-    { p_user_id: authData.user.id },
-  );
-  if (testAccountError) {
-    console.error("Test-account status lookup failed:", testAccountError);
-    return json({
-      success: false,
-      message: "Could not verify account access. Please try again.",
-    }, 500);
+  let isTestAccount = false;
+  if (authenticatedUser) {
+    const { data, error: testAccountError } = await admin.rpc(
+      "is_test_account_for_edge",
+      { p_user_id: authenticatedUser.id },
+    );
+    if (testAccountError) {
+      console.error("Test-account status lookup failed:", testAccountError);
+      return json({
+        success: false,
+        message: "Could not verify account access. Please try again.",
+      }, 500);
+    }
+    isTestAccount = data === true;
   }
 
   try {
@@ -2476,25 +2485,29 @@ Deno.serve(async (req) => {
 
     // Searching is always open and must never consume a free opportunity.
     // Claims are recorded only when the user explicitly saves/claims a job.
-    const { count: usedCount, error: usageError } = await admin
-      .from("free_opportunity_claims")
-      .select("job_id", { count: "exact", head: true })
-      .eq("user_id", authData.user.id);
+    let usedCount = 0;
+    let hasSubscription = false;
 
-    if (usageError) throw usageError;
+    if (authenticatedUser) {
+      const { count, error: usageError } = await admin
+        .from("free_opportunity_claims")
+        .select("job_id", { count: "exact", head: true })
+        .eq("user_id", authenticatedUser.id);
+      if (usageError) throw usageError;
+      usedCount = count ?? 0;
 
-    const { data: activeSubscriptions, error: subscriptionError } = await admin
-      .from("subscriptions")
-      .select("status,current_period_end")
-      .eq("user_id", authData.user.id)
-      .in("status", ["active", "trialing"])
-      .limit(10);
+      const { data: activeSubscriptions, error: subscriptionError } = await admin
+        .from("subscriptions")
+        .select("status,current_period_end")
+        .eq("user_id", authenticatedUser.id)
+        .in("status", ["active", "trialing"])
+        .limit(10);
+      if (subscriptionError) throw subscriptionError;
 
-    if (subscriptionError) throw subscriptionError;
-
-    const hasSubscription = (activeSubscriptions ?? []).some((s: any) =>
-      !s.current_period_end || new Date(s.current_period_end).getTime() > Date.now()
-    );
+      hasSubscription = (activeSubscriptions ?? []).some((s: any) =>
+        !s.current_period_end || new Date(s.current_period_end).getTime() > Date.now()
+      );
+    }
 
     const total = normalized.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -2518,10 +2531,14 @@ Deno.serve(async (req) => {
         : job.source,
     }));
 
-    const remaining = hasSubscription || isTestAccount === true
+    const remaining = !authenticatedUser
+      ? null
+      : hasSubscription || isTestAccount === true
       ? -1
-      : Math.max(0, 5 - (usedCount ?? 0));
-    const accessReason = hasSubscription
+      : Math.max(0, 5 - usedCount);
+    const accessReason = !authenticatedUser
+      ? "guest_preview"
+      : hasSubscription
       ? "subscription"
       : isTestAccount === true
       ? "test_account"

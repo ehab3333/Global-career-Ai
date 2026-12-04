@@ -173,3 +173,13 @@ Not yet released:
 - These changes are on `unified-template-integration` only. A Vercel preview is being built from the latest development commit.
 - The Supabase Edge Function change has **not** been deployed to production. The current Vercel preview therefore still calls the existing production Edge Function until a staging function is available or a separate production deployment is explicitly approved.
 - Stable cursor/search-snapshot pagination, candidate-approved progressive broadening UI, multi-result categories, expanded source coverage and scheduled ingestion remain subsequent phases. They are not represented as completed.
+
+
+## 12. Zero-result guest search correction — 2026-12-04
+
+- Guest preview is an access state, not a search-result filter. It must never be presented as the reason zero jobs were returned.
+- The frontend now reports zero matches independently of sign-in state and explicitly says registration does not unlock additional search results. Registration is only needed for full details and original apply links.
+- Zero-result views now show a concise source-health diagnostic based on returned source diagnostics and warnings.
+- Backend relevance now accepts exact approved role aliases in the job description at a deliberately low score, below title and skills evidence. Generic token matching can also use description evidence at a low weight while requiring all meaningful query terms to be present and retaining the existing role-family exclusions.
+- Production Edge Function is still v134. The backend matching change remains on the development branch and must be deployed to a staging function or explicitly approved production release before live search can benefit from it.
+- The Vercel deployment API has reached its daily free deployment quota (402, retry after 24 hours). The new frontend commit is saved in GitHub but could not receive a fresh preview deployment in this window.

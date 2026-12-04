@@ -78,6 +78,8 @@ const webhookHandler = withSupabase(
         if (inserted.length === 0) return { duplicate: true };
 
         const supported = new Set([
+          'checkout.session.completed',
+          'checkout.session.expired',
           'customer.subscription.created',
           'customer.subscription.updated',
           'customer.subscription.deleted',
@@ -89,6 +91,50 @@ const webhookHandler = withSupabase(
             WHERE event_id = ${event.id}
           `;
           return { ignored: true };
+        }
+
+        if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.expired') {
+          const session = event.data.object as unknown as Record<string, any>;
+          const organizationId = typeof session.metadata?.organization_id === 'string'
+            ? session.metadata.organization_id
+            : null;
+          const trialClaimId = typeof session.metadata?.trial_claim_id === 'string'
+            ? session.metadata.trial_claim_id
+            : null;
+          if (trialClaimId) {
+            if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)
+                || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(trialClaimId)) {
+              throw new Error('Invalid employer trial claim metadata on checkout session');
+            }
+            if (event.type === 'checkout.session.completed') {
+              const consumed = await tx`
+                UPDATE private.employer_trial_claims
+                SET claim_status = 'consumed',
+                    reserved_until = NULL,
+                    stripe_checkout_session_id = ${typeof session.id === 'string' ? session.id : null},
+                    consumed_at = COALESCE(consumed_at, now())
+                WHERE organization_id = ${organizationId}::uuid
+                  AND claim_id = ${trialClaimId}::uuid
+                  AND (claim_status = 'reserved' OR claim_status = 'consumed')
+                RETURNING organization_id
+              `;
+              if (consumed.length !== 1) throw new Error('Employer trial claim does not match completed checkout');
+            } else {
+              await tx`
+                UPDATE private.employer_trial_claims
+                SET reserved_until = now()
+                WHERE organization_id = ${organizationId}::uuid
+                  AND claim_id = ${trialClaimId}::uuid
+                  AND claim_status = 'reserved'
+              `;
+            }
+          }
+          await tx`
+            UPDATE private.stripe_webhook_events
+            SET outcome = ${event.type === 'checkout.session.completed' ? 'employer_checkout_completed' : 'employer_checkout_expired'}
+            WHERE event_id = ${event.id}
+          `;
+          return { employer_checkout_lifecycle: event.type };
         }
 
         const subscription = event.data.object as unknown as Record<string, any>;
@@ -136,14 +182,16 @@ const webhookHandler = withSupabase(
             ? subscription.metadata.trial_claim_id
             : null;
           if (subscription.trial_start) {
-            if (employerPlan.interval !== 'month' || !trialClaimId) {
+            if (employerPlan.interval !== 'month' || !trialClaimId
+                || !metadataOrganizationId
+                || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(metadataOrganizationId)
+                || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(trialClaimId)) {
               throw new Error('Employer trial subscription missing valid monthly trial claim');
             }
             const consumed = await tx`
               UPDATE private.employer_trial_claims
               SET claim_status = 'consumed',
                   reserved_until = NULL,
-                  stripe_checkout_session_id = COALESCE(stripe_checkout_session_id, ${typeof subscription.metadata?.checkout_session_id === 'string' ? subscription.metadata.checkout_session_id : null}),
                   consumed_at = COALESCE(consumed_at, now())
               WHERE organization_id = ${metadataOrganizationId}::uuid
                 AND claim_id = ${trialClaimId}::uuid

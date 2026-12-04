@@ -1,0 +1,41 @@
+name: Complete project source archive
+
+on:
+  push:
+    branches: [project-completion, main]
+    paths:
+      - '**'
+      - '.github/workflows/source-archive.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create complete source ZIP
+        run: |
+          mkdir -p package
+          git archive --format=zip --output=package/Global-Career-AI-source.zip HEAD
+          cat > package/CONTENTS-AND-LIMITATIONS.txt <<'EOF'
+          Global Career AI - source archive
+          This archive contains the tracked source files from the project branch.
+          It does not contain private environment variables, API keys, Supabase database data,
+          Supabase secrets, signing certificates/private keys, or third-party account credentials.
+          Mobile and desktop installers are built as separate GitHub Actions artifacts.
+          iOS simulator output is not an installable App Store IPA.
+          EOF
+          cd package && zip -u Global-Career-AI-source.zip CONTENTS-AND-LIMITATIONS.txt
+      - name: Upload complete source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-career-ai-complete-source-archive
+          path: package/Global-Career-AI-source.zip
+          if-no-files-found: error
+          retention-days: 30

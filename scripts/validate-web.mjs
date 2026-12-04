@@ -106,7 +106,7 @@ if (appSource.includes('Limited visitor preview is active')) {
   throw new Error('Guest preview messaging must not imply that registration unlocks search results.');
 }
 if (!appSource.includes('lastSearchDiagnostics=searchResponses.flatMap') ||
-    !appSource.includes('registration does not change these search results')) {
+    !appSource.includes('Registration does not change these search results')) {
   throw new Error('Zero-result search diagnostics and guest messaging are missing.');
 }
 if (!searchEngineSource.includes('const descriptionAlias = aliases.find') ||

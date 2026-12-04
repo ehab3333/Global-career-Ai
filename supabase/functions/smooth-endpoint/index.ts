@@ -559,58 +559,52 @@ function keywordRelevance(job: any, keyword: string): number {
 
   const title = normalizeSearchText(job.title);
   const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
-  const searchableFields = [title, tags].filter(Boolean);
-
-  // Match the adjective "recreational" to "recreation", but avoid engineering jobs
-  // where "recreational" describes the product rather than the job function.
-  if (/\brecreat(?:ion|ional)\b/.test(title) &&
-      !/\b(engineering|technology)\b/.test(tags)) return 145;
-  if (!searchableFields.length) return 0;
-
+  const description = normalizeSearchText(job.description ?? "");
   const aliases = keywordRoleAliases(keyword);
+  const genericTherapist = /\\b(therapist|therapy)\\b/.test(query) &&
+    !/\\b(massage|spa|physical|physio|sports|rehabilitation|occupational|speech|recreational|hydro|beauty|wellness|mental|behavioral|behavioural)\\b/.test(query);
+  const mentalHealthContent = /\\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\\b/.test(title + " " + tags);
+  if (genericTherapist && mentalHealthContent) return 0;
+
+  // Recreation-related roles are relevant only to recreation-family searches.
+  // Never boost them for unrelated searches such as massage or physiotherapy.
+  const recreationQuery = /\\b(recreation|recreational|leisure|activities|guest activities|sports and recreation|spa and recreation|entertainment manager|animation manager)\\b/.test(query);
+  if (recreationQuery && /\\b(recreat(?:ion|ional)|leisure|activities coordinator|activity coordinator)\\b/.test(title) &&
+      !/\\b(engineering|technology)\\b/.test(tags)) return 150;
+
   if (aliases.length) {
-    // The query may use one industry term while the vacancy uses a recognized synonym.
-    // Example: "recreation" can match "Leisure Manager" or "Activities Manager".
-    const queryPhrase = aliases.find(alias => containsSearchPhrase(query, alias));
-    if (!queryPhrase) return 0;
+    const titleAlias = aliases.find(alias => containsSearchPhrase(title, alias));
+    const tagAlias = aliases.find(alias => containsSearchPhrase(tags, alias));
+    const descriptionAlias = aliases.find(alias => containsSearchPhrase(description, alias));
+    if (!titleAlias && !tagAlias && !descriptionAlias) return 0;
 
-    const matchedTitleAliases = aliases.filter(alias => containsSearchPhrase(title, alias));
-    const matchedTagAliases = aliases.filter(alias => containsSearchPhrase(tags, alias));
-    if (!matchedTitleAliases.length && !matchedTagAliases.length) return 0;
+    // Description-only mentions are weak evidence; require the listing itself
+    // to be in the relevant professional family before accepting them.
+    if (!titleAlias && !tagAlias &&
+        !/\\b(therap|physio|massage|rehab|occupational|speech|wellness|spa|recreation)\\b/.test(title)) return 0;
 
-    const modifiers = query
-      .replace(queryPhrase, " ")
-      .split(/\s+/)
-      .filter(Boolean);
-    if (modifiers.some(term =>
-      !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-    )) return 0;
-
-    const bestTitleAlias = matchedTitleAliases[0] ?? "";
-    const bestTagAlias = matchedTagAliases[0] ?? "";
-    return (bestTitleAlias ? 125 : 88) +
-      Math.min(20, bestTitleAlias.length) +
-      modifiers.length * 8;
+    if (!recreationQuery && /\\b(mental health|psychotherap|psycholog|counsel|behavioral health|behavioural health)\\b/.test(title + " " + tags)) {
+      if (!/\\b(mental|behavioral|behavioural|psychotherap|psycholog|counsel)\\b/.test(query)) return 0;
+    }
+    return titleAlias ? 160 + Math.min(20, titleAlias.length)
+      : tagAlias ? 115 + Math.min(15, tagAlias.length)
+      : 55 + Math.min(10, (descriptionAlias ?? "").length);
   }
 
   const stopWords = new Set([
     "a", "an", "and", "at", "for", "from", "in", "of", "on", "or",
     "the", "to", "with", "der", "die", "das", "und", "im", "mit",
   ]);
-  const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
+  const terms = query.split(/\\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
 
-  // Exact multi-word matching remains strongest. For unlisted specialties,
-  // allow a controlled nearest-match fallback when at least one meaningful term
-  // appears in the title/tags; rank exact title matches above partial matches.
   const titleHits = terms.filter(term => containsSearchPhrase(title, term)).length;
   const tagHits = terms.filter(term => containsSearchPhrase(tags, term)).length;
-  const totalHits = titleHits + tagHits;
-  if (!totalHits) return 0;
-  const coverage = totalHits / terms.length;
-  if (coverage < 0.34) return 0;
-  return (coverage === 1 ? 60 : 28) + titleHits * 15 + tagHits * 8 +
-    (containsSearchPhrase(title, query) ? 35 : 0) + Math.round(coverage * 20);
+  const descriptionHits = terms.filter(term => containsSearchPhrase(description, term)).length;
+  const coverage = (titleHits * 2 + tagHits * 1.5 + descriptionHits * 0.25) / (terms.length * 2);
+  if (coverage < 0.5 || (!titleHits && !tagHits)) return 0;
+  return (coverage >= 0.95 ? 75 : 35) + titleHits * 24 + tagHits * 12 +
+    (containsSearchPhrase(title, query) ? 45 : 0) + Math.round(coverage * 20);
 }
 function countryMatch(job: any, country: string): boolean {
   if (!country) return true;

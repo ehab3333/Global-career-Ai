@@ -376,3 +376,16 @@ These 18 groups total 2,593 active rows; 2,452 are marked reachable and 38 not_f
 5. Run a full link recheck and duplicate/freshness analysis before treating stored active rows as currently valid vacancies.
 
 **No database rows, job records, user data, quotas, subscriptions, source enablement flags, or Edge Function code/configuration were modified in this audit.**
+
+
+### Additional live endpoint validation — 2026-12-05
+
+**Arbeitnow public API** — `https://www.arbeitnow.com/api/job-board-api`
+- Opened successfully as HTTP 200 with JSON content type.
+- Payload shape validated: top-level `data` array; sample entries contain `slug`, `company_name`, `title`, `description`, `remote`, `url`, `tags`, `job_types`, `location`, and `created_at`.
+- Sample records include canonical Arbeitnow listing URLs and visible descriptions; this endpoint's `url` is the source job page, not proof of a direct employer ATS apply URL. Preserve it as the source URL and never relabel it as an employer application URL.
+- The response included German-language and English-language descriptions, Germany locations, and a remote field. Country must be derived conservatively; this feed is strongly Germany-focused and should not be treated as worldwide simply because remote=true.
+- Terms require a backlink to Arbeitnow and allow API use on an as-is basis subject to revocation: https://www.arbeitnow.com/terms/
+- Result: **technical API test passed** for the public endpoint; commercial redistribution must continue to honor attribution and source-link requirements. This does not constitute a new sync or prove the entire stored dataset is fresh.
+
+The three live endpoints positively validated during this audit are therefore Arbeitnow (general public job feed), Ashby Linear (employer board), and Lever Spotify (employer board). Jobicy remains documented as a permitted public API under its current published rules, but the direct HTTP test from this run could not be completed through the available retrieval channel and is not counted as a fresh test pass.

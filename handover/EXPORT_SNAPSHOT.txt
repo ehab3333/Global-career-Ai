@@ -1,0 +1,1 @@
+Snapshot refreshed 2026-12-05. Contains live database table/column/RLS metadata, constraints, indexes and SQL function definitions. Temporary export branch only; do not merge into main.

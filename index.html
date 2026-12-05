@@ -262,6 +262,8 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 .install-app-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:76px;height:40px;min-height:40px;margin:0;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 68%,transparent);color:var(--text);font-size:12px;font-weight:700;white-space:nowrap;backdrop-filter:blur(12px)}
 .install-app-button:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
 @media(max-width:380px){.install-app-button{min-width:40px;width:40px;padding:0}.install-app-button span{display:none}}
+
+.ai-document-shell{margin-top:14px}.ai-document-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.ai-document-preview{background:#fff;color:#172033;border:1px solid #d7dee8;border-radius:12px;padding:clamp(20px,4vw,42px);max-width:900px;margin:0 auto;box-shadow:0 8px 24px rgba(15,23,42,.08);font:16px/1.75 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}.ai-document-preview[dir="rtl"]{font-family:"Noto Naskh Arabic",Tahoma,Arial,serif;text-align:right}.ai-document-preview h1{font:700 1.65rem/1.3 Arial,sans-serif;color:#17365d;border-bottom:2px solid #dce5f0;padding-bottom:12px;margin:0 0 22px}.ai-document-preview h2{font:700 1.18rem/1.4 Arial,sans-serif;color:#174f75;margin:24px 0 8px}.ai-document-preview h3{font:700 1.02rem/1.4 Arial,sans-serif;color:#28536f;margin:18px 0 6px}.ai-document-preview p{margin:8px 0;white-space:pre-wrap}.ai-document-preview ul,.ai-document-preview ol{padding-inline-start:26px;margin:8px 0}.ai-document-preview li{margin:4px 0}.ai-document-note{max-width:900px;margin:8px auto;color:var(--muted);font-size:12px}@media print{.ai-document-preview{box-shadow:none;border:0;border-radius:0;max-width:none;padding:0}.ai-document-preview h2,.ai-document-preview h3{break-after:avoid}.ai-document-preview p,.ai-document-preview li{orphans:3;widows:3}}
 </style>
 </head>
 <body>
@@ -603,7 +605,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div class="grid"><div><label>AI response language</label><select id="aiOutputLanguage"><option value="auto" selected>Auto — match the language of your question</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="tr">Türkçe</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="sv">Svenska</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="fi">Suomi</option><option value="el">Ελληνικά</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="he">עברית</option></select></div></div>
 <label>What would you like advice about?</label><textarea id="advisorQuestion" placeholder="e.g. Which skills should I develop for my target role?"></textarea>
 <button id="careerAdvisorButton" onclick="generateStandaloneAI('career_advisor','careerAdvisorButton')">Ask AI Career Advisor</button>
-<div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div>
+<div class="ai-document-shell"><div class="ai-document-toolbar"><button type="button" class="secondary" onclick="printAIResult('standaloneOutput','Career Advisor Report')">Print / Save as PDF</button><button type="button" class="secondary" onclick="downloadAIResult('standaloneOutput','Career-Advisor-Report.txt')">Download text</button></div><div id="standaloneOutput" class="notice">Your Career Advisor results will appear here.</div><p class="ai-document-note">Your answer will appear as a formatted document, ready to read, print or save as PDF.</p></div>
 </section>
 
 <section class="panel requires-auth" id="job-ai">
@@ -615,7 +617,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 <div class="ai-consent-card"><label class="checkline"><input id="aiCoverConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to create this cover letter.</span></label></div>
 <div class="ai-consent-card"><label class="checkline"><input id="aiInterviewConsent" type="checkbox"><span>I explicitly agree to send my confirmed profile and selected job details to AI to prepare for this interview.</span></label></div>
 <div class="actions"><button id="standaloneCoverButton" onclick="generateStandaloneJobAI('cover_letter')">Generate AI Cover Letter</button><button id="standaloneInterviewButton" class="secondary" onclick="generateStandaloneJobAI('interview_prep')">Prepare for Interview</button></div>
-<div id="jobAIOutput" class="notice" aria-live="polite">Your cover letter or interview preparation will appear here.</div>
+<div class="ai-document-shell"><div class="ai-document-toolbar"><button type="button" class="secondary" onclick="printAIResult('jobAIOutput','AI Career Document')">Print / Save as PDF</button><button type="button" class="secondary" onclick="downloadAIResult('jobAIOutput','AI-Career-Document.txt')">Download text</button></div><div id="jobAIOutput" class="notice" aria-live="polite">Your cover letter or interview preparation will appear here.</div></div>
 <p class="small">Sign in and confirm your Career Profile. Each AI service has its own separate consent checkbox above its button. You can also start from a job card; if consent is missing, this section will open so you can approve that specific service.</p>
 </section>
 
@@ -2297,7 +2299,7 @@ async function generateStandaloneJobAI(action){
  if(!hasAIConsent(action))return msg("jobAIOutput","Please give consent for this specific AI service before continuing.","error");
  const button=$(action==="cover_letter"?"standaloneCoverButton":"standaloneInterviewButton");if(button)button.disabled=true;
  msg("jobAIOutput",action==="cover_letter"?"Generating your tailored cover letter...":"Preparing interview questions and answer frameworks...");
- try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});msg("jobAIOutput",result+"\n\nPlease verify every detail before using this result.","good");await loadAIHistory();}
+ try{const result=await callAITool(action,jobId,{output_language:$("jobAIOutputLanguage").value});renderAIResult("jobAIOutput",result+"\n\nPlease verify every detail before using this result.",action==="cover_letter"?"AI Cover Letter":"Interview Preparation Guide");await loadAIHistory();}
  catch(e){msg("jobAIOutput","AI generation failed: "+(e.message||"Please try again."),"error");}
  finally{if(button)button.disabled=false;}
 }
@@ -2931,10 +2933,40 @@ async function generateAITool(action,jobId,button,statusBox){
  catch(error){show("AI generation failed: "+(error?.message||"Unknown error. Please try again."),true);}
  finally{if(button){button.disabled=false;button.textContent=originalText;button.removeAttribute("aria-busy");}}
 }
+
+function escapeAIHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function aiTextToDocumentHtml(text,title){
+ const lines=String(text||"").replace(/\r\n?/g,"\n").split("\n");let html="",listType="",paragraph=[];
+ const flush=()=>{if(paragraph.length){html+="<p>"+paragraph.map(escapeAIHtml).join("<br>")+"</p>";paragraph=[];}};
+ const close=()=>{if(listType){html+=listType==="ol"?"</ol>":"</ul>";listType="";}};
+ for(const raw of lines){const line=raw.trim();if(!line){flush();close();continue;}
+  const h=line.match(/^(#{1,3})\s+(.+)$/),bh=line.match(/^\*\*(.{2,100})\*\*:?$/),n=line.match(/^\d+[.)]\s+(.+)$/),b=line.match(/^[-*•]\s+(.+)$/);
+  if(h||bh){flush();close();const level=h?h[1].length:(html?"2":"1"),content=h?h[2]:bh[1].replace(/:$/,"");html+="<h"+level+">"+escapeAIHtml(content)+"</h"+level+">";}
+  else if(n||b){flush();const wanted=n?"ol":"ul";if(listType!==wanted){close();html+=wanted==="ol"?"<ol>":"<ul>";listType=wanted;}html+="<li>"+escapeAIHtml(n?n[1]:b[1])+"</li>";}
+  else{close();paragraph.push(line.replace(/\*\*(.*?)\*\*/g,"$1"));}
+ }
+ flush();close();return "<h1>"+escapeAIHtml(title||"AI Career Report")+"</h1>"+(html||"<p>No document content.</p>");
+}
+function renderAIResult(outputId,text,title){
+ const box=$(outputId);if(!box)return;const content=String(text||"").trim();if(!content){box.textContent="No result was returned.";box.className="notice";return;}
+ const rtl=/[\u0590-\u08ff]/.test(content.slice(0,500));box.className="ai-document-preview";box.setAttribute("dir",rtl?"rtl":"ltr");box.innerHTML=aiTextToDocumentHtml(content,title);box.dataset.documentText=content;box.dataset.documentTitle=title||"AI Career Report";
+}
+function printAIResult(outputId,title){
+ const box=$(outputId),text=box?.dataset.documentText;if(!text)return alert("Generate an AI result first.");
+ const docTitle=title||box.dataset.documentTitle||"AI Career Report",rtl=/[\u0590-\u08ff]/.test(text.slice(0,500)),html=aiTextToDocumentHtml(text,docTitle),w=window.open("","_blank");
+ if(!w)return alert("Allow pop-ups to print or save this document as PDF.");
+ w.document.write("<!doctype html><html lang='"+(rtl?"ar":"en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+escapeAIHtml(docTitle)+"</title><style>@page{size:A4;margin:18mm}body{color:#172033;font:11pt/1.7 Georgia,'Times New Roman',serif;max-width:180mm;margin:0 auto;overflow-wrap:anywhere}body[dir=rtl]{font-family:Tahoma,Arial,serif;text-align:right}h1{font:700 22pt/1.3 Arial,sans-serif;color:#17365d;border-bottom:2px solid #dce5f0;padding-bottom:10pt;margin:0 0 18pt}h2{font:700 14pt/1.4 Arial,sans-serif;color:#174f75;margin:20pt 0 7pt;break-after:avoid}h3{font:700 12pt Arial,sans-serif;color:#28536f;break-after:avoid}p{margin:7pt 0}ul,ol{padding-inline-start:22pt}li{margin:4pt 0}p,li{orphans:3;widows:3}</style></head><body dir='"+(rtl?"rtl":"ltr")+"'>"+html+"</body></html>");
+ w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
+function downloadAIResult(outputId,filename){
+ const box=$(outputId),text=box?.dataset.documentText;if(!text)return alert("Generate an AI result first.");
+ const blob=new Blob([text],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename||"AI-Career-Report.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 async function generateStandaloneAI(action,buttonId){
  if(!["career_advisor","cv_builder"].includes(action))return;
  const outputId=action==="cv_builder"?"aiCvOutput":"standaloneOutput",output=$(outputId),button=buttonId?$(buttonId):null;
- const show=(message,isError=false)=>{if(output){output.textContent=message;output.className="notice"+(isError?" error":"");}};
+ const show=(message,isError=false)=>{if(!output)return;if(!isError&&action==="career_advisor"&&String(message).length>120){renderAIResult(outputId,message,"Career Advisor Report");return;}output.textContent=message;output.className="notice"+(isError?" error":"");};
  if(!requireUser()){show("Please sign in before using this AI tool.",true);return;}
  if(!hasAIConsent(action)){show("Please give consent in this AI service section before continuing.",true);return;}
  if(action==="career_advisor"&&!$("advisorQuestion")?.value.trim()){show("Enter your career question first.",true);$("advisorQuestion")?.focus();return;}

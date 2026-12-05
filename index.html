@@ -160,6 +160,28 @@ main>section#home.tab-active{display:block!important}
 .account-launcher{position:fixed;inset-inline-end:18px;bottom:114px;z-index:30;width:48px;height:48px;min-width:48px;padding:0;border:1px solid #35c995;border-radius:14px;background:linear-gradient(145deg,#183b4a,#10263b);color:#eafff8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;cursor:pointer}
 .account-launcher:hover{background:#176451;transform:translateY(-2px)}
 
+/* Keep the sign-in action distinct from the PWA install action on every viewport.
+   The account control must remain a header button and must never inherit the floating
+   launcher layout from older UI rules. */
+header .header-actions > #accountLauncher{
+ position:static!important;inset:auto!important;bottom:auto!important;right:auto!important;left:auto!important;
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ width:auto!important;min-width:132px;height:42px;min-height:42px;padding:0 13px;
+ flex:0 0 auto;align-items:center;justify-content:center;gap:8px;
+ border-radius:11px;white-space:nowrap;font-size:13px;
+}
+header .header-actions > #installAppButton{
+ position:static!important;display:inline-flex;flex:0 0 auto;visibility:visible;
+ width:auto;min-width:76px;white-space:nowrap;
+}
+header .header-actions > #accountLauncher[hidden],
+header .header-actions > #installAppButton[hidden]{display:none!important;}
+@media(max-width:700px){
+ header .header-actions > #accountLauncher{min-width:112px;height:40px;min-height:40px;padding:0 10px;font-size:12px}
+}
+@media(max-width:380px){
+ header .header-actions > #accountLauncher{min-width:105px;padding:0 8px;font-size:11px}
+}
 /* Header controls follow the active theme with a soft translucent surface */
 .header-actions .language-short,
 .header-actions .account-launcher{
@@ -259,7 +281,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </nav>
 <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch theme">☀️ Light</button>
 <div class="header-actions">
- <button id="installAppButton" class="install-app-button" type="button" aria-label="Install Global Career AI" title="Install Global Career AI">↓ <span>Install</span></button>
+ <button id="installAppButton" class="install-app-button" type="button" aria-label="Install Global Career AI app" title="Install Global Career AI app">↓ <span>Install app</span></button>
  <div class="site-language" id="siteLanguagePicker">
   <button id="siteLanguageShort" class="language-short" type="button" aria-label="Choose website language" aria-controls="siteLanguage" aria-expanded="false" onclick="toggleLanguagePicker()">EN</button>
   <select id="siteLanguage" aria-label="Website language"><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ja">日本語</option></select>

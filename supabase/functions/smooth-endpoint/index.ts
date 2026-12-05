@@ -572,7 +572,6 @@ function keywordRelevance(job: any, keyword: string): number {
     if (candidates.length) {
       const titleAlias = candidates.find(alias => containsSearchPhrase(title, alias));
       const tagAlias = candidates.find(alias => containsSearchPhrase(tags, alias));
-      const bodyAlias = candidates.find(alias => containsSearchPhrase(description, alias));
       const modifiers = queryPhrase ? query.replace(queryPhrase, " ").split(/\s+/).filter(Boolean) : [];
       const modifierHits = modifiers.filter(term => containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term)).length;
       if (modifierHits < modifiers.length) return 0;

@@ -473,7 +473,7 @@ function keywordRoleAliases(keyword: string): string[] {
     [/\b(back end|backend developer|backend engineer)\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
     [/\b(data analyst|data analysis)\b/, ["data analyst", "data analysis", "business data analyst"]],
     [/\b(data scientist|data science)\b/, ["data scientist", "data science"]],
-    [/\b(licensed massage therapist","sports massage therapist","spa therapist","spa therapy","massage therapist","massage therapy","masseur","masseuse","beauty therapist","wellness therapist","clinical massage therapist"]],
+    [/\b(spa therapist|spa therapy|massage therapist|massage therapy|licensed massage therapist|sports massage therapist|masseur|masseuse)\b/, ["licensed massage therapist","sports massage therapist","spa therapist","spa therapy","massage therapist","massage therapy","masseur","masseuse","beauty therapist","wellness therapist","clinical massage therapist"]],
     [/\b(chef|cook|head chef|sous chef|pastry chef)\b/, ["chef","cook","head chef","sous chef","pastry chef","line cook","commis chef"]],
     [/\b(housekeeping|housekeeper|room attendant)\b/, ["housekeeping","housekeeper","room attendant","executive housekeeper","housekeeping supervisor"]],
     [/\b(front desk|receptionist|reception)\b/, ["front desk","receptionist","reception","guest service agent","front office agent"]],
@@ -538,7 +538,7 @@ function jobicySearchTag(keyword: string): string {
     // not just the first word typed by the user.
     return 'recreation,leisure,activities,"spa and recreation","sports and recreation","wellness manager","entertainment manager","animation manager"';
   }
-  if (/\b(spa therapist|massage therapist|masseur|masseuse)\b/.test(query)) {
+  if (/\b(spa therapist|spa therapy|massage therapist|massage therapy|licensed massage therapist|sports massage therapist|masseur|masseuse)\b/.test(query)) {
     return 'spa therapist,massage therapist,masseur,masseuse,wellness therapist';
   }
   if (/\b(hospitality|hotel operations|guest services)\b/.test(query)) {

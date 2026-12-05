@@ -539,7 +539,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 </section>
 
 <section class="panel" id="jobs">
-<h2>Global Job Finder</h2><p class="muted">Search global listings from connected sources. Visitors can preview matching opportunities; create an account to open full details and original application links.</p>
+<h2>Global Job Finder</h2><p class="muted">Search global job listings for free across connected sources. Browsing job details and opening original application links are free; an account is needed only for saving, tracking, and account features.</p>
 <div class="grid">
 <div style="grid-column:1/-1"><label for="careerField">Main career field</label><select id="careerField" onchange="updateCareerDepartments()"><option value="">Choose a career field</option><option value="engineering">Engineering & Construction</option><option value="healthcare">Healthcare & Wellness</option><option value="hospitality">Hospitality, Tourism & Recreation</option><option value="technology">Information Technology</option><option value="business">Business, Finance & Administration</option><option value="sales">Sales & Marketing</option><option value="education">Education & Research</option><option value="science">Science & Laboratory</option><option value="transport">Transport, Logistics & Supply Chain</option><option value="manufacturing">Manufacturing & Skilled Trades</option><option value="legal">Legal & Public Services</option><option value="creative">Media, Design & Creative</option><option value="agriculture">Agriculture & Environment</option><option value="customer">Customer Service & Support</option><option value="other">Other / General</option></select></div>
 <div><label for="careerDepartment">Department</label><select id="careerDepartment" disabled onchange="updateCareerSpecialties()"><option value="">Choose department first</option></select></div>
@@ -1247,9 +1247,9 @@ function translateSiteString(value){
  if(m){const t={ar:"عرض "+m[1]+"–"+m[2]+" من "+m[3]+" فرصة مطابقة",de:m[1]+"–"+m[2]+" von "+m[3]+" passenden Stellen werden angezeigt",fr:"Affichage de "+m[1]+" à "+m[2]+" sur "+m[3]+" offres correspondantes",es:"Mostrando "+m[1]+"–"+m[2]+" de "+m[3]+" oportunidades coincidentes",ja:m[3]+"件中"+m[1]+"～"+m[2]+"件の求人を表示"};return t[lang]||value;}
  m=value.match(/^Page (\d+) of (\d+)$/);
  if(m){const t={ar:"الصفحة "+m[1]+" من "+m[2],de:"Seite "+m[1]+" von "+m[2],fr:"Page "+m[1]+" sur "+m[2],es:"Página "+m[1]+" de "+m[2],ja:m[2]+"ページ中"+m[1]+"ページ目"};return t[lang]||value;}
- m=value.match(/^Found (\\d+) available opportunities\\. Free opportunities remaining: (.+)\\.$/);
+ m=value.match(/^Found (\d+) available opportunities\. Free opportunities remaining: (.+)\.$/);
  if(m){const t={ar:"تم العثور على "+m[1]+" فرصة متاحة. الفرص المجانية المتبقية: "+m[2]+".",de:m[1]+" verfügbare Stellen gefunden. Verbleibende kostenlose Stellen: "+m[2]+".",fr:m[1]+" offres disponibles trouvées. Offres gratuites restantes : "+m[2]+".",es:"Se encontraron "+m[1]+" oportunidades disponibles. Oportunidades gratuitas restantes: "+m[2]+".",ja:m[1]+"件の求人が見つかりました。残りの無料求人："+m[2]+"。"};return t[lang]||value;}
- m=value.match(/^Found (\\d+) matching opportunities\\. Limited visitor preview is active\\. Register or sign in to unlock full details and original application links\\.$/);
+ m=value.match(/^Found (\d+) matching opportunities\. Limited visitor preview is active\. Register or sign in to unlock full details and original application links\.$/);
  if(m){const t={ar:"تم العثور على "+m[1]+" فرصة مطابقة. أنت تستخدم معاينة الزائر المحدودة. سجّل حسابًا أو سجّل الدخول لعرض التفاصيل الكاملة وروابط التقديم الأصلية.",de:m[1]+" passende Stellen gefunden. Die eingeschränkte Besuchervorschau ist aktiv. Registrieren oder anmelden, um vollständige Details und Original-Bewerbungslinks freizuschalten.",fr:m[1]+" offres correspondantes trouvées. L’aperçu visiteur limité est actif. Inscrivez-vous ou connectez-vous pour afficher tous les détails et les liens de candidature d’origine.",es:"Se encontraron "+m[1]+" oportunidades coincidentes. La vista previa limitada para visitantes está activa. Regístrate o inicia sesión para ver todos los detalles y enlaces originales de solicitud.",ja:m[1]+"件の求人が見つかりました。ゲスト向けの限定プレビュー中です。登録またはログインすると詳細と元の応募リンクを確認できます。"};return t[lang]||value;}
  const prefixes={
   ar:{"Search error: ":"خطأ في البحث: ","AI generation failed: ":"فشل إنشاء المحتوى بالذكاء الاصطناعي: ","Could not load saved jobs: ":"تعذر تحميل الوظائف المحفوظة: ","Could not save job: ":"تعذر حفظ الوظيفة: ","CV extraction failed: ":"فشل استخراج السيرة الذاتية: ","Could not load applications: ":"تعذر تحميل طلبات التوظيف: ","Could not load AI history: ":"تعذر تحميل سجل الذكاء الاصطناعي: "},
@@ -2298,7 +2298,16 @@ window.applyToEmployerJob=applyToEmployerJob;
 
 function renderJobs(jobs){
  const box=$("results");box.innerHTML="";if(!jobs.length){
-  const note=document.createElement("p");note.textContent=currentUser?"No matching listings were found in the connected feeds. You can also search these platforms directly; their results open on the original platform.":"No matching listings were found in the connected feeds for this search.";
+  const note=document.createElement("p");
+  const emptyMessages={
+   en:"No matching listings are currently available in the connected feeds for this search. Some employer sources are withheld until written permission for commercial republication is confirmed. You can still search external job platforms directly; results open on the original platform.",
+   ar:"لا توجد حاليًا وظائف مطابقة في مصادر البحث المتصلة لهذا الاستعلام. بعض مصادر الشركات مستبعدة مؤقتًا لحين تأكيد إذن كتابي بإعادة نشر الوظائف تجاريًا. يمكنك البحث مباشرةً في منصات التوظيف الخارجية، وستُفتح النتائج على مواقعها الأصلية.",
+   de:"In den verbundenen Quellen sind derzeit keine passenden Stellen verfügbar. Einige Arbeitgeberquellen bleiben bis zur schriftlichen Genehmigung der kommerziellen Weiterveröffentlichung ausgeschlossen. Sie können externe Jobplattformen direkt durchsuchen.",
+   fr:"Aucune offre correspondante n’est actuellement disponible dans les sources connectées. Certaines sources d’employeurs restent exclues dans l’attente d’une autorisation écrite de republication commerciale. Vous pouvez consulter directement les plateformes d’emploi externes.",
+   es:"Actualmente no hay ofertas coincidentes en las fuentes conectadas. Algunas fuentes de empleadores están excluidas hasta confirmar el permiso escrito para la republicación comercial. También puedes buscar directamente en plataformas externas.",
+   ja:"接続された求人ソースには、現在この検索に一致する求人がありません。商用再掲載の書面による許可が確認されるまで、一部の企業ソースは除外されています。外部の求人サイトでも直接検索できます。"
+  };
+  note.textContent=emptyMessages[getActiveSiteLanguage()]||emptyMessages.en;
   const links=document.createElement("div");links.className="actions";
   const keyword=jobsSearchParams?.keyword||$("keyword").value.trim();
   const country=jobsSearchParams?.country||$("country").value.trim();

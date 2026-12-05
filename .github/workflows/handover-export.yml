@@ -4,7 +4,6 @@ on:
     branches: [handover-export-20261205]
 permissions:
   contents: read
-  actions: write
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -12,11 +11,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: handover-export-20261205
-      - name: Create complete source archive
+      - name: Create source archive outside artifact folder
         run: |
+          zip -qr /tmp/Global_Career_AI_COMPLETE_SOURCE.zip . -x '.git/*' 'dist/*' './dist/*'
           mkdir -p dist
-          zip -qr dist/Global_Career_AI_COMPLETE_SOURCE.zip . -x '.git/*' 'dist/*'
-          sha256sum dist/Global_Career_AI_COMPLETE_SOURCE.zip > dist/SHA256SUMS.txt
+          cp /tmp/Global_Career_AI_COMPLETE_SOURCE.zip dist/Global_Career_AI_COMPLETE_SOURCE.zip
+          cd dist
+          sha256sum Global_Career_AI_COMPLETE_SOURCE.zip > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Global-Career-AI-Complete-Source

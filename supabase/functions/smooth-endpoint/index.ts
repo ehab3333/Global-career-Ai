@@ -1652,8 +1652,12 @@ Deno.serve(async (req) => {
     }
 
     if (enabled.has("yubhub")) {
-      const roleQueries = keywordRoleAliases(keyword).length &&
-          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager|spa therapist|massage therapist|masseur|masseuse)\b/i.test(normalizeSearchText(keyword))
+      const normalizedRoleQuery = normalizeSearchText(keyword);
+      const isSpaSearch = /\b(spa therapist|spa therapy|massage therapist|masseur|masseuse)\b/i.test(normalizedRoleQuery);
+      const roleQueries = isSpaSearch
+        ? ["spa therapist", "massage therapist", "wellness therapist"]
+        : keywordRoleAliases(keyword).length &&
+          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizedRoleQuery)
         ? ["recreation", "leisure", "activities", "spa"]
         : [keyword];
       for (const roleQuery of [...new Set(roleQueries)].slice(0, 2)) {

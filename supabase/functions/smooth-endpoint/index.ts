@@ -473,7 +473,7 @@ function keywordRoleAliases(keyword: string): string[] {
     [/\b(back end|backend developer|backend engineer)\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
     [/\b(data analyst|data analysis)\b/, ["data analyst", "data analysis", "business data analyst"]],
     [/\b(data scientist|data science)\b/, ["data scientist", "data science"]],
-    [/\b(spa therapist|spa therapy|massage therapist|masseur|masseuse)\b/, ["spa therapist","spa therapy","massage therapist","masseur","masseuse","beauty therapist","wellness therapist"]],
+    [/\b(licensed massage therapist","sports massage therapist","spa therapist","spa therapy","massage therapist","massage therapy","masseur","masseuse","beauty therapist","wellness therapist","clinical massage therapist"]],
     [/\b(chef|cook|head chef|sous chef|pastry chef)\b/, ["chef","cook","head chef","sous chef","pastry chef","line cook","commis chef"]],
     [/\b(housekeeping|housekeeper|room attendant)\b/, ["housekeeping","housekeeper","room attendant","executive housekeeper","housekeeping supervisor"]],
     [/\b(front desk|receptionist|reception)\b/, ["front desk","receptionist","reception","guest service agent","front office agent"]],
@@ -576,7 +576,10 @@ function keywordRelevance(job: any, keyword: string): number {
       const modifiers = queryPhrase ? query.replace(queryPhrase, " ").split(/\s+/).filter(Boolean) : [];
       const modifierHits = modifiers.filter(term => containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term)).length;
       if (modifierHits < modifiers.length) return 0;
-      return (titleAlias ? 180 : tagAlias ? 115 : bodyAlias ? 58 : 0) + Math.min(24, (titleAlias ?? tagAlias ?? bodyAlias ?? "").length) + modifierHits * 7;
+      // Description-only role mentions are too noisy for occupation searches.
+      // Require the requested role in the title or structured tags/category.
+      if (!titleAlias && !tagAlias) return 0;
+      return (titleAlias ? 180 : 115) + Math.min(24, (titleAlias ?? tagAlias ?? "").length) + modifierHits * 7;
     }
   }
 
@@ -1664,7 +1667,7 @@ Deno.serve(async (req) => {
 
     if (enabled.has("yubhub")) {
       const normalizedRoleQuery = normalizeSearchText(keyword);
-      const isSpaSearch = /\b(spa therapist|spa therapy|massage therapist|masseur|masseuse)\b/i.test(normalizedRoleQuery);
+      const isSpaSearch = /\b(spa therapist|spa therapy|massage therapist|massage therapy|licensed massage therapist|sports massage therapist|masseur|masseuse)\b/i.test(normalizedRoleQuery);
       const roleQueries = isSpaSearch
         ? ["spa therapist", "massage therapist", "wellness therapist"]
         : keywordRoleAliases(keyword).length &&

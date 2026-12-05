@@ -1876,7 +1876,7 @@ Deno.serve(async (req) => {
     const cacheCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data: cachedRows, error: cacheError } = await admin
       .from("jobs")
-      .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at,source_published_at")
+      .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at,source_published_at,created_at")
       .eq("status", "active")
       .eq("moderation_status", "clear")
       .gte("last_seen_at", cacheCutoff)
@@ -1907,6 +1907,7 @@ Deno.serve(async (req) => {
           is_remote: row.is_remote === true,
           posted: row.source_published_at,
           source_published_at: row.source_published_at,
+          created_at: row.created_at,
           _cached_id: row.id,
           _last_seen_at: row.last_seen_at,
         };
@@ -1925,6 +1926,7 @@ Deno.serve(async (req) => {
             isValidHttpUrl(job.url) &&
             ((job.location && normalizeSearchText(job.location) !== "not specified") || job.is_remote)) &&
           job._relevance > 0 &&
+          isWithinDateRange(job) &&
           countryMatch(job, country) &&
           experienceMatch(job, experience);
       });

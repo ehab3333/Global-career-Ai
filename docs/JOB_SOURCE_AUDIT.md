@@ -288,3 +288,91 @@ Third-party discovery reference (not legal authorization): https://github.com/Me
 5. Repair sync metadata recording so `last_sync_at` and `last_sync_count` accurately represent completed validated fetches, not merely database rows.
 6. Audit all remaining government discovery rows individually. Their presence in the 110-row registry is not proof of an API, legal reuse or a tested integration.
 
+
+
+---
+
+## 2026-12-05 automated audit update (15:44 Africa/Cairo)
+
+### Production code reconciliation — verified in this run
+
+- Supabase Edge Function `smooth-endpoint`: **ACTIVE, version 138**.
+- Entrypoint `index.ts` in Supabase and GitHub was fetched in full and compared byte-for-byte: **exact match**.
+- Both copies contain **85,103 characters**. GitHub blob SHA: `4e76ab73b5aac5ef56796fdb2d4a2c6195212ecd`. Supabase deployment digest: `f6777a29f371cc574c22d91db2fd523a8e32d039ba7cdd8805f2ecc6b0c72198`.
+- Important configuration finding: the currently active deployment reports `verify_jwt=false`. This differs from the earlier v100 snapshot recorded in the prior audit (which reported `verify_jwt=true`). No deployment/configuration change was made. Review this security setting deliberately before any future deployment; do not infer that the older v100 configuration is still current.
+- No source code was deployed or changed in this run.
+
+### Current registry snapshot
+
+Read-only query of `public.job_sources`:
+- Registry rows: **110**
+- Enabled rows: **11**
+- `connected`: **6**
+- `approval_required`: **32**
+- `discovery`: **67**
+- The status buckets above account for 105 rows; the remaining 5 rows have other/null status values and must be retained and classified individually. A registry row or enabled flag is not proof of a validated successful feed.
+- The registry schema includes country_code, integration_method, source_url, terms_url, is_enabled, sync_status, last_sync_at, last_sync_count, source_class, source_identity_status, source_review_note and source_reviewed_at. Several records still have null sync timestamps/counts; those fields cannot be treated as a successful-run history.
+
+### Live public endpoint checks in this run
+
+| Source / endpoint | HTTP and payload evidence | Jobs / apply URLs | Classification |
+|---|---|---|---|
+| Ashby public board — Linear: https://api.ashbyhq.com/posting-api/job-board/linear | HTTP 200; JSON object with jobs array; fields include id, title, publishedAt, isListed, jobUrl and applyUrl | Multiple returned postings; original Ashby job and application URLs present. Payload includes old publication dates, so freshness/closure must be checked before activation. | Public documented endpoint is technically validated for this board. Public exposure must honor listed-only rules; unlisted postings must not be displayed. Reuse terms still require employer/vendor review. |
+| Lever public postings — Spotify: https://api.lever.co/v0/postings/spotify?mode=json | HTTP 200; JSON array; records include id, text, createdAt, country, workplaceType, hostedUrl and applyUrl | Multiple postings with original Lever-hosted and apply URLs. | Technically validated for this board only; confirm current vendor/employer reuse terms and keep per-board integration. |
+| Jobicy public API: https://jobicy.com/api/jobs?count=5 | Web retrieval returned an access/internal error; no HTTP success or payload validation was available through this test channel. | Not counted as a new successful test in this run. | Existing integration remains in registry; this run did not revalidate it. Official documentation states public API access, commercial product/job-board use, source attribution, canonical source URL preservation, caching, and a minimum one-hour interval between sync passes. Follow current documented limits and retry-after on 429. |
+
+Ashby API documentation: https://developers.ashbyhq.com/reference/jobpostinglist — it explicitly says unlisted postings should not be publicly displayed and recommends `listedOnly=true` for public exposure. Do not confuse this authenticated management API permission model with the public per-board posting endpoint.
+
+Jobicy documentation and fair-use rules:
+- https://jobicy.com/jobs-rss-feed
+- https://github.com/Jobicy/remote-jobs-api
+The repository code license does not transfer ownership of third-party job data. Public-feed attribution and original Jobicy URLs must be preserved. Do not poll more frequently than the published schedule permits.
+
+Arbeitnow terms: https://www.arbeitnow.com/terms/ — the API is supplied as-is and may be revoked; the terms require a backlink to Arbeitnow.com. Preserve source attribution and original application URL.
+
+### Database jobs snapshot
+
+Read-only grouping by `source_name,status`, ordered by row count, returned the following active-status rows (snapshot at query time; counts are stored records, not fresh API-test counts):
+
+| Source | Active rows | Apply URL reachable | Not found | Latest last_seen_at (UTC) |
+|---|---:|---:|---:|---|
+| Arbeitnow | 1,233 | 1,197 | 13 | 2026-12-05 13:32 |
+| Jobicy | 452 | 417 | 23 | 2026-12-05 13:33 |
+| Himalayas | 375 | 367 | 0 | 2026-12-05 13:32 |
+| Sweden JobAd Links | 116 | 116 | 0 | 2026-12-04 16:34 |
+| YubHub | 78 | 71 | 1 | 2026-12-05 11:15 |
+| Sweden Platsbanken | 77 | 63 | 1 | 2026-12-04 16:34 |
+| USAJOBS | 63 | 63 | 0 | 2026-12-05 09:27 |
+| Marriott Careers | 54 | 54 | 0 | 2026-12-04 13:54 |
+| Remote OK | 40 | 24 | 0 | 2026-12-05 13:32 |
+| Hilton Careers | 29 | 29 | 0 | 2026-12-04 13:54 |
+| Lever - Spotify | 25 | 10 | 0 | 2026-12-05 13:32 |
+| Accor Careers | 25 | 25 | 0 | 2026-12-04 13:54 |
+| Germany Karriere.NRW Open Data | 9 | 6 | 0 | 2026-12-04 20:17 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 2026-12-03 16:19 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 2026-12-04 16:22 |
+| Ashby - Deepgram | 3 | 3 | 0 | 2026-12-03 16:19 |
+| Ashby - Vetcove | 2 | 2 | 0 | 2026-12-03 16:19 |
+| Ashby - Goodie AI | 1 | 1 | 0 | 2026-12-03 16:19 |
+
+These 18 groups total 2,593 active rows; 2,452 are marked reachable and 38 not_found in this displayed subset. Other sources/statuses may exist outside this top-30 grouped query. Reachable means the stored link-check status, not a guarantee that the vacancy remains open today. Greenhouse - Stripe currently has 7 active rows but zero apply URLs marked reachable; keep its approval gate and do not expose those rows until authorization and link validation are resolved.
+
+### Outstanding source classification / safety work
+
+- Do not activate the 32 approval-required records until the required employer/vendor permission, partner agreement, API key or documented licence is obtained.
+- Keep employer career pages such as Marriott, Hilton and Accor in the “official application links only” category unless a documented feed/API and reuse permission are established. The existence of a public career page is not a scraping licence.
+- Keep Ashby and Lever as employer-board-specific integrations. Validate each board independently; do not infer that one tested board validates every board slug. Exclude unlisted jobs and preserve the employer's original job/apply URLs.
+- Jobicy is a documented public API suitable for job discovery products under its current fair-use rules, but public API listings may use a source URL rather than a direct ATS apply URL. The optional commercial API has different access/cost behavior; do not call it without an approved key and budget.
+- Arbeitnow API usage requires backlink/source attribution under its current terms.
+- Government discovery records remain unapproved until official API/feed documentation and reuse terms are verified individually. Do not use unofficial reverse-engineered endpoints as production integrations.
+- The current production function was reconciled with GitHub, but this run did not execute an authenticated end-to-end user search, TypeScript/Deno test suite, all 110 endpoint probes, full apply-link recheck, or complete duplicate/freshness/country/language/remote audit.
+
+### Required access / next gates
+
+1. A short-lived authorized user JWT or an approved authenticated invocation path is required for an end-to-end search test. Do not send passwords or service-role secrets.
+2. Obtain vendor/employer approval and credentials where the source is classified approval_required.
+3. Review why the live function currently reports `verify_jwt=false`; no change was made in this audit.
+4. Continue source-by-source testing of all remaining discovery and employer-board records, recording actual HTTP status, payload schema, valid jobs, original application URLs, country/work mode, count, and timestamp before changing any source status.
+5. Run a full link recheck and duplicate/freshness analysis before treating stored active rows as currently valid vacancies.
+
+**No database rows, job records, user data, quotas, subscriptions, source enablement flags, or Edge Function code/configuration were modified in this audit.**

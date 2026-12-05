@@ -1461,7 +1461,7 @@ async function searchJobs(page=1){
   const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
   $("resultsSummary").textContent=`Showing ${data.from||0}–${data.to||0} of ${data.total||0} matching opportunities`;
   renderJobsPagination();
-  msg("searchMessage",data.access==="guest_preview"?`Found ${data.total??lastJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links. Sources: ${(data.sources||[]).join(", ")||"none"}.`:`Found ${data.total??lastJobs.length} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${(data.sources||[]).join(", ")||"none"}.`,"good");
+  const foundCount=Number(data.total??lastJobs.length)||0;const sourceSummary=(data.sources||[]).join(", ")||"none";const guestMessage=foundCount?`Found ${foundCount} matching opportunities. Browsing full job details and applying are free; sign in only to save or track jobs. Sources: ${sourceSummary}.`:`No matching listings were found in the connected sources. Try the external job-search links below; signing in will not change these results. Sources checked: ${sourceSummary}.`;msg("searchMessage",data.access==="guest_preview"?guestMessage:`Found ${foundCount} available opportunities. Free opportunities remaining: ${remaining}. Sources: ${sourceSummary}.`,"good");
   if(data.warnings?.length)$("searchMessage").textContent+=" Some sources were temporarily unavailable; results include listings successfully retrieved.";
  }catch(e){let reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")reason=detail.message||"Too many searches. Please wait before trying again.";}catch{}}msg("searchMessage","Search error: "+reason,"error");}
  finally{clearTimeout(searchTimeout);b.disabled=false;}
@@ -1511,18 +1511,23 @@ function renderJobs(jobs){
   for(const [label,url] of [["Search LinkedIn Jobs",li.toString()],["Search Indeed Jobs",indeed.toString()]]){
    const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.className="button secondary";a.textContent=label;links.append(a);
   }
-  if(currentUser)box.append(note,links);else box.append(note);return;
+  box.append(note,links);return;
 }
  for(const j of jobs){
   if(!currentUser){
    const card=document.createElement("article");card.className="job preview-job";
    const title=document.createElement("h3");title.textContent=j.title||"Untitled opportunity";
    const meta=document.createElement("p");meta.textContent=[j.company||"Employer not specified",j.location||j.country||"Location not specified",j.is_remote?"Remote":""].filter(Boolean).join(" · ");
-   const desc=document.createElement("p");desc.textContent=(j.description||"").replace(/<[^>]*>/g," ").slice(0,220);
    const source=document.createElement("p");source.className="small";source.textContent="Source: "+(j.source||"Connected job source");
-   const cta=document.createElement("button");cta.type="button";cta.className="secondary";cta.textContent="Register to view details and apply";
-   cta.onclick=()=>{msg("authMessage","Create an account or sign in to unlock full job details and original application links.");$("account").scrollIntoView({behavior:"smooth",block:"start"});};
-   card.append(title,meta,desc,source,cta);box.append(card);continue;
+   const description=document.createElement("details");description.className="job-trust";
+   const descriptionSummary=document.createElement("summary");descriptionSummary.textContent="View full job description";
+   const fullDescription=document.createElement("p");fullDescription.textContent=(j.description||"Description not provided by source").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+   description.append(descriptionSummary,fullDescription);
+   const applyUrl=j.apply_url||j.url||j.source_url;
+   const apply=document.createElement("a");apply.href=safeUrl(applyUrl);apply.target="_blank";apply.rel="noopener noreferrer";apply.className="button green";apply.textContent="View original job & apply";
+   card.append(title,meta,source,description);
+   if(apply.href&&apply.href!=="#")card.append(apply);
+   box.append(card);continue;
   }
   const originalApplyUrl=j.apply_url||j.url||j.source_url;
   if(!originalApplyUrl||safeUrl(originalApplyUrl)==="#")continue;

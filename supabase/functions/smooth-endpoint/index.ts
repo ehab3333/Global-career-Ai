@@ -473,6 +473,16 @@ function keywordRoleAliases(keyword: string): string[] {
     [/\b(back end|backend developer|backend engineer)\b/, ["backend", "back end", "back end developer", "backend developer", "backend engineer"]],
     [/\b(data analyst|data analysis)\b/, ["data analyst", "data analysis", "business data analyst"]],
     [/\b(data scientist|data science)\b/, ["data scientist", "data science"]],
+    [/\b(spa therapist|spa therapy|massage therapist|masseur|masseuse)\b/, ["spa therapist","spa therapy","massage therapist","masseur","masseuse","beauty therapist","wellness therapist"]],
+    [/\b(chef|cook|head chef|sous chef|pastry chef)\b/, ["chef","cook","head chef","sous chef","pastry chef","line cook","commis chef"]],
+    [/\b(housekeeping|housekeeper|room attendant)\b/, ["housekeeping","housekeeper","room attendant","executive housekeeper","housekeeping supervisor"]],
+    [/\b(front desk|receptionist|reception)\b/, ["front desk","receptionist","reception","guest service agent","front office agent"]],
+    [/\b(waiter|waitress|server|food and beverage)\b/, ["waiter","waitress","server","food and beverage","f&b attendant","restaurant server"]],
+    [/\b(maintenance technician|maintenance engineer|technician)\b/, ["maintenance technician","maintenance engineer","technician","facilities technician"]],
+    [/\b(sales representative|sales executive|business development)\b/, ["sales representative","sales executive","business development","account executive","sales manager"]],
+    [/\b(nurse|registered nurse|nursing)\b/, ["nurse","registered nurse","staff nurse","nursing","clinical nurse"]],
+    [/\b(teacher|educator|instructor)\b/, ["teacher","educator","instructor","school teacher","classroom teacher"]],
+    [/\b(driver|delivery driver|chauffeur)\b/, ["driver","delivery driver","chauffeur","truck driver","bus driver"]],
     [/\b(project manager|project management)\b/, ["project manager", "project management", "project lead"]],
     [/\b(operations manager|operations management)\b/, ["operations manager", "operations management", "operations lead"]],
     [/\b(marketing manager|digital marketing)\b/, ["marketing manager", "digital marketing", "marketing specialist"]],
@@ -546,59 +556,38 @@ function containsSearchPhrase(field: string, phrase: string): boolean {
 function keywordRelevance(job: any, keyword: string): number {
   const query = normalizeSearchText(keyword);
   if (!query) return 0;
-
   const title = normalizeSearchText(job.title);
-  const tags = normalizeSearchText([...(job.tags ?? []), ...(job.type ?? [])].join(" "));
-  const searchableFields = [title, tags].filter(Boolean);
-
-  // Match the adjective "recreational" to "recreation", but avoid engineering jobs
-  // where "recreational" describes the product rather than the job function.
-  if (/\brecreat(?:ion|ional)\b/.test(title) &&
-      !/\b(engineering|technology)\b/.test(tags)) return 145;
-  if (!searchableFields.length) return 0;
+  const tags = normalizeSearchText([...(Array.isArray(job.tags) ? job.tags : [job.tags ?? ""]), ...(Array.isArray(job.type) ? job.type : [job.type ?? ""]), job.department ?? "", job.team ?? "", job.category ?? ""].join(" "));
+  const description = normalizeSearchText(job.description ?? "");
+  const searchable = [title, tags, description].filter(Boolean);
+  if (!searchable.length) return 0;
 
   const aliases = keywordRoleAliases(keyword);
   if (aliases.length) {
-    // The query may use one industry term while the vacancy uses a recognized synonym.
-    // Example: "recreation" can match "Leisure Manager" or "Activities Manager".
     const queryPhrase = aliases.find(alias => containsSearchPhrase(query, alias));
-    if (!queryPhrase) return 0;
-
-    const matchedTitleAliases = aliases.filter(alias => containsSearchPhrase(title, alias));
-    const matchedTagAliases = aliases.filter(alias => containsSearchPhrase(tags, alias));
-    if (!matchedTitleAliases.length && !matchedTagAliases.length) return 0;
-
-    const modifiers = query
-      .replace(queryPhrase, " ")
-      .split(/\s+/)
-      .filter(Boolean);
-    if (modifiers.some(term =>
-      !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-    )) return 0;
-
-    const bestTitleAlias = matchedTitleAliases[0] ?? "";
-    const bestTagAlias = matchedTagAliases[0] ?? "";
-    return (bestTitleAlias ? 125 : 88) +
-      Math.min(20, bestTitleAlias.length) +
-      modifiers.length * 8;
+    const candidates = aliases.filter(alias => searchable.some(field => containsSearchPhrase(field, alias)));
+    if (candidates.length) {
+      const titleAlias = candidates.find(alias => containsSearchPhrase(title, alias));
+      const tagAlias = candidates.find(alias => containsSearchPhrase(tags, alias));
+      const bodyAlias = candidates.find(alias => containsSearchPhrase(description, alias));
+      const modifiers = queryPhrase ? query.replace(queryPhrase, " ").split(/\s+/).filter(Boolean) : [];
+      const modifierHits = modifiers.filter(term => containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term)).length;
+      if (modifierHits < modifiers.length) return 0;
+      return (titleAlias ? 180 : tagAlias ? 115 : bodyAlias ? 58 : 0) + Math.min(24, (titleAlias ?? tagAlias ?? bodyAlias ?? "").length) + modifierHits * 7;
+    }
   }
 
-  const stopWords = new Set([
-    "a", "an", "and", "at", "for", "from", "in", "of", "on", "or",
-    "the", "to", "with", "der", "die", "das", "und", "im", "mit",
-  ]);
+  const stopWords = new Set(["a","an","and","at","for","from","in","of","on","or","the","to","with","der","die","das","und","im","mit","de","la","le","el","y","en"]);
   const terms = query.split(/\s+/).filter(term => term.length > 1 && !stopWords.has(term));
   if (!terms.length) return 0;
-
-  // For non-aliased searches, require every meaningful keyword in the title or tags.
   const titleHits = terms.filter(term => containsSearchPhrase(title, term)).length;
   const tagHits = terms.filter(term => containsSearchPhrase(tags, term)).length;
-  if (terms.some(term =>
-    !containsSearchPhrase(title, term) && !containsSearchPhrase(tags, term)
-  )) return 0;
-
-  return 60 + titleHits * 12 + tagHits * 7 +
-    (containsSearchPhrase(title, query) ? 20 : 0);
+  const bodyHits = terms.filter(term => containsSearchPhrase(description, term)).length;
+  const matched = new Set(terms.filter(term => containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term))).size;
+  const coverage = matched / terms.length;
+  if (!titleHits && !tagHits) return 0;
+  if (coverage < (terms.length === 1 ? 1 : 0.66)) return 0;
+  return 72 + titleHits * 24 + tagHits * 13 + bodyHits * 4 + (containsSearchPhrase(title, query) ? 35 : 0) + Math.round(coverage * 12);
 }
 function countryMatch(job: any, country: string): boolean {
   if (!country) return true;
@@ -1532,8 +1521,7 @@ Deno.serve(async (req) => {
   try {
     const { data: sources, error: sourceError } = await admin
       .from("job_sources")
-      .select("name,source_url,sync_status")
-      .eq("is_enabled", true);
+      .select("name,source_url,sync_status,is_enabled");
 
     if (sourceError) throw sourceError;
 
@@ -1544,7 +1532,8 @@ Deno.serve(async (req) => {
     );
     const enabled = new Set(
       (sources ?? [])
-        .filter((s: any) => String(s.sync_status ?? "").toLowerCase() !== "approval_required")
+        .filter((s: any) => s.is_enabled === true &&
+          ["connected", "active"].includes(String(s.sync_status ?? "").toLowerCase()))
         .map((s: any) => String(s.name).toLowerCase()),
     );
 
@@ -1678,7 +1667,7 @@ Deno.serve(async (req) => {
     // after its individual registry row has been explicitly enabled/reviewed.
     for (const row of sources ?? []) {
       const sourceName = clean(row.name, 200);
-      if (!sourceName.toLowerCase().startsWith("ashby - ")) continue;
+      if (!sourceName.toLowerCase().startsWith("ashby - ") || !enabled.has(sourceName.toLowerCase())) continue;
       try {
         const boardUrl = new URL(String(row.source_url ?? ""));
         if (boardUrl.hostname.toLowerCase() !== "jobs.ashbyhq.com") {

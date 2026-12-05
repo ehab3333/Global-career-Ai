@@ -1,0 +1,1454 @@
+{
+  "indexes": [
+    {
+      "name": "admin_audit_logs_actor_user_id_idx",
+      "table": "admin_audit_logs",
+      "definition": "CREATE INDEX admin_audit_logs_actor_user_id_idx ON public.admin_audit_logs USING btree (actor_user_id)"
+    },
+    {
+      "name": "admin_audit_logs_created_at_idx",
+      "table": "admin_audit_logs",
+      "definition": "CREATE INDEX admin_audit_logs_created_at_idx ON public.admin_audit_logs USING btree (created_at DESC)"
+    },
+    {
+      "name": "admin_audit_logs_pkey",
+      "table": "admin_audit_logs",
+      "definition": "CREATE UNIQUE INDEX admin_audit_logs_pkey ON public.admin_audit_logs USING btree (id)"
+    },
+    {
+      "name": "admin_audit_logs_target_user_id_idx",
+      "table": "admin_audit_logs",
+      "definition": "CREATE INDEX admin_audit_logs_target_user_id_idx ON public.admin_audit_logs USING btree (target_user_id)"
+    },
+    {
+      "name": "ai_generation_history_job_id_idx",
+      "table": "ai_generation_history",
+      "definition": "CREATE INDEX ai_generation_history_job_id_idx ON public.ai_generation_history USING btree (job_id)"
+    },
+    {
+      "name": "ai_generation_history_pkey",
+      "table": "ai_generation_history",
+      "definition": "CREATE UNIQUE INDEX ai_generation_history_pkey ON public.ai_generation_history USING btree (id)"
+    },
+    {
+      "name": "ai_generation_history_user_date_idx",
+      "table": "ai_generation_history",
+      "definition": "CREATE INDEX ai_generation_history_user_date_idx ON public.ai_generation_history USING btree (user_id, created_at DESC)"
+    },
+    {
+      "name": "applications_job_id_fk_idx",
+      "table": "applications",
+      "definition": "CREATE INDEX applications_job_id_fk_idx ON public.applications USING btree (job_id)"
+    },
+    {
+      "name": "applications_pkey",
+      "table": "applications",
+      "definition": "CREATE UNIQUE INDEX applications_pkey ON public.applications USING btree (id)"
+    },
+    {
+      "name": "applications_user_created_idx",
+      "table": "applications",
+      "definition": "CREATE INDEX applications_user_created_idx ON public.applications USING btree (user_id, created_at DESC)"
+    },
+    {
+      "name": "applications_user_idx",
+      "table": "applications",
+      "definition": "CREATE INDEX applications_user_idx ON public.applications USING btree (user_id)"
+    },
+    {
+      "name": "applications_user_job_unique",
+      "table": "applications",
+      "definition": "CREATE UNIQUE INDEX applications_user_job_unique ON public.applications USING btree (user_id, job_id) WHERE (job_id IS NOT NULL)"
+    },
+    {
+      "name": "candidate_consents_candidate_user_id_idx",
+      "table": "candidate_consents",
+      "definition": "CREATE INDEX candidate_consents_candidate_user_id_idx ON public.candidate_consents USING btree (candidate_user_id)"
+    },
+    {
+      "name": "candidate_consents_pkey",
+      "table": "candidate_consents",
+      "definition": "CREATE UNIQUE INDEX candidate_consents_pkey ON public.candidate_consents USING btree (id)"
+    },
+    {
+      "name": "candidate_consents_request_id_key",
+      "table": "candidate_consents",
+      "definition": "CREATE UNIQUE INDEX candidate_consents_request_id_key ON public.candidate_consents USING btree (request_id)"
+    },
+    {
+      "name": "candidate_contact_requests_candidate_status_idx",
+      "table": "candidate_contact_requests",
+      "definition": "CREATE INDEX candidate_contact_requests_candidate_status_idx ON public.candidate_contact_requests USING btree (candidate_user_id, status, created_at DESC)"
+    },
+    {
+      "name": "candidate_contact_requests_employer_job_id_idx",
+      "table": "candidate_contact_requests",
+      "definition": "CREATE INDEX candidate_contact_requests_employer_job_id_idx ON public.candidate_contact_requests USING btree (employer_job_id)"
+    },
+    {
+      "name": "candidate_contact_requests_org_status_idx",
+      "table": "candidate_contact_requests",
+      "definition": "CREATE INDEX candidate_contact_requests_org_status_idx ON public.candidate_contact_requests USING btree (organization_id, status, created_at DESC)"
+    },
+    {
+      "name": "candidate_contact_requests_pkey",
+      "table": "candidate_contact_requests",
+      "definition": "CREATE UNIQUE INDEX candidate_contact_requests_pkey ON public.candidate_contact_requests USING btree (id)"
+    },
+    {
+      "name": "candidate_contact_requests_requested_by_idx",
+      "table": "candidate_contact_requests",
+      "definition": "CREATE INDEX candidate_contact_requests_requested_by_idx ON public.candidate_contact_requests USING btree (requested_by)"
+    },
+    {
+      "name": "candidate_disclosure_audit_candidate_created_idx",
+      "table": "candidate_disclosure_audit",
+      "definition": "CREATE INDEX candidate_disclosure_audit_candidate_created_idx ON public.candidate_disclosure_audit USING btree (candidate_user_id, created_at DESC)"
+    },
+    {
+      "name": "candidate_disclosure_audit_disclosed_by_idx",
+      "table": "candidate_disclosure_audit",
+      "definition": "CREATE INDEX candidate_disclosure_audit_disclosed_by_idx ON public.candidate_disclosure_audit USING btree (disclosed_by)"
+    },
+    {
+      "name": "candidate_disclosure_audit_organization_id_idx",
+      "table": "candidate_disclosure_audit",
+      "definition": "CREATE INDEX candidate_disclosure_audit_organization_id_idx ON public.candidate_disclosure_audit USING btree (organization_id)"
+    },
+    {
+      "name": "candidate_disclosure_audit_pkey",
+      "table": "candidate_disclosure_audit",
+      "definition": "CREATE UNIQUE INDEX candidate_disclosure_audit_pkey ON public.candidate_disclosure_audit USING btree (id)"
+    },
+    {
+      "name": "candidate_disclosure_audit_request_id_idx",
+      "table": "candidate_disclosure_audit",
+      "definition": "CREATE INDEX candidate_disclosure_audit_request_id_idx ON public.candidate_disclosure_audit USING btree (request_id)"
+    },
+    {
+      "name": "candidate_visibility_settings_pkey",
+      "table": "candidate_visibility_settings",
+      "definition": "CREATE UNIQUE INDEX candidate_visibility_settings_pkey ON public.candidate_visibility_settings USING btree (user_id)"
+    },
+    {
+      "name": "career_profiles_pkey",
+      "table": "career_profiles",
+      "definition": "CREATE UNIQUE INDEX career_profiles_pkey ON public.career_profiles USING btree (user_id)"
+    },
+    {
+      "name": "employer_complaint_audit_actor_user_id_idx",
+      "table": "employer_complaint_audit",
+      "definition": "CREATE INDEX employer_complaint_audit_actor_user_id_idx ON public.employer_complaint_audit USING btree (actor_user_id)"
+    },
+    {
+      "name": "employer_complaint_audit_complaint_idx",
+      "table": "employer_complaint_audit",
+      "definition": "CREATE INDEX employer_complaint_audit_complaint_idx ON public.employer_complaint_audit USING btree (complaint_id, created_at DESC)"
+    },
+    {
+      "name": "employer_complaint_audit_pkey",
+      "table": "employer_complaint_audit",
+      "definition": "CREATE UNIQUE INDEX employer_complaint_audit_pkey ON public.employer_complaint_audit USING btree (id)"
+    },
+    {
+      "name": "employer_complaints_employer_job_id_idx",
+      "table": "employer_complaints",
+      "definition": "CREATE INDEX employer_complaints_employer_job_id_idx ON public.employer_complaints USING btree (employer_job_id)"
+    },
+    {
+      "name": "employer_complaints_org_created_idx",
+      "table": "employer_complaints",
+      "definition": "CREATE INDEX employer_complaints_org_created_idx ON public.employer_complaints USING btree (organization_id, created_at DESC)"
+    },
+    {
+      "name": "employer_complaints_pkey",
+      "table": "employer_complaints",
+      "definition": "CREATE UNIQUE INDEX employer_complaints_pkey ON public.employer_complaints USING btree (id)"
+    },
+    {
+      "name": "employer_complaints_reporter_created_idx",
+      "table": "employer_complaints",
+      "definition": "CREATE INDEX employer_complaints_reporter_created_idx ON public.employer_complaints USING btree (reporter_user_id, created_at DESC)"
+    },
+    {
+      "name": "employer_complaints_reviewed_by_idx",
+      "table": "employer_complaints",
+      "definition": "CREATE INDEX employer_complaints_reviewed_by_idx ON public.employer_complaints USING btree (reviewed_by)"
+    },
+    {
+      "name": "employer_complaints_status_created_idx",
+      "table": "employer_complaints",
+      "definition": "CREATE INDEX employer_complaints_status_created_idx ON public.employer_complaints USING btree (status, created_at DESC)"
+    },
+    {
+      "name": "employer_job_applications_candidate_created_idx",
+      "table": "employer_job_applications",
+      "definition": "CREATE INDEX employer_job_applications_candidate_created_idx ON public.employer_job_applications USING btree (candidate_user_id, created_at DESC)"
+    },
+    {
+      "name": "employer_job_applications_employer_job_id_candidate_user_id_key",
+      "table": "employer_job_applications",
+      "definition": "CREATE UNIQUE INDEX employer_job_applications_employer_job_id_candidate_user_id_key ON public.employer_job_applications USING btree (employer_job_id, candidate_user_id)"
+    },
+    {
+      "name": "employer_job_applications_job_created_idx",
+      "table": "employer_job_applications",
+      "definition": "CREATE INDEX employer_job_applications_job_created_idx ON public.employer_job_applications USING btree (employer_job_id, created_at DESC)"
+    },
+    {
+      "name": "employer_job_applications_pkey",
+      "table": "employer_job_applications",
+      "definition": "CREATE UNIQUE INDEX employer_job_applications_pkey ON public.employer_job_applications USING btree (id)"
+    },
+    {
+      "name": "employer_jobs_created_by_idx",
+      "table": "employer_jobs",
+      "definition": "CREATE INDEX employer_jobs_created_by_idx ON public.employer_jobs USING btree (created_by)"
+    },
+    {
+      "name": "employer_jobs_org_status_created_idx",
+      "table": "employer_jobs",
+      "definition": "CREATE INDEX employer_jobs_org_status_created_idx ON public.employer_jobs USING btree (organization_id, status, created_at DESC)"
+    },
+    {
+      "name": "employer_jobs_pkey",
+      "table": "employer_jobs",
+      "definition": "CREATE UNIQUE INDEX employer_jobs_pkey ON public.employer_jobs USING btree (id)"
+    },
+    {
+      "name": "employer_jobs_review_queue_idx",
+      "table": "employer_jobs",
+      "definition": "CREATE INDEX employer_jobs_review_queue_idx ON public.employer_jobs USING btree (status, created_at DESC)"
+    },
+    {
+      "name": "employer_members_organization_id_user_id_key",
+      "table": "employer_members",
+      "definition": "CREATE UNIQUE INDEX employer_members_organization_id_user_id_key ON public.employer_members USING btree (organization_id, user_id)"
+    },
+    {
+      "name": "employer_members_pkey",
+      "table": "employer_members",
+      "definition": "CREATE UNIQUE INDEX employer_members_pkey ON public.employer_members USING btree (id)"
+    },
+    {
+      "name": "employer_members_user_status_idx",
+      "table": "employer_members",
+      "definition": "CREATE INDEX employer_members_user_status_idx ON public.employer_members USING btree (user_id, member_status)"
+    },
+    {
+      "name": "employer_org_review_queue_idx",
+      "table": "employer_organizations",
+      "definition": "CREATE INDEX employer_org_review_queue_idx ON public.employer_organizations USING btree (verification_status, created_at DESC)"
+    },
+    {
+      "name": "employer_organizations_created_by_idx",
+      "table": "employer_organizations",
+      "definition": "CREATE INDEX employer_organizations_created_by_idx ON public.employer_organizations USING btree (created_by)"
+    },
+    {
+      "name": "employer_organizations_pkey",
+      "table": "employer_organizations",
+      "definition": "CREATE UNIQUE INDEX employer_organizations_pkey ON public.employer_organizations USING btree (id)"
+    },
+    {
+      "name": "employer_review_audit_actor_user_id_idx",
+      "table": "employer_review_audit",
+      "definition": "CREATE INDEX employer_review_audit_actor_user_id_idx ON public.employer_review_audit USING btree (actor_user_id)"
+    },
+    {
+      "name": "employer_review_audit_entity_idx",
+      "table": "employer_review_audit",
+      "definition": "CREATE INDEX employer_review_audit_entity_idx ON public.employer_review_audit USING btree (entity_type, entity_id, created_at DESC)"
+    },
+    {
+      "name": "employer_review_audit_pkey",
+      "table": "employer_review_audit",
+      "definition": "CREATE UNIQUE INDEX employer_review_audit_pkey ON public.employer_review_audit USING btree (id)"
+    },
+    {
+      "name": "employer_terms_acceptances_org_user_version_key",
+      "table": "employer_terms_acceptances",
+      "definition": "CREATE UNIQUE INDEX employer_terms_acceptances_org_user_version_key ON public.employer_terms_acceptances USING btree (organization_id, user_id, terms_version)"
+    },
+    {
+      "name": "employer_terms_acceptances_pkey",
+      "table": "employer_terms_acceptances",
+      "definition": "CREATE UNIQUE INDEX employer_terms_acceptances_pkey ON public.employer_terms_acceptances USING btree (id)"
+    },
+    {
+      "name": "employer_terms_acceptances_user_id_idx",
+      "table": "employer_terms_acceptances",
+      "definition": "CREATE INDEX employer_terms_acceptances_user_id_idx ON public.employer_terms_acceptances USING btree (user_id)"
+    },
+    {
+      "name": "free_opportunity_claims_job_id_fk_idx",
+      "table": "free_opportunity_claims",
+      "definition": "CREATE INDEX free_opportunity_claims_job_id_fk_idx ON public.free_opportunity_claims USING btree (job_id)"
+    },
+    {
+      "name": "free_opportunity_claims_pkey",
+      "table": "free_opportunity_claims",
+      "definition": "CREATE UNIQUE INDEX free_opportunity_claims_pkey ON public.free_opportunity_claims USING btree (user_id, job_id)"
+    },
+    {
+      "name": "free_opportunity_claims_user_idx",
+      "table": "free_opportunity_claims",
+      "definition": "CREATE INDEX free_opportunity_claims_user_idx ON public.free_opportunity_claims USING btree (user_id, claimed_at DESC)"
+    },
+    {
+      "name": "free_opportunity_usage_pkey",
+      "table": "free_opportunity_usage",
+      "definition": "CREATE UNIQUE INDEX free_opportunity_usage_pkey ON public.free_opportunity_usage USING btree (user_id)"
+    },
+    {
+      "name": "job_link_check_history_job_checked_idx",
+      "table": "job_link_check_history",
+      "definition": "CREATE INDEX job_link_check_history_job_checked_idx ON public.job_link_check_history USING btree (job_id, checked_at DESC)"
+    },
+    {
+      "name": "job_link_check_history_pkey",
+      "table": "job_link_check_history",
+      "definition": "CREATE UNIQUE INDEX job_link_check_history_pkey ON public.job_link_check_history USING btree (id)"
+    },
+    {
+      "name": "job_listing_reports_created_at_idx",
+      "table": "job_listing_reports",
+      "definition": "CREATE INDEX job_listing_reports_created_at_idx ON public.job_listing_reports USING btree (created_at DESC)"
+    },
+    {
+      "name": "job_listing_reports_job_id_idx",
+      "table": "job_listing_reports",
+      "definition": "CREATE INDEX job_listing_reports_job_id_idx ON public.job_listing_reports USING btree (job_id)"
+    },
+    {
+      "name": "job_listing_reports_pkey",
+      "table": "job_listing_reports",
+      "definition": "CREATE UNIQUE INDEX job_listing_reports_pkey ON public.job_listing_reports USING btree (id)"
+    },
+    {
+      "name": "job_listing_reports_reporter_user_id_idx",
+      "table": "job_listing_reports",
+      "definition": "CREATE INDEX job_listing_reports_reporter_user_id_idx ON public.job_listing_reports USING btree (reporter_user_id)"
+    },
+    {
+      "name": "job_listing_reports_reviewed_by_idx",
+      "table": "job_listing_reports",
+      "definition": "CREATE INDEX job_listing_reports_reviewed_by_idx ON public.job_listing_reports USING btree (reviewed_by)"
+    },
+    {
+      "name": "job_listing_reports_status_created_idx",
+      "table": "job_listing_reports",
+      "definition": "CREATE INDEX job_listing_reports_status_created_idx ON public.job_listing_reports USING btree (status, created_at DESC)"
+    },
+    {
+      "name": "job_moderation_audit_actor_user_id_idx",
+      "table": "job_moderation_audit",
+      "definition": "CREATE INDEX job_moderation_audit_actor_user_id_idx ON public.job_moderation_audit USING btree (actor_user_id)"
+    },
+    {
+      "name": "job_moderation_audit_job_created_idx",
+      "table": "job_moderation_audit",
+      "definition": "CREATE INDEX job_moderation_audit_job_created_idx ON public.job_moderation_audit USING btree (job_id, created_at DESC)"
+    },
+    {
+      "name": "job_moderation_audit_pkey",
+      "table": "job_moderation_audit",
+      "definition": "CREATE UNIQUE INDEX job_moderation_audit_pkey ON public.job_moderation_audit USING btree (id)"
+    },
+    {
+      "name": "job_moderation_audit_report_id_idx",
+      "table": "job_moderation_audit",
+      "definition": "CREATE INDEX job_moderation_audit_report_id_idx ON public.job_moderation_audit USING btree (report_id)"
+    },
+    {
+      "name": "job_sources_name_lower_uniq",
+      "table": "job_sources",
+      "definition": "CREATE UNIQUE INDEX job_sources_name_lower_uniq ON public.job_sources USING btree (lower(name))"
+    },
+    {
+      "name": "job_sources_pkey",
+      "table": "job_sources",
+      "definition": "CREATE UNIQUE INDEX job_sources_pkey ON public.job_sources USING btree (id)"
+    },
+    {
+      "name": "jobs_company_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_company_idx ON public.jobs USING btree (company_name)"
+    },
+    {
+      "name": "jobs_country_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_country_idx ON public.jobs USING btree (country)"
+    },
+    {
+      "name": "jobs_employer_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_employer_idx ON public.jobs USING btree (employer)"
+    },
+    {
+      "name": "jobs_employment_type_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_employment_type_idx ON public.jobs USING btree (employment_type)"
+    },
+    {
+      "name": "jobs_experience_level_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_experience_level_idx ON public.jobs USING btree (experience_level)"
+    },
+    {
+      "name": "jobs_last_seen_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_last_seen_idx ON public.jobs USING btree (last_seen_at)"
+    },
+    {
+      "name": "jobs_moderation_status_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_moderation_status_idx ON public.jobs USING btree (moderation_status) WHERE (moderation_status <> 'clear'::text)"
+    },
+    {
+      "name": "jobs_pkey",
+      "table": "jobs",
+      "definition": "CREATE UNIQUE INDEX jobs_pkey ON public.jobs USING btree (id)"
+    },
+    {
+      "name": "jobs_remote_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_remote_idx ON public.jobs USING btree (is_remote)"
+    },
+    {
+      "name": "jobs_salary_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_salary_idx ON public.jobs USING btree (salary_min, salary_max)"
+    },
+    {
+      "name": "jobs_skills_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_skills_idx ON public.jobs USING gin (skills)"
+    },
+    {
+      "name": "jobs_source_external_id_unique",
+      "table": "jobs",
+      "definition": "CREATE UNIQUE INDEX jobs_source_external_id_unique ON public.jobs USING btree (source_name, source_job_id) WHERE (source_job_id IS NOT NULL)"
+    },
+    {
+      "name": "jobs_status_country_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_status_country_idx ON public.jobs USING btree (status, country)"
+    },
+    {
+      "name": "jobs_status_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_status_idx ON public.jobs USING btree (status)"
+    },
+    {
+      "name": "jobs_title_idx",
+      "table": "jobs",
+      "definition": "CREATE INDEX jobs_title_idx ON public.jobs USING btree (job_title)"
+    },
+    {
+      "name": "notifications_pkey",
+      "table": "notifications",
+      "definition": "CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)"
+    },
+    {
+      "name": "notifications_user_id_fk_idx",
+      "table": "notifications",
+      "definition": "CREATE INDEX notifications_user_id_fk_idx ON public.notifications USING btree (user_id)"
+    },
+    {
+      "name": "profiles_pkey",
+      "table": "profiles",
+      "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+    },
+    {
+      "name": "saved_jobs_job_id_fk_idx",
+      "table": "saved_jobs",
+      "definition": "CREATE INDEX saved_jobs_job_id_fk_idx ON public.saved_jobs USING btree (job_id)"
+    },
+    {
+      "name": "saved_jobs_pkey",
+      "table": "saved_jobs",
+      "definition": "CREATE UNIQUE INDEX saved_jobs_pkey ON public.saved_jobs USING btree (id)"
+    },
+    {
+      "name": "saved_jobs_user_created_idx",
+      "table": "saved_jobs",
+      "definition": "CREATE INDEX saved_jobs_user_created_idx ON public.saved_jobs USING btree (user_id, created_at DESC)"
+    },
+    {
+      "name": "saved_jobs_user_id_job_id_key",
+      "table": "saved_jobs",
+      "definition": "CREATE UNIQUE INDEX saved_jobs_user_id_job_id_key ON public.saved_jobs USING btree (user_id, job_id)"
+    },
+    {
+      "name": "saved_jobs_user_idx",
+      "table": "saved_jobs",
+      "definition": "CREATE INDEX saved_jobs_user_idx ON public.saved_jobs USING btree (user_id)"
+    },
+    {
+      "name": "subscriptions_pkey",
+      "table": "subscriptions",
+      "definition": "CREATE UNIQUE INDEX subscriptions_pkey ON public.subscriptions USING btree (id)"
+    },
+    {
+      "name": "subscriptions_user_id_uq",
+      "table": "subscriptions",
+      "definition": "CREATE UNIQUE INDEX subscriptions_user_id_uq ON public.subscriptions USING btree (user_id)"
+    },
+    {
+      "name": "subscriptions_user_idx",
+      "table": "subscriptions",
+      "definition": "CREATE INDEX subscriptions_user_idx ON public.subscriptions USING btree (user_id)"
+    }
+  ],
+  "functions": [
+    {
+      "args": "p_days integer",
+      "name": "expire_stale_jobs",
+      "schema": "private",
+      "returns": "integer",
+      "definition": "CREATE OR REPLACE FUNCTION private.expire_stale_jobs(p_days integer DEFAULT 30)\n RETURNS integer\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_expired integer := 0;\nBEGIN\n  IF p_days IS NULL OR p_days < 1 OR p_days > 365 THEN\n    RAISE EXCEPTION 'p_days must be between 1 and 365';\n  END IF;\n\n  UPDATE public.jobs AS j\n  SET status = 'expired',\n      updated_at = pg_catalog.now()\n  WHERE j.status = 'active'\n    AND j.last_seen_at IS NOT NULL\n    AND j.last_seen_at < pg_catalog.now() - pg_catalog.make_interval(days => p_days);\n\n  GET DIAGNOSTICS v_expired = ROW_COUNT;\n  RETURN v_expired;\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid",
+      "name": "has_active_employer_entitlement",
+      "schema": "private",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION private.has_active_employer_entitlement(p_organization_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select exists (\n    select 1\n    from private.employer_subscriptions s\n    join public.employer_organizations o on o.id = s.organization_id\n    where s.organization_id = p_organization_id\n      and o.verification_status = 'verified'\n      and s.status in ('active','trialing')\n      and s.current_period_end is not null\n      and s.current_period_end > pg_catalog.now()\n  );\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_terms_accepted boolean",
+      "name": "accept_employer_terms",
+      "schema": "public",
+      "returns": "uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.accept_employer_terms(p_organization_id uuid, p_terms_accepted boolean)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth', 'pg_temp'\nAS $function$\ndeclare\n  v_user_id uuid := auth.uid();\n  v_acceptance_id uuid;\n  v_terms_version constant text := '2026-12-03-v1';\n  v_terms_text constant text := 'ENGLISH DECLARATION: The company confirms that its identity, details, vacancies and advertisements are accurate, complete and not misleading. The company accepts responsibility, as provided by applicable law, for fraud, manipulation, impersonation or misleading conduct by the company and its representatives or recruiters. The company must never request or collect money, fees, commissions, gifts or any benefit from an applicant in exchange for applying, interviewing, being accepted, receiving a job or speeding up recruitment. Fake vacancies, impersonation, unauthorized use of another entity name or logo, and concealment of material job conditions are prohibited. The company must not request passwords, verification codes, bank details or unnecessary documents, or misuse, sell or share candidate data without a lawful basis. The company must respect privacy, employment, recruitment, anti-fraud and data-protection laws applicable to its activities. Unlawful discrimination, harassment, threats and extortion are prohibited. The company must promptly report account compromise, fraud or misuse connected with its account. Global Career AI may review reports, investigate suspected violations, restrict, suspend or terminate access, and refer matters to competent authorities where legally appropriate. Use of the platform does not release the company from legal obligations. The company remains responsible for violations legally attributable to it. The company authorizes Global Career AI to retain an electronic record of the accepting account, company, acceptance time, and the exact declaration text and version for complaint review or legal proceedings as permitted by law. The person accepting confirms they are authorized to bind the company. ARABIC DECLARATION: تقر الشركة بصحة واكتمال بياناتها والوظائف والإعلانات، وعدم تضليل المتقدمين. وتتحمل الشركة، وفق القانون، مسؤولية الاحتيال أو التلاعب أو انتحال الصفة أو التضليل الصادر عنها أو عن ممثليها ومسؤولي التوظيف التابعين لها. يُحظر طلب أو تحصيل أي أموال أو رسوم أو عمولات أو هدايا أو منفعة من المتقدم، مباشرة أو بالواسطة، مقابل التقديم أو المقابلة أو القبول أو التوظيف أو تسريع إجراءاته. يُحظر نشر وظائف وهمية أو انتحال صفة جهة أو استخدام اسم أو شعار دون تصريح أو إخفاء شروط جوهرية للوظيفة. يُحظر طلب كلمات المرور أو رموز التحقق أو البيانات البنكية أو المستندات غير الضرورية، كما يُحظر إساءة استخدام بيانات المرشحين أو بيعها أو مشاركتها دون سند قانوني. تلتزم الشركة باحترام الخصوصية وقوانين العمل والتوظيف ومكافحة الاحتيال وحماية البيانات ذات الصلة. يُحظر التمييز غير المشروع أو التحرش أو التهديد أو الابتزاز. تلتزم الشركة بالإبلاغ فورًا عن اختراق الحساب أو الاحتيال أو إساءة الاستخدام المرتبطة به. يجوز للمنصة مراجعة البلاغات والتحقيق واتخاذ إجراءات التقييد أو التعليق أو إنهاء الوصول، وإحالة الوقائع للجهات المختصة عند الاقتضاء القانوني. لا يعفي استخدام المنصة الشركة من مسؤولياتها القانونية، وتظل مسؤولة عن المخالفات التي تثبت نسبتها إليها وفق القانون. توافق الشركة على احتفاظ Global Career AI بسجل إلكتروني يتضمن هوية الحساب والشركة ووقت الموافقة ونص التعهد وإصداره، لاستخدامه في مراجعة الشكاوى أو النزاعات أو الإجراءات القانونية وفق القانون. ويقر الشخص الموافق بأن لديه صلاحية الموافقة نيابة عن الشركة.';\nbegin\n  if v_user_id is null then raise exception 'Authentication required' using errcode='42501'; end if;\n  if p_terms_accepted is distinct from true then raise exception 'Company declaration acceptance is required' using errcode='23514'; end if;\n  if not exists (select 1 from public.employer_members m where m.organization_id=p_organization_id and m.user_id=v_user_id and m.member_status='active') then\n    raise exception 'Active company membership is required' using errcode='42501';\n  end if;\n  insert into public.employer_terms_acceptances (organization_id,user_id,terms_version,terms_text,acceptance_method)\n  values (p_organization_id,v_user_id,v_terms_version,v_terms_text,'existing_company_reacceptance')\n  on conflict (organization_id,user_id,terms_version) do nothing\n  returning id into v_acceptance_id;\n  if v_acceptance_id is null then\n    select id into v_acceptance_id from public.employer_terms_acceptances\n    where organization_id=p_organization_id and user_id=v_user_id and terms_version=v_terms_version;\n  end if;\n  return v_acceptance_id;\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_actor_user_id uuid, p_claim_id uuid",
+      "name": "acquire_employer_trial_claim",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.acquire_employer_trial_claim(p_organization_id uuid, p_actor_user_id uuid, p_claim_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_claim uuid;\nbegin\n  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then\n    raise exception 'Service role required' using errcode = '42501';\n  end if;\n  if p_organization_id is null or p_actor_user_id is null or p_claim_id is null then\n    raise exception 'Organization, actor and claim are required' using errcode = '22023';\n  end if;\n  if not exists (\n    select 1\n    from public.employer_members m\n    join public.employer_organizations o on o.id = m.organization_id\n    join public.employer_terms_acceptances t\n      on t.organization_id = o.id\n     and t.user_id = p_actor_user_id\n     and t.terms_version = '2026-12-03-v1'\n    where m.organization_id = p_organization_id\n      and m.user_id = p_actor_user_id\n      and m.member_status = 'active'\n      and m.member_role in ('owner','admin')\n      and o.verification_status = 'verified'\n  ) then\n    raise exception 'Verified organization, declaration and owner/admin membership required'\n      using errcode = '42501';\n  end if;\n  if exists (\n    select 1 from private.employer_subscriptions s\n    where s.organization_id = p_organization_id\n  ) then\n    return pg_catalog.jsonb_build_object('acquired',false,'reason','previous_subscription');\n  end if;\n\n  insert into private.employer_trial_claims (\n    organization_id, claim_id, claim_status, reserved_until\n  ) values (\n    p_organization_id, p_claim_id, 'reserved', pg_catalog.now() + interval '24 hours'\n  )\n  on conflict (organization_id) do update\n    set claim_id = excluded.claim_id,\n        claim_status = 'reserved',\n        reserved_until = excluded.reserved_until,\n        stripe_checkout_session_id = null,\n        created_at = pg_catalog.now(),\n        consumed_at = null\n    where private.employer_trial_claims.claim_status = 'released'\n       or (\n         private.employer_trial_claims.claim_status = 'reserved'\n         and private.employer_trial_claims.reserved_until <= pg_catalog.now()\n         and private.employer_trial_claims.stripe_checkout_session_id is null\n       )\n  returning claim_id into v_claim;\n\n  return pg_catalog.jsonb_build_object('acquired',v_claim = p_claim_id);\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_complaint_id uuid, p_organization_id uuid, p_actor_user_id uuid, p_note text",
+      "name": "admin_link_employer_complaint",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_link_employer_complaint(p_complaint_id uuid, p_organization_id uuid, p_actor_user_id uuid, p_note text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth', 'pg_temp'\nAS $function$\ndeclare\n  v_complaint public.employer_complaints%rowtype;\n  v_company public.employer_organizations%rowtype;\nbegin\n  if p_actor_user_id is null or not exists(select 1 from auth.users where id=p_actor_user_id) then\n    raise exception 'Valid administrator identity is required' using errcode='42501';\n  end if;\n  if length(btrim(coalesce(p_note,''))) < 8 or length(p_note)>2000 then\n    raise exception 'Document why this company record is being linked' using errcode='23514';\n  end if;\n  select * into v_complaint from public.employer_complaints where id=p_complaint_id for update;\n  if not found then raise exception 'Complaint not found' using errcode='P0002'; end if;\n  select * into v_company from public.employer_organizations where id=p_organization_id;\n  if not found then raise exception 'Company record not found' using errcode='P0002'; end if;\n  if lower(btrim(v_complaint.company_name)) not in (lower(btrim(v_company.legal_name)),lower(btrim(v_company.display_name))) then\n    raise exception 'The reported company name does not exactly match the selected legal or public company name. Verify identity before linking.' using errcode='23514';\n  end if;\n  update public.employer_complaints set organization_id=p_organization_id,updated_at=now() where id=p_complaint_id;\n  insert into public.employer_complaint_audit\n    (complaint_id,actor_user_id,action,previous_status,new_status,note)\n  values (p_complaint_id,p_actor_user_id,'link_company_record',v_complaint.status,v_complaint.status,btrim(p_note));\n  return jsonb_build_object('ok',true,'complaint_id',p_complaint_id,'organization_id',p_organization_id);\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_complaint_id uuid, p_actor_user_id uuid, p_new_status text, p_company_action text, p_resolution_note text",
+      "name": "admin_review_employer_complaint",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_review_employer_complaint(p_complaint_id uuid, p_actor_user_id uuid, p_new_status text, p_company_action text, p_resolution_note text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth', 'pg_temp'\nAS $function$\ndeclare\n  v_complaint public.employer_complaints%rowtype;\n  v_previous_company_status text;\n  v_new_company_status text;\n  v_previous_status text;\nbegin\n  if p_actor_user_id is null or not exists (select 1 from auth.users where id=p_actor_user_id) then\n    raise exception 'Valid administrator identity is required' using errcode='42501';\n  end if;\n  if p_new_status not in ('under_review','resolved','dismissed') then\n    raise exception 'Invalid complaint status' using errcode='22023';\n  end if;\n  if p_company_action not in ('none','suspend_company','reinstate_company') then\n    raise exception 'Invalid company action' using errcode='22023';\n  end if;\n  if length(btrim(coalesce(p_resolution_note,''))) < 8 or length(p_resolution_note) > 2000 then\n    raise exception 'A documented review note of 8 to 2000 characters is required' using errcode='23514';\n  end if;\n\n  select * into v_complaint from public.employer_complaints\n  where id=p_complaint_id for update;\n  if not found then raise exception 'Complaint not found' using errcode='P0002'; end if;\n  v_previous_status := v_complaint.status;\n  v_previous_company_status := null;\n  v_new_company_status := null;\n\n  if p_company_action in ('suspend_company','reinstate_company') then\n    if v_complaint.organization_id is null then\n      raise exception 'This complaint is not linked to a verified company record. Link and verify the company before applying company-level action.' using errcode='23514';\n    end if;\n    select verification_status into v_previous_company_status\n      from public.employer_organizations where id=v_complaint.organization_id for update;\n    if p_company_action='suspend_company' then\n      if v_previous_company_status='suspended' then\n        raise exception 'Company is already suspended' using errcode='23514';\n      end if;\n      update public.employer_organizations\n        set verification_status='suspended', verification_notes=left(btrim(p_resolution_note),2000), updated_at=now()\n        where id=v_complaint.organization_id;\n      update public.employer_jobs\n        set status='paused', updated_at=now()\n        where organization_id=v_complaint.organization_id and status='published';\n      v_new_company_status := 'suspended';\n    else\n      if p_new_status <> 'dismissed' then\n        raise exception 'Company reinstatement requires a dismissed or unsubstantiated complaint' using errcode='23514';\n      end if;\n      if exists (\n        select 1 from public.employer_complaints c\n        where c.organization_id=v_complaint.organization_id\n          and c.id<>p_complaint_id\n          and c.status in ('pending_review','under_review')\n      ) then\n        raise exception 'Other open complaints exist for this company. Resolve them before requesting reverification.' using errcode='23514';\n      end if;\n      update public.employer_organizations\n        set verification_status='pending', verification_notes=left('Reinstatement requested after complaint review: '||btrim(p_resolution_note),2000), updated_at=now()\n        where id=v_complaint.organization_id;\n      v_new_company_status := 'pending';\n    end if;\n  end if;\n\n  update public.employer_complaints\n    set status=p_new_status, reviewed_by=p_actor_user_id, reviewed_at=now(),\n        resolution_note=btrim(p_resolution_note), updated_at=now()\n    where id=p_complaint_id;\n\n  insert into public.employer_complaint_audit\n    (complaint_id,actor_user_id,action,previous_status,new_status,company_previous_status,company_new_status,note)\n  values\n    (p_complaint_id,p_actor_user_id,p_company_action,v_previous_status,p_new_status,\n     v_previous_company_status,v_new_company_status,btrim(p_resolution_note));\n\n  return jsonb_build_object(\n    'ok',true,'complaint_id',p_complaint_id,'status',p_new_status,\n    'company_action',p_company_action,'company_previous_status',v_previous_company_status,\n    'company_new_status',v_new_company_status\n  );\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_entity_type text, p_entity_id uuid, p_decision text, p_note text, p_actor_user_id uuid",
+      "name": "admin_review_employer_entity",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_review_employer_entity(p_entity_type text, p_entity_id uuid, p_decision text, p_note text, p_actor_user_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_previous text;\n  v_next text;\n  v_org_id uuid;\n  v_action text;\nbegin\n  if p_actor_user_id is null then\n    raise exception 'A review actor is required.';\n  end if;\n  if length(coalesce(p_note,'')) > 2000 then\n    raise exception 'Review note is too long.';\n  end if;\n\n  if p_entity_type = 'organization' then\n    if p_decision not in ('verify','reject','suspend') then\n      raise exception 'Invalid company decision.';\n    end if;\n    select verification_status into v_previous\n      from public.employer_organizations where id = p_entity_id for update;\n    if not found then raise exception 'Company not found.'; end if;\n    v_next := case p_decision when 'verify' then 'verified' when 'reject' then 'rejected' else 'suspended' end;\n    update public.employer_organizations\n      set verification_status = v_next,\n          verification_notes = nullif(btrim(coalesce(p_note,'')), ''),\n          updated_at = now()\n      where id = p_entity_id;\n    v_action := case p_decision when 'verify' then 'company_verified' when 'reject' then 'company_rejected' else 'company_suspended' end;\n    if p_decision = 'suspend' then\n      update public.employer_jobs set status='paused', updated_at=now()\n      where organization_id=p_entity_id and status='published';\n    end if;\n  elsif p_entity_type = 'job' then\n    if p_decision not in ('publish','reject') then\n      raise exception 'Invalid job decision.';\n    end if;\n    select status, organization_id into v_previous, v_org_id\n      from public.employer_jobs where id=p_entity_id for update;\n    if not found then raise exception 'Job not found.'; end if;\n    if p_decision='publish' then\n      if not exists(select 1 from public.employer_organizations where id=v_org_id and verification_status='verified') then\n        raise exception 'The company must be verified before publishing its job.';\n      end if;\n      v_next := 'published';\n      update public.employer_jobs set status='published', published_at=now(), updated_at=now()\n      where id=p_entity_id;\n      v_action := 'job_published';\n    else\n      v_next := 'rejected';\n      update public.employer_jobs set status='rejected', updated_at=now()\n      where id=p_entity_id;\n      v_action := 'job_rejected';\n    end if;\n  else\n    raise exception 'Invalid entity type.';\n  end if;\n\n  insert into public.employer_review_audit(\n    actor_user_id, entity_type, entity_id, action, previous_status, new_status, note\n  ) values (\n    p_actor_user_id, p_entity_type, p_entity_id, v_action, v_previous, v_next,\n    nullif(btrim(coalesce(p_note,'')), '')\n  );\n\n  return jsonb_build_object('ok',true,'entity_type',p_entity_type,'entity_id',p_entity_id,\n    'previous_status',v_previous,'new_status',v_next,'action',v_action);\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_report_id uuid, p_actor_user_id uuid, p_new_status text, p_resolution_note text, p_moderation_action text",
+      "name": "admin_review_job_report",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_review_job_report(p_report_id uuid, p_actor_user_id uuid, p_new_status text, p_resolution_note text, p_moderation_action text DEFAULT 'none'::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_report public.job_listing_reports%rowtype;\n  v_old_moderation text;\n  v_new_moderation text;\n  v_action text;\n  v_note text := pg_catalog.btrim(coalesce(p_resolution_note, ''));\nbegin\n  if p_report_id is null or p_actor_user_id is null then\n    raise exception 'Invalid report or actor.';\n  end if;\n  if p_new_status not in ('under_review','resolved','dismissed') then\n    raise exception 'Invalid report status.';\n  end if;\n  if p_moderation_action not in ('none','suspend','restore') then\n    raise exception 'Invalid moderation action.';\n  end if;\n  if p_new_status in ('resolved','dismissed') and pg_catalog.length(v_note) < 8 then\n    raise exception 'A resolution note of at least 8 characters is required.';\n  end if;\n\n  select * into v_report\n  from public.job_listing_reports\n  where id = p_report_id\n  for update;\n  if not found then raise exception 'Report not found.'; end if;\n  if v_report.job_id is null and p_moderation_action <> 'none' then\n    raise exception 'This report is not linked to a stored job; moderation action is unavailable.';\n  end if;\n  if p_moderation_action = 'suspend' and p_new_status <> 'resolved' then\n    raise exception 'A job can only be suspended when the report is resolved.';\n  end if;\n  if p_moderation_action = 'restore' and p_new_status <> 'dismissed' then\n    raise exception 'A job can only be restored when the report is dismissed.';\n  end if;\n\n  if v_report.job_id is not null then\n    select moderation_status into v_old_moderation\n    from public.jobs where id = v_report.job_id for update;\n  end if;\n  v_old_moderation := coalesce(v_old_moderation, 'clear');\n  v_new_moderation := v_old_moderation;\n\n  if p_moderation_action = 'suspend' then\n    if v_old_moderation = 'suspended' then raise exception 'Job is already suspended.'; end if;\n    v_new_moderation := 'suspended';\n  elsif p_moderation_action = 'restore' then\n    if v_old_moderation = 'clear' then raise exception 'Job is not suspended.'; end if;\n    v_new_moderation := 'clear';\n  end if;\n\n  update public.job_listing_reports\n  set status = p_new_status,\n      reviewed_by = p_actor_user_id,\n      reviewed_at = now(),\n      resolution_note = case when v_note = '' then null else v_note end\n  where id = p_report_id;\n\n  if p_moderation_action <> 'none' then\n    update public.jobs set moderation_status = v_new_moderation where id = v_report.job_id;\n    v_action := case when p_moderation_action = 'suspend' then 'job_suspended' else 'job_restored' end;\n    insert into public.job_moderation_audit(\n      actor_user_id, job_id, report_id, action,\n      previous_moderation_status, new_moderation_status, reason\n    ) values (\n      p_actor_user_id, v_report.job_id, p_report_id, v_action,\n      v_old_moderation, v_new_moderation, v_note\n    );\n  else\n    insert into public.job_moderation_audit(\n      actor_user_id, job_id, report_id, action,\n      previous_moderation_status, new_moderation_status, reason\n    ) values (\n      p_actor_user_id, v_report.job_id, p_report_id, 'report_reviewed',\n      v_old_moderation, v_old_moderation,\n      case when v_note = '' then 'Report status changed to ' || p_new_status else v_note end\n    );\n  end if;\n\n  return pg_catalog.jsonb_build_object(\n    'ok', true, 'report_id', p_report_id, 'status', p_new_status,\n    'moderation_status', v_new_moderation\n  );\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_claim_id uuid, p_checkout_session_id text",
+      "name": "attach_employer_trial_checkout_session",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.attach_employer_trial_checkout_session(p_organization_id uuid, p_claim_id uuid, p_checkout_session_id text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_count integer;\nbegin\n  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then\n    raise exception 'Service role required' using errcode = '42501';\n  end if;\n  if p_organization_id is null or p_claim_id is null\n     or p_checkout_session_id is null or pg_catalog.length(p_checkout_session_id) > 255 then\n    raise exception 'Organization, claim and checkout session are required' using errcode = '22023';\n  end if;\n  update private.employer_trial_claims\n  set stripe_checkout_session_id = p_checkout_session_id\n  where organization_id = p_organization_id\n    and claim_id = p_claim_id\n    and claim_status in ('reserved','consumed')\n    and (stripe_checkout_session_id is null or stripe_checkout_session_id = p_checkout_session_id);\n  get diagnostics v_count = row_count;\n  return v_count = 1;\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_job_id uuid",
+      "name": "claim_free_opportunity",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.claim_free_opportunity(p_job_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_user uuid := auth.uid();\n  v_used integer := 0;\n  v_paid boolean := false;\n  v_test boolean := false;\n  v_limit constant integer := 5;\nBEGIN\n  IF v_user IS NULL THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', false,\n      'reason', 'authentication_required',\n      'remaining', 0\n    );\n  END IF;\n\n  IF p_job_id IS NULL THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', false,\n      'reason', 'invalid_job',\n      'remaining', 0\n    );\n  END IF;\n\n  IF NOT EXISTS (\n    SELECT 1\n    FROM public.jobs AS j\n    WHERE j.id = p_job_id\n      AND j.status = 'active' AND j.moderation_status = 'clear'\n  ) THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', false,\n      'reason', 'invalid_job',\n      'remaining', 0\n    );\n  END IF;\n\n  PERFORM pg_catalog.pg_advisory_xact_lock(\n    pg_catalog.hashtext(v_user::text)\n  );\n\n  -- Check whether this is the authorized test account\n  SELECT EXISTS (\n    SELECT 1\n    FROM private.test_accounts AS ta\n    WHERE ta.user_id = v_user\n      AND ta.enabled = true\n  )\n  INTO v_test;\n\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.subscriptions AS s\n    WHERE s.user_id = v_user\n      AND s.status IN ('active', 'trialing')\n      AND (\n        s.current_period_end IS NOT NULL\n        AND s.current_period_end > pg_catalog.now()\n      )\n  )\n  INTO v_paid;\n\n  IF v_paid THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', true,\n      'reason', 'subscription',\n      'remaining', -1\n    );\n  END IF;\n\n  IF EXISTS (\n    SELECT 1\n    FROM public.free_opportunity_claims AS c\n    WHERE c.user_id = v_user\n      AND c.job_id = p_job_id\n  ) THEN\n    SELECT pg_catalog.count(*)::integer\n    INTO v_used\n    FROM public.free_opportunity_claims\n    WHERE user_id = v_user;\n\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', true,\n      'reason', 'already_claimed',\n      'remaining',\n      CASE WHEN v_test THEN -1\n           ELSE GREATEST(0, v_limit - v_used)\n      END\n    );\n  END IF;\n\n  SELECT pg_catalog.count(*)::integer\n  INTO v_used\n  FROM public.free_opportunity_claims\n  WHERE user_id = v_user;\n\n  -- Enforce the normal limit only for non-test accounts\n  IF NOT v_test AND v_used >= v_limit THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'allowed', false,\n      'reason', 'free_limit_reached',\n      'remaining', 0\n    );\n  END IF;\n\n  -- Always record the claim, including for the test account\n  INSERT INTO public.free_opportunity_claims(user_id, job_id)\n  VALUES (v_user, p_job_id)\n  ON CONFLICT (user_id, job_id) DO NOTHING;\n\n  SELECT pg_catalog.count(*)::integer\n  INTO v_used\n  FROM public.free_opportunity_claims\n  WHERE user_id = v_user;\n\n  INSERT INTO public.free_opportunity_usage(\n    user_id,\n    used_count,\n    updated_at\n  )\n  VALUES (\n    v_user,\n    v_used,\n    pg_catalog.now()\n  )\n  ON CONFLICT (user_id) DO UPDATE\n  SET used_count = EXCLUDED.used_count,\n      updated_at = pg_catalog.now();\n\n  UPDATE public.profiles\n  SET free_jobs_used = v_used\n  WHERE id = v_user;\n\n  RETURN pg_catalog.jsonb_build_object(\n    'allowed', true,\n    'reason', 'free_opportunity',\n    'remaining',\n    CASE WHEN v_test THEN -1\n         ELSE GREATEST(0, v_limit - v_used)\n    END\n  );\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "",
+      "name": "consume_ai_generation_quota_v1",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.consume_ai_generation_quota_v1()\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_user uuid := auth.uid();\n  v_count integer;\nBEGIN\n  IF v_user IS NULL THEN\n    RETURN false;\n  END IF;\n\n  INSERT INTO private.ai_generation_usage AS u (user_id, usage_date, request_count, updated_at)\n  VALUES (v_user, CURRENT_DATE, 1, pg_catalog.now())\n  ON CONFLICT (user_id) DO UPDATE\n  SET usage_date = CASE WHEN u.usage_date = CURRENT_DATE THEN u.usage_date ELSE CURRENT_DATE END,\n      request_count = CASE WHEN u.usage_date = CURRENT_DATE THEN u.request_count + 1 ELSE 1 END,\n      updated_at = pg_catalog.now()\n  WHERE u.usage_date <> CURRENT_DATE OR u.request_count < 8\n  RETURNING request_count INTO v_count;\n\n  RETURN COALESCE(v_count <= 8, false);\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_key_hash text, p_per_minute integer, p_per_hour integer",
+      "name": "consume_guest_search_rate_limit",
+      "schema": "public",
+      "returns": "TABLE(allowed boolean, remaining_minute integer, remaining_hour integer, retry_after_seconds integer)",
+      "definition": "CREATE OR REPLACE FUNCTION public.consume_guest_search_rate_limit(p_key_hash text, p_per_minute integer DEFAULT 8, p_per_hour integer DEFAULT 60)\n RETURNS TABLE(allowed boolean, remaining_minute integer, remaining_hour integer, retry_after_seconds integer)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_now timestamptz := clock_timestamp();\n  v_minute timestamptz := date_trunc('minute', v_now);\n  v_hour timestamptz := date_trunc('hour', v_now);\n  v_minute_count integer;\n  v_hour_count integer;\n  v_retry integer := 0;\nbegin\n  if p_key_hash is null or p_key_hash !~ '^[0-9a-f]{64}$'\n     or p_per_minute < 1 or p_per_minute > 100\n     or p_per_hour < 1 or p_per_hour > 1000 then\n    raise exception 'Invalid rate limit parameters';\n  end if;\n\n  insert into private.guest_search_rate_limits as current_limit\n    (key_hash, minute_window, minute_count, hour_window, hour_count, updated_at)\n  values\n    (p_key_hash, v_minute, 1, v_hour, 1, v_now)\n  on conflict (key_hash) do update set\n    minute_count = case\n      when current_limit.minute_window < v_minute then 1\n      else current_limit.minute_count + 1\n    end,\n    minute_window = case\n      when current_limit.minute_window < v_minute then v_minute\n      else current_limit.minute_window\n    end,\n    hour_count = case\n      when current_limit.hour_window < v_hour then 1\n      else current_limit.hour_count + 1\n    end,\n    hour_window = case\n      when current_limit.hour_window < v_hour then v_hour\n      else current_limit.hour_window\n    end,\n    updated_at = v_now\n  returning minute_count, hour_count\n    into v_minute_count, v_hour_count;\n\n  if v_minute_count > p_per_minute then\n    v_retry := greatest(1, ceil(extract(epoch from (v_minute + interval '1 minute' - v_now)))::integer);\n  elsif v_hour_count > p_per_hour then\n    v_retry := greatest(1, ceil(extract(epoch from (v_hour + interval '1 hour' - v_now)))::integer);\n  end if;\n\n  if random() < 0.01 then\n    delete from private.guest_search_rate_limits\n    where updated_at < v_now - interval '48 hours';\n  end if;\n\n  return query select\n    (v_minute_count <= p_per_minute and v_hour_count <= p_per_hour),\n    greatest(0, p_per_minute - v_minute_count),\n    greatest(0, p_per_hour - v_hour_count),\n    v_retry;\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "",
+      "name": "enforce_employer_complaint_job_match",
+      "schema": "public",
+      "returns": "trigger",
+      "definition": "CREATE OR REPLACE FUNCTION public.enforce_employer_complaint_job_match()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_org_id uuid;\n  v_title text;\nbegin\n  if new.employer_job_id is not null then\n    select organization_id,title into v_org_id,v_title\n    from public.employer_jobs where id=new.employer_job_id;\n    if not found then raise exception 'Employer job record does not exist' using errcode='23503'; end if;\n    if new.organization_id is not null and new.organization_id<>v_org_id then\n      raise exception 'The selected company does not own the reported employer job' using errcode='23514';\n    end if;\n    new.organization_id:=v_org_id;\n    if new.job_title is null then new.job_title:=v_title; end if;\n  end if;\n  return new;\nend;\n$function$\n",
+      "security_definer": false
+    },
+    {
+      "args": "",
+      "name": "enforce_employer_terms_before_job_write",
+      "schema": "public",
+      "returns": "trigger",
+      "definition": "CREATE OR REPLACE FUNCTION public.enforce_employer_terms_before_job_write()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'auth', 'pg_temp'\nAS $function$\ndeclare\n  v_user_id uuid := auth.uid();\nbegin\n  if v_user_id is null then\n    return new;\n  end if;\n  if not exists (\n    select 1 from public.employer_terms_acceptances a\n    where a.organization_id=new.organization_id\n      and a.user_id=v_user_id\n      and a.terms_version='2026-12-03-v1'\n  ) then\n    raise exception 'Accept the current company declaration before creating or changing company jobs.'\n      using errcode='42501';\n  end if;\n  return new;\nend;\n$function$\n",
+      "security_definer": false
+    },
+    {
+      "args": "p_reservation_id uuid, p_success boolean",
+      "name": "finalize_ai_generation_quota_v1",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.finalize_ai_generation_quota_v1(p_reservation_id uuid, p_success boolean)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n  v_user uuid := auth.uid();\r\n  v_reservation private.ai_generation_reservations%ROWTYPE;\r\n  v_today date := CURRENT_DATE;\r\nBEGIN\r\n  IF v_user IS NULL OR p_reservation_id IS NULL\r\n     OR p_success IS NULL THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  PERFORM pg_catalog.pg_advisory_xact_lock(\r\n    pg_catalog.hashtextextended(v_user::text, 0)\r\n  );\r\n\r\n  SELECT *\r\n  INTO v_reservation\r\n  FROM private.ai_generation_reservations\r\n  WHERE reservation_id = p_reservation_id\r\n    AND user_id = v_user\r\n  FOR UPDATE;\r\n\r\n  IF NOT FOUND THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  -- Idempotent retry after successful completion\r\n  IF v_reservation.status = 'completed' THEN\r\n    RETURN p_success;\r\n  END IF;\r\n\r\n  IF v_reservation.status <> 'pending' THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  IF v_reservation.created_at <=\r\n     pg_catalog.now() - interval '10 minutes' THEN\r\n    UPDATE private.ai_generation_reservations\r\n    SET status = 'released'\r\n    WHERE reservation_id = p_reservation_id;\r\n\r\n    RETURN false;\r\n  END IF;\r\n\r\n  IF NOT p_success THEN\r\n    UPDATE private.ai_generation_reservations\r\n    SET status = 'released',\r\n        completed_at = pg_catalog.now()\r\n    WHERE reservation_id = p_reservation_id;\r\n\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_reservation.usage_date <> v_today THEN\r\n    UPDATE private.ai_generation_reservations\r\n    SET status = 'released',\r\n        completed_at = pg_catalog.now()\r\n    WHERE reservation_id = p_reservation_id;\r\n\r\n    RETURN false;\r\n  END IF;\r\n\r\n  INSERT INTO private.ai_generation_usage AS u\r\n    (user_id, usage_date, request_count, updated_at)\r\n  VALUES (v_user, v_today, 1, pg_catalog.now())\r\n  ON CONFLICT (user_id) DO UPDATE\r\n  SET usage_date = v_today,\r\n      request_count = CASE\r\n        WHEN u.usage_date = v_today THEN u.request_count + 1\r\n        ELSE 1\r\n      END,\r\n      updated_at = pg_catalog.now();\r\n\r\n  UPDATE private.ai_generation_reservations\r\n  SET status = 'completed',\r\n      completed_at = pg_catalog.now()\r\n  WHERE reservation_id = p_reservation_id;\r\n\r\n  RETURN true;\r\nEND;\r\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "",
+      "name": "gcai_handle_new_user",
+      "schema": "public",
+      "returns": "trigger",
+      "definition": "CREATE OR REPLACE FUNCTION public.gcai_handle_new_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  INSERT INTO public.profiles (id, display_name, full_name)\n  VALUES (\n    NEW.id,\n    COALESCE(NEW.raw_user_meta_data->>'full_name', pg_catalog.split_part(NEW.email, '@', 1)),\n    COALESCE(NEW.raw_user_meta_data->>'full_name', pg_catalog.split_part(NEW.email, '@', 1))\n  )\n  ON CONFLICT (id) DO NOTHING;\n\n  INSERT INTO public.career_profiles (user_id)\n  VALUES (NEW.id)\n  ON CONFLICT (user_id) DO NOTHING;\n\n  INSERT INTO public.free_opportunity_usage (user_id, used_count)\n  VALUES (NEW.id, 0)\n  ON CONFLICT (user_id) DO NOTHING;\n\n  RETURN NEW;\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_actor_user_id uuid",
+      "name": "get_employer_checkout_context",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.get_employer_checkout_context(p_organization_id uuid, p_actor_user_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_subscription private.employer_subscriptions%rowtype;\nbegin\n  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then\n    raise exception 'Service role required' using errcode = '42501';\n  end if;\n  if p_organization_id is null or p_actor_user_id is null then\n    raise exception 'Organization and actor are required' using errcode = '22023';\n  end if;\n  if not exists (\n    select 1\n    from public.employer_members m\n    join public.employer_organizations o on o.id = m.organization_id\n    where m.organization_id = p_organization_id\n      and m.user_id = p_actor_user_id\n      and m.member_status = 'active'\n      and m.member_role in ('owner','admin')\n      and o.verification_status = 'verified'\n  ) then\n    raise exception 'Verified organization and active owner/admin membership required' using errcode = '42501';\n  end if;\n\n  if not exists (\n    select 1\n    from public.employer_terms_acceptances t\n    where t.organization_id = p_organization_id\n      and t.user_id = p_actor_user_id\n      and t.terms_version = '2026-12-03-v1'\n  ) then\n    raise exception 'Current employer declaration acceptance required' using errcode = '42501';\n  end if;\n\n  select * into v_subscription\n  from private.employer_subscriptions\n  where organization_id = p_organization_id;\n\n  if found\n     and v_subscription.status in ('active','trialing')\n     and v_subscription.current_period_end is null then\n    raise exception 'Employer subscription period verification failed' using errcode = '55000';\n  end if;\n\n  return pg_catalog.jsonb_build_object(\n    'ok', true,\n    'has_previous_subscription', found,\n    'active', found\n      and v_subscription.status in ('active','trialing')\n      and v_subscription.current_period_end is not null\n      and v_subscription.current_period_end > pg_catalog.now(),\n    'provider_customer_id', case when found then v_subscription.provider_customer_id else null end\n  );\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "",
+      "name": "get_job_source_quality_stats",
+      "schema": "public",
+      "returns": "TABLE(source_name text, total_jobs bigint, active_jobs bigint, suspended_jobs bigint, reachable_jobs bigint, redirected_jobs bigint, not_found_jobs bigint, access_blocked_jobs bigint, server_error_jobs bigint, not_checked_jobs bigint)",
+      "definition": "CREATE OR REPLACE FUNCTION public.get_job_source_quality_stats()\n RETURNS TABLE(source_name text, total_jobs bigint, active_jobs bigint, suspended_jobs bigint, reachable_jobs bigint, redirected_jobs bigint, not_found_jobs bigint, access_blocked_jobs bigint, server_error_jobs bigint, not_checked_jobs bigint)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select\n    coalesce(j.source_name, 'Unknown') as source_name,\n    count(*) as total_jobs,\n    count(*) filter (where j.status = 'active') as active_jobs,\n    count(*) filter (where j.moderation_status = 'suspended') as suspended_jobs,\n    count(*) filter (where j.apply_link_status = 'reachable') as reachable_jobs,\n    count(*) filter (where j.apply_link_status = 'redirected') as redirected_jobs,\n    count(*) filter (where j.apply_link_status = 'not_found') as not_found_jobs,\n    count(*) filter (where j.apply_link_status = 'access_blocked') as access_blocked_jobs,\n    count(*) filter (where j.apply_link_status = 'server_error') as server_error_jobs,\n    count(*) filter (where j.apply_link_status = 'not_checked') as not_checked_jobs\n  from public.jobs j\n  group by coalesce(j.source_name, 'Unknown')\n  order by coalesce(j.source_name, 'Unknown');\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_user_id uuid",
+      "name": "is_test_account_for_edge",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_test_account_for_edge(p_user_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'private'\nAS $function$\n  select exists (\n    select 1\n    from private.test_accounts ta\n    where ta.user_id = p_user_id\n      and ta.enabled = true\n  );\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_action text, p_provider text, p_model text, p_input_tokens bigint, p_output_tokens bigint, p_total_tokens bigint, p_neurons numeric, p_estimated_cost_usd numeric, p_usage_status text, p_error_code text",
+      "name": "log_ai_provider_usage_v1",
+      "schema": "public",
+      "returns": "uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.log_ai_provider_usage_v1(p_action text, p_provider text, p_model text, p_input_tokens bigint, p_output_tokens bigint, p_total_tokens bigint, p_neurons numeric, p_estimated_cost_usd numeric, p_usage_status text, p_error_code text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n    v_user uuid := auth.uid();\r\n    v_id uuid;\r\nBEGIN\r\n    IF v_user IS NULL\r\n       OR p_action IS NULL OR pg_catalog.length(p_action) > 80\r\n       OR p_provider NOT IN ('cloudflare', 'gemini')\r\n       OR p_model IS NULL OR pg_catalog.length(p_model) > 160\r\n       OR p_usage_status NOT IN ('success', 'failed', 'unknown')\r\n       OR (p_input_tokens IS NOT NULL AND p_input_tokens < 0)\r\n       OR (p_output_tokens IS NOT NULL AND p_output_tokens < 0)\r\n       OR (p_total_tokens IS NOT NULL AND p_total_tokens < 0)\r\n       OR (p_neurons IS NOT NULL AND p_neurons < 0)\r\n       OR (p_estimated_cost_usd IS NOT NULL AND p_estimated_cost_usd < 0)\r\n    THEN\r\n        RETURN NULL;\r\n    END IF;\r\n\r\n    INSERT INTO private.ai_provider_usage (\r\n        user_id, action, provider, model,\r\n        input_tokens, output_tokens, total_tokens,\r\n        neurons, estimated_cost_usd, usage_status, error_code\r\n    )\r\n    VALUES (\r\n        v_user, p_action, p_provider, p_model,\r\n        p_input_tokens, p_output_tokens, p_total_tokens,\r\n        p_neurons, p_estimated_cost_usd, p_usage_status,\r\n        CASE\r\n            WHEN p_error_code IS NULL THEN NULL\r\n            ELSE pg_catalog.left(p_error_code, 100)\r\n        END\r\n    )\r\n    RETURNING id INTO v_id;\r\n\r\n    RETURN v_id;\r\nEND;\r\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_legal_name text, p_display_name text, p_country text, p_website text, p_industry text, p_terms_accepted boolean",
+      "name": "register_employer_organization",
+      "schema": "public",
+      "returns": "uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.register_employer_organization(p_legal_name text, p_display_name text, p_country text, p_website text DEFAULT NULL::text, p_industry text DEFAULT NULL::text, p_terms_accepted boolean DEFAULT false)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth', 'pg_temp'\nAS $function$\ndeclare\n  v_user_id uuid := auth.uid();\n  v_org_id uuid;\n  v_terms_version constant text := '2026-12-03-v1';\n  v_terms_text constant text := 'ENGLISH DECLARATION: The company confirms that its identity, details, vacancies and advertisements are accurate, complete and not misleading. The company accepts responsibility, as provided by applicable law, for fraud, manipulation, impersonation or misleading conduct by the company and its representatives or recruiters. The company must never request or collect money, fees, commissions, gifts or any benefit from an applicant in exchange for applying, interviewing, being accepted, receiving a job or speeding up recruitment. Fake vacancies, impersonation, unauthorized use of another entity name or logo, and concealment of material job conditions are prohibited. The company must not request passwords, verification codes, bank details or unnecessary documents, or misuse, sell or share candidate data without a lawful basis. The company must respect privacy, employment, recruitment, anti-fraud and data-protection laws applicable to its activities. Unlawful discrimination, harassment, threats and extortion are prohibited. The company must promptly report account compromise, fraud or misuse connected with its account. Global Career AI may review reports, investigate suspected violations, restrict, suspend or terminate access, and refer matters to competent authorities where legally appropriate. Use of the platform does not release the company from legal obligations. The company remains responsible for violations legally attributable to it. The company authorizes Global Career AI to retain an electronic record of the accepting account, company, acceptance time, and the exact declaration text and version for complaint review or legal proceedings as permitted by law. The person accepting confirms they are authorized to bind the company. ARABIC DECLARATION: تقر الشركة بصحة واكتمال بياناتها والوظائف والإعلانات، وعدم تضليل المتقدمين. وتتحمل الشركة، وفق القانون، مسؤولية الاحتيال أو التلاعب أو انتحال الصفة أو التضليل الصادر عنها أو عن ممثليها ومسؤولي التوظيف التابعين لها. يُحظر طلب أو تحصيل أي أموال أو رسوم أو عمولات أو هدايا أو منفعة من المتقدم، مباشرة أو بالواسطة، مقابل التقديم أو المقابلة أو القبول أو التوظيف أو تسريع إجراءاته. يُحظر نشر وظائف وهمية أو انتحال صفة جهة أو استخدام اسم أو شعار دون تصريح أو إخفاء شروط جوهرية للوظيفة. يُحظر طلب كلمات المرور أو رموز التحقق أو البيانات البنكية أو المستندات غير الضرورية، كما يُحظر إساءة استخدام بيانات المرشحين أو بيعها أو مشاركتها دون سند قانوني. تلتزم الشركة باحترام الخصوصية وقوانين العمل والتوظيف ومكافحة الاحتيال وحماية البيانات ذات الصلة. يُحظر التمييز غير المشروع أو التحرش أو التهديد أو الابتزاز. تلتزم الشركة بالإبلاغ فورًا عن اختراق الحساب أو الاحتيال أو إساءة الاستخدام المرتبطة به. يجوز للمنصة مراجعة البلاغات والتحقيق واتخاذ إجراءات التقييد أو التعليق أو إنهاء الوصول، وإحالة الوقائع للجهات المختصة عند الاقتضاء القانوني. لا يعفي استخدام المنصة الشركة من مسؤولياتها القانونية، وتظل مسؤولة عن المخالفات التي تثبت نسبتها إليها وفق القانون. توافق الشركة على احتفاظ Global Career AI بسجل إلكتروني يتضمن هوية الحساب والشركة ووقت الموافقة ونص التعهد وإصداره، لاستخدامه في مراجعة الشكاوى أو النزاعات أو الإجراءات القانونية وفق القانون. ويقر الشخص الموافق بأن لديه صلاحية الموافقة نيابة عن الشركة.';\nbegin\n  if v_user_id is null then\n    raise exception 'Authentication required' using errcode = '42501';\n  end if;\n  if p_terms_accepted is distinct from true then\n    raise exception 'Company declaration acceptance is required' using errcode = '23514';\n  end if;\n  if nullif(btrim(p_legal_name),'') is null\n     or nullif(btrim(p_display_name),'') is null\n     or nullif(btrim(p_country),'') is null then\n    raise exception 'Legal name, public name and country are required' using errcode = '23514';\n  end if;\n  if length(p_legal_name) > 200 or length(p_display_name) > 160\n     or length(p_country) > 100 or length(coalesce(p_website,'')) > 500\n     or length(coalesce(p_industry,'')) > 120 then\n    raise exception 'One or more company fields exceed the allowed length' using errcode = '22001';\n  end if;\n\n  insert into public.employer_organizations\n    (legal_name,display_name,country,website,industry,created_by)\n  values\n    (btrim(p_legal_name),btrim(p_display_name),btrim(p_country),nullif(btrim(p_website),''),nullif(btrim(p_industry),''),v_user_id)\n  returning id into v_org_id;\n\n  insert into public.employer_members\n    (organization_id,user_id,member_role,member_status)\n  values (v_org_id,v_user_id,'owner','active');\n\n  insert into public.employer_terms_acceptances\n    (organization_id,user_id,terms_version,terms_text)\n  values (v_org_id,v_user_id,v_terms_version,v_terms_text);\n\n  return v_org_id;\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_claim_id uuid",
+      "name": "release_employer_trial_claim",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.release_employer_trial_claim(p_organization_id uuid, p_claim_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_count integer;\nbegin\n  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then\n    raise exception 'Service role required' using errcode = '42501';\n  end if;\n  update private.employer_trial_claims\n  set claim_status = 'released',\n      reserved_until = null\n  where organization_id = p_organization_id\n    and claim_id = p_claim_id\n    and claim_status = 'reserved'\n    and stripe_checkout_session_id is null;\n  get diagnostics v_count = row_count;\n  return v_count = 1;\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "",
+      "name": "reserve_ai_generation_quota_v1",
+      "schema": "public",
+      "returns": "uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.reserve_ai_generation_quota_v1()\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_user uuid := auth.uid();\n  v_today date := CURRENT_DATE;\n  v_used integer := 0;\n  v_pending integer := 0;\n  v_reservation uuid;\n  v_test boolean := false;\nBEGIN\n  IF v_user IS NULL THEN\n    RETURN NULL;\n  END IF;\n\n  PERFORM pg_catalog.pg_advisory_xact_lock(\n    pg_catalog.hashtextextended(v_user::text, 0)\n  );\n\n  -- Check test-account allowlist\n  SELECT EXISTS (\n    SELECT 1\n    FROM private.test_accounts AS ta\n    WHERE ta.user_id = v_user\n      AND ta.enabled = true\n  )\n  INTO v_test;\n\n  INSERT INTO private.ai_generation_usage\n    (user_id, usage_date, request_count, updated_at)\n  VALUES (\n    v_user,\n    v_today,\n    0,\n    pg_catalog.now()\n  )\n  ON CONFLICT (user_id) DO NOTHING;\n\n  -- Release expired reservations\n  UPDATE private.ai_generation_reservations\n  SET status = 'released'\n  WHERE user_id = v_user\n    AND status = 'pending'\n    AND created_at <= pg_catalog.now() - interval '10 minutes';\n\n  SELECT\n    CASE\n      WHEN usage_date = v_today THEN request_count\n      ELSE 0\n    END\n  INTO v_used\n  FROM private.ai_generation_usage\n  WHERE user_id = v_user;\n\n  SELECT pg_catalog.count(*)::integer\n  INTO v_pending\n  FROM private.ai_generation_reservations\n  WHERE user_id = v_user\n    AND usage_date = v_today\n    AND status = 'pending';\n\n  -- Apply the daily limit only to regular accounts\n  IF NOT v_test AND v_used + v_pending >= 4 THEN\n    RETURN NULL;\n  END IF;\n\n  -- Continue normal reservation tracking for every account\n  INSERT INTO private.ai_generation_reservations (\n    user_id,\n    usage_date\n  )\n  VALUES (\n    v_user,\n    v_today\n  )\n  RETURNING reservation_id INTO v_reservation;\n\n  RETURN v_reservation;\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_job_id uuid",
+      "name": "save_job_with_quota",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.save_job_with_quota(p_job_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\r\nDECLARE\r\n  v_user uuid := auth.uid();\r\n  v_claim jsonb;\r\nBEGIN\r\n  IF v_user IS NULL THEN\r\n    RETURN pg_catalog.jsonb_build_object(\r\n      'success', false,\r\n      'reason', 'authentication_required'\r\n    );\r\n  END IF;\r\n\r\n  IF p_job_id IS NULL THEN\r\n    RETURN pg_catalog.jsonb_build_object(\r\n      'success', false,\r\n      'reason', 'invalid_job'\r\n    );\r\n  END IF;\r\n\r\n  IF EXISTS (\r\n    SELECT 1\r\n    FROM public.saved_jobs\r\n    WHERE user_id = v_user\r\n      AND job_id = p_job_id\r\n  ) THEN\r\n    RETURN pg_catalog.jsonb_build_object(\r\n      'success', true,\r\n      'reason', 'already_saved'\r\n    );\r\n  END IF;\r\n\r\n  v_claim := public.claim_free_opportunity(p_job_id);\r\n\r\n  IF NOT COALESCE((v_claim->>'allowed')::boolean, false) THEN\r\n    RETURN pg_catalog.jsonb_build_object(\r\n      'success', false,\r\n      'reason', COALESCE(v_claim->>'reason', 'quota_denied'),\r\n      'remaining', COALESCE((v_claim->>'remaining')::integer, 0)\r\n    );\r\n  END IF;\r\n\r\n  INSERT INTO public.saved_jobs(user_id, job_id)\r\n  VALUES (v_user, p_job_id)\r\n  ON CONFLICT (user_id, job_id) DO NOTHING;\r\n\r\n  RETURN pg_catalog.jsonb_build_object(\r\n    'success', true,\r\n    'reason', 'saved',\r\n    'remaining', v_claim->'remaining'\r\n  );\r\nEND;\r\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_organization_id uuid, p_keyword text, p_country text, p_industry text, p_min_experience numeric, p_page integer, p_page_size integer",
+      "name": "search_employer_candidates",
+      "schema": "public",
+      "returns": "TABLE(candidate_ref uuid, headline text, summary text, skills text[], country text, industry text, specialty text, target_role text, experience_years numeric, match_score integer)",
+      "definition": "CREATE OR REPLACE FUNCTION public.search_employer_candidates(p_organization_id uuid, p_keyword text DEFAULT NULL::text, p_country text DEFAULT NULL::text, p_industry text DEFAULT NULL::text, p_min_experience numeric DEFAULT NULL::numeric, p_page integer DEFAULT 1, p_page_size integer DEFAULT 20)\n RETURNS TABLE(candidate_ref uuid, headline text, summary text, skills text[], country text, industry text, specialty text, target_role text, experience_years numeric, match_score integer)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare v_user uuid:=auth.uid(); v_keyword text:=lower(btrim(coalesce(p_keyword,''))); begin if v_user is null then raise exception 'Sign in required' using errcode='42501'; end if; if p_organization_id is null then raise exception 'Select a company first' using errcode='22023'; end if; if length(v_keyword)<2 then raise exception 'Enter at least two characters to search candidates' using errcode='22023'; end if; if length(v_keyword)>120 then raise exception 'Search keyword is too long' using errcode='22023'; end if; if p_min_experience is not null and (p_min_experience<0 or p_min_experience>60) then raise exception 'Experience filter must be between 0 and 60' using errcode='22023'; end if; if not exists(select 1 from public.employer_members m join public.employer_organizations o on o.id=m.organization_id where m.organization_id=p_organization_id and m.user_id=v_user and m.member_status='active' and m.member_role in ('owner','admin','recruiter') and o.verification_status='verified') then raise exception 'Verified employer membership required' using errcode='42501'; end if; if not private.has_active_employer_entitlement(p_organization_id) then raise exception 'Active employer subscription required' using errcode='42501'; end if; return query with eligible as (select cp.user_id,coalesce(nullif(cp.headline,''),nullif(p.target_role,''),'Professional') as h,left(coalesce(cp.summary,''),700) as s,coalesce(cp.skills,array[]::text[]) as sk,nullif(p.country,'') as ctry,nullif(p.industry,'') as ind,nullif(p.specialty,'') as spec,nullif(p.target_role,'') as role,p.experience_years as yrs,lower(concat_ws(' ',cp.headline,cp.summary,array_to_string(cp.skills,' '),cp.experience::text,cp.education::text,p.industry,p.specialty,p.target_role)) as haystack from public.career_profiles cp join public.candidate_visibility_settings v on v.user_id=cp.user_id and v.searchable_by_verified_employers=true join public.profiles p on p.id=cp.user_id where cp.data_confirmed_at is not null and cp.user_id<>v_user and (coalesce(p_country,'')='' or lower(coalesce(p.country,'')) like '%'||lower(btrim(p_country))||'%') and (coalesce(p_industry,'')='' or lower(coalesce(p.industry,'')) like '%'||lower(btrim(p_industry))||'%') and (p_min_experience is null or coalesce(p.experience_years,0)>=p_min_experience)) select e.user_id,e.h,e.s,e.sk,e.ctry,e.ind,e.spec,e.role,e.yrs,(case when lower(e.h)=v_keyword then 100 else 0 end)+(case when lower(e.h) like '%'||v_keyword||'%' then 55 else 0 end)+(case when lower(e.role) like '%'||v_keyword||'%' then 45 else 0 end)+(case when lower(e.spec) like '%'||v_keyword||'%' then 35 else 0 end)+(case when lower(e.ind) like '%'||v_keyword||'%' then 25 else 0 end)+(case when lower(array_to_string(e.sk,' ')) like '%'||v_keyword||'%' then 40 else 0 end)+(case when e.haystack like '%'||v_keyword||'%' then 15 else 0 end)::integer from eligible e where e.haystack like '%'||v_keyword||'%' order by 10 desc,e.yrs desc nulls last limit greatest(1,least(coalesce(p_page_size,20),50)) offset (greatest(1,coalesce(p_page,1))-1)*greatest(1,least(coalesce(p_page_size,20),50)); end; $function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_query_embedding vector, p_query_text text, p_country text, p_remote boolean, p_employment_type text, p_limit integer",
+      "name": "search_jobs_ai",
+      "schema": "public",
+      "returns": "TABLE(job_id uuid, title text, company_name text, employer text, country text, city text, salary_min numeric, salary_max numeric, currency text, salary_currency text, employment_type text, description text, apply_url text, is_remote boolean, experience_level text, skills text[], similarity real)",
+      "definition": "CREATE OR REPLACE FUNCTION public.search_jobs_ai(p_query_embedding vector, p_query_text text DEFAULT NULL::text, p_country text DEFAULT NULL::text, p_remote boolean DEFAULT NULL::boolean, p_employment_type text DEFAULT NULL::text, p_limit integer DEFAULT 20)\n RETURNS TABLE(job_id uuid, title text, company_name text, employer text, country text, city text, salary_min numeric, salary_max numeric, currency text, salary_currency text, employment_type text, description text, apply_url text, is_remote boolean, experience_level text, skills text[], similarity real)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  with query_terms as (\n    select case\n      when p_query_text is null or pg_catalog.btrim(p_query_text) = '' then null::pg_catalog.tsquery\n      else pg_catalog.websearch_to_tsquery('simple', pg_catalog.left(p_query_text, 800))\n    end as tsq\n  ), scored as (\n    select\n      j.id as job_id, j.title, j.company_name, j.employer, j.country, j.city,\n      j.salary_min, j.salary_max, j.currency, j.salary_currency, j.employment_type,\n      j.description, j.apply_url, j.is_remote, j.experience_level, j.skills, j.created_at,\n      case\n        when p_query_embedding is null or e.embedding is null then 0::real\n        else (1 - (e.embedding operator(extensions.<=>) p_query_embedding))::real\n      end as semantic_score,\n      case\n        when q.tsq is null then 0::real\n        else pg_catalog.ts_rank_cd(\n          pg_catalog.to_tsvector(\n            'simple',\n            pg_catalog.concat_ws(\n              ' ', coalesce(j.title, ''), coalesce(j.company_name, ''),\n              coalesce(j.employer, ''), coalesce(j.country, ''), coalesce(j.city, ''),\n              coalesce(j.description, ''), coalesce(pg_catalog.array_to_string(j.skills, ' '), '')\n            )\n          ), q.tsq\n        )::real\n      end as keyword_score\n    from public.jobs as j\n    left join private.job_embeddings as e on e.job_id = j.id\n    cross join query_terms as q\n    where auth.uid() is not null\n      and exists (\n        select 1 from public.subscriptions as sub\n        where sub.user_id = auth.uid()\n          and sub.status in ('active', 'trialing')\n          and sub.current_period_end is not null\n          and sub.current_period_end > pg_catalog.now()\n      )\n      and j.status = 'active'\n      and j.moderation_status = 'clear'\n      and (p_country is null or pg_catalog.lower(j.country) = pg_catalog.lower(p_country))\n      and (p_remote is null or j.is_remote = p_remote)\n      and (p_employment_type is null or pg_catalog.lower(j.employment_type) = pg_catalog.lower(p_employment_type))\n  )\n  select\n    s.job_id, s.title, s.company_name, s.employer, s.country, s.city,\n    s.salary_min, s.salary_max, s.currency, s.salary_currency, s.employment_type,\n    s.description, s.apply_url, s.is_remote, s.experience_level, s.skills,\n    (0.8 * greatest(s.semantic_score, 0::real) + 0.2 * least(s.keyword_score, 1::real))::real as similarity\n  from scored as s\n  where s.semantic_score > 0 or s.keyword_score > 0\n  order by similarity desc, s.created_at desc\n  limit least(greatest(coalesce(p_limit, 20), 1), 50);\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_job_id uuid, p_actor_user_id uuid",
+      "name": "submit_employer_job_for_review",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.submit_employer_job_for_review(p_job_id uuid, p_actor_user_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_job public.employer_jobs%rowtype;\nbegin\n  if (select auth.jwt() ->> 'role') is distinct from 'service_role' then\n    raise exception 'Service role required' using errcode = '42501';\n  end if;\n  if p_job_id is null or p_actor_user_id is null then\n    raise exception 'Job and actor are required' using errcode = '22023';\n  end if;\n\n  select * into v_job\n  from public.employer_jobs\n  where id = p_job_id\n  for update;\n\n  if not found or v_job.status <> 'draft' or v_job.created_by <> p_actor_user_id then\n    raise exception 'Draft job not found or not owned by this user' using errcode = '42501';\n  end if;\n\n  if not exists (\n    select 1\n    from public.employer_members m\n    where m.organization_id = v_job.organization_id\n      and m.user_id = p_actor_user_id\n      and m.member_status = 'active'\n      and m.member_role in ('owner','admin')\n  ) then\n    raise exception 'Active employer owner/admin membership required' using errcode = '42501';\n  end if;\n\n  if not exists (\n    select 1 from public.employer_organizations o\n    where o.id = v_job.organization_id\n      and o.verification_status = 'verified'\n  ) then\n    raise exception 'Verified employer organization required' using errcode = '42501';\n  end if;\n\n  if not exists (\n    select 1 from public.employer_terms_acceptances t\n    where t.organization_id = v_job.organization_id\n      and t.user_id = p_actor_user_id\n      and t.terms_version = '2026-12-03-v1'\n  ) then\n    raise exception 'Current employer declaration acceptance required' using errcode = '42501';\n  end if;\n\n  if not private.has_active_employer_entitlement(v_job.organization_id) then\n    raise exception 'Active employer subscription required' using errcode = '42501';\n  end if;\n\n  update public.employer_jobs\n  set status = 'pending_review', updated_at = pg_catalog.now()\n  where id = p_job_id;\n\n  return pg_catalog.jsonb_build_object('ok',true,'status','pending_review');\nend;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_job_id uuid",
+      "name": "track_job_with_quota",
+      "schema": "public",
+      "returns": "jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.track_job_with_quota(p_job_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_user uuid := auth.uid();\n  v_claim jsonb;\nBEGIN\n  IF v_user IS NULL THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'success', false,\n      'reason', 'authentication_required'\n    );\n  END IF;\n\n  IF p_job_id IS NULL THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'success', false,\n      'reason', 'invalid_job'\n    );\n  END IF;\n\n  IF EXISTS (\n    SELECT 1\n    FROM public.applications\n    WHERE user_id = v_user\n      AND job_id = p_job_id\n  ) THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'success', true,\n      'reason', 'already_tracked'\n    );\n  END IF;\n\n  v_claim := public.claim_free_opportunity(p_job_id);\n\n  IF NOT COALESCE((v_claim->>'allowed')::boolean, false) THEN\n    RETURN pg_catalog.jsonb_build_object(\n      'success', false,\n      'reason', COALESCE(v_claim->>'reason', 'quota_denied'),\n      'remaining', COALESCE((v_claim->>'remaining')::integer, 0)\n    );\n  END IF;\n\n  INSERT INTO public.applications(user_id, job_id, status)\n  VALUES (v_user, p_job_id, 'saved')\n  ON CONFLICT (user_id, job_id) WHERE job_id IS NOT NULL DO NOTHING;\n\n  RETURN pg_catalog.jsonb_build_object(\n    'success', true,\n    'reason', 'tracked',\n    'remaining', v_claim->'remaining'\n  );\nEND;\n$function$\n",
+      "security_definer": true
+    },
+    {
+      "args": "p_token text",
+      "name": "verify_job_link_cron_token",
+      "schema": "public",
+      "returns": "boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.verify_job_link_cron_token(p_token text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select coalesce(\n    p_token is not null\n    and exists (\n      select 1 from vault.decrypted_secrets\n      where name = 'job_link_cron_token'\n        and decrypted_secret = p_token\n    ), false\n  );\n$function$\n",
+      "security_definer": true
+    }
+  ],
+  "constraints": [
+    {
+      "name": "admin_audit_logs_action_check",
+      "type": "c",
+      "table": "admin_audit_logs",
+      "definition": "CHECK ((action = ANY (ARRAY['admin_granted'::text, 'admin_revoked'::text])))"
+    },
+    {
+      "name": "admin_audit_logs_actor_user_id_fkey",
+      "type": "f",
+      "table": "admin_audit_logs",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "admin_audit_logs_pkey",
+      "type": "p",
+      "table": "admin_audit_logs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "admin_audit_logs_target_admin_level_check",
+      "type": "c",
+      "table": "admin_audit_logs",
+      "definition": "CHECK ((target_admin_level = ANY (ARRAY['admin'::text, 'super_admin'::text])))"
+    },
+    {
+      "name": "admin_audit_logs_target_user_id_fkey",
+      "type": "f",
+      "table": "admin_audit_logs",
+      "definition": "FOREIGN KEY (target_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "ai_generation_history_action_check",
+      "type": "c",
+      "table": "ai_generation_history",
+      "definition": "CHECK ((action = ANY (ARRAY['cover_letter'::text, 'interview_prep'::text, 'career_advisor'::text, 'cv_builder'::text])))"
+    },
+    {
+      "name": "ai_generation_history_job_id_fkey",
+      "type": "f",
+      "table": "ai_generation_history",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "ai_generation_history_pkey",
+      "type": "p",
+      "table": "ai_generation_history",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ai_generation_history_user_id_fkey",
+      "type": "f",
+      "table": "ai_generation_history",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "applications_job_id_fkey",
+      "type": "f",
+      "table": "applications",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "applications_pkey",
+      "type": "p",
+      "table": "applications",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "applications_user_id_fkey",
+      "type": "f",
+      "table": "applications",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "candidate_consents_approved_fields_check",
+      "type": "c",
+      "table": "candidate_consents",
+      "definition": "CHECK ((approved_fields <@ ARRAY['full_name'::text, 'email'::text, 'phone'::text, 'cv'::text, 'profile_links'::text]))"
+    },
+    {
+      "name": "candidate_consents_candidate_user_id_fkey",
+      "type": "f",
+      "table": "candidate_consents",
+      "definition": "FOREIGN KEY (candidate_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "candidate_consents_pkey",
+      "type": "p",
+      "table": "candidate_consents",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "candidate_consents_request_id_fkey",
+      "type": "f",
+      "table": "candidate_consents",
+      "definition": "FOREIGN KEY (request_id) REFERENCES candidate_contact_requests(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "candidate_consents_request_id_key",
+      "type": "u",
+      "table": "candidate_consents",
+      "definition": "UNIQUE (request_id)"
+    },
+    {
+      "name": "candidate_contact_requests_candidate_user_id_fkey",
+      "type": "f",
+      "table": "candidate_contact_requests",
+      "definition": "FOREIGN KEY (candidate_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "candidate_contact_requests_employer_job_id_fkey",
+      "type": "f",
+      "table": "candidate_contact_requests",
+      "definition": "FOREIGN KEY (employer_job_id) REFERENCES employer_jobs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "candidate_contact_requests_organization_id_fkey",
+      "type": "f",
+      "table": "candidate_contact_requests",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "candidate_contact_requests_pkey",
+      "type": "p",
+      "table": "candidate_contact_requests",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "candidate_contact_requests_requested_by_fkey",
+      "type": "f",
+      "table": "candidate_contact_requests",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "candidate_contact_requests_requested_fields_check",
+      "type": "c",
+      "table": "candidate_contact_requests",
+      "definition": "CHECK ((requested_fields <@ ARRAY['full_name'::text, 'email'::text, 'phone'::text, 'cv'::text, 'profile_links'::text]))"
+    },
+    {
+      "name": "candidate_contact_requests_status_check",
+      "type": "c",
+      "table": "candidate_contact_requests",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'rejected'::text, 'withdrawn'::text, 'expired'::text])))"
+    },
+    {
+      "name": "candidate_disclosure_audit_action_check",
+      "type": "c",
+      "table": "candidate_disclosure_audit",
+      "definition": "CHECK ((action = ANY (ARRAY['request_created'::text, 'consent_granted'::text, 'consent_rejected'::text, 'consent_revoked'::text, 'data_accessed'::text])))"
+    },
+    {
+      "name": "candidate_disclosure_audit_candidate_user_id_fkey",
+      "type": "f",
+      "table": "candidate_disclosure_audit",
+      "definition": "FOREIGN KEY (candidate_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "candidate_disclosure_audit_disclosed_by_fkey",
+      "type": "f",
+      "table": "candidate_disclosure_audit",
+      "definition": "FOREIGN KEY (disclosed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "candidate_disclosure_audit_organization_id_fkey",
+      "type": "f",
+      "table": "candidate_disclosure_audit",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "candidate_disclosure_audit_pkey",
+      "type": "p",
+      "table": "candidate_disclosure_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "candidate_disclosure_audit_request_id_fkey",
+      "type": "f",
+      "table": "candidate_disclosure_audit",
+      "definition": "FOREIGN KEY (request_id) REFERENCES candidate_contact_requests(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "candidate_visibility_settings_pkey",
+      "type": "p",
+      "table": "candidate_visibility_settings",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "candidate_visibility_settings_user_id_fkey",
+      "type": "f",
+      "table": "candidate_visibility_settings",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "career_profiles_pkey",
+      "type": "p",
+      "table": "career_profiles",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "career_profiles_user_id_fkey",
+      "type": "f",
+      "table": "career_profiles",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_complaint_audit_actor_user_id_fkey",
+      "type": "f",
+      "table": "employer_complaint_audit",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_complaint_audit_complaint_id_fkey",
+      "type": "f",
+      "table": "employer_complaint_audit",
+      "definition": "FOREIGN KEY (complaint_id) REFERENCES employer_complaints(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_complaint_audit_pkey",
+      "type": "p",
+      "table": "employer_complaint_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_complaints_complaint_type_check",
+      "type": "c",
+      "table": "employer_complaints",
+      "definition": "CHECK ((complaint_type = ANY (ARRAY['applicant_fee'::text, 'fake_job'::text, 'impersonation'::text, 'payment_or_bank_details'::text, 'identity_document_misuse'::text, 'misleading_offer'::text, 'harassment_or_threats'::text, 'other'::text])))"
+    },
+    {
+      "name": "employer_complaints_details_check",
+      "type": "c",
+      "table": "employer_complaints",
+      "definition": "CHECK (((length(btrim(details)) >= 20) AND (length(btrim(details)) <= 4000)))"
+    },
+    {
+      "name": "employer_complaints_employer_job_id_fkey",
+      "type": "f",
+      "table": "employer_complaints",
+      "definition": "FOREIGN KEY (employer_job_id) REFERENCES employer_jobs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "employer_complaints_organization_id_fkey",
+      "type": "f",
+      "table": "employer_complaints",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "employer_complaints_pkey",
+      "type": "p",
+      "table": "employer_complaints",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_complaints_reporter_user_id_fkey",
+      "type": "f",
+      "table": "employer_complaints",
+      "definition": "FOREIGN KEY (reporter_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_complaints_requested_amount_check",
+      "type": "c",
+      "table": "employer_complaints",
+      "definition": "CHECK (((requested_amount IS NULL) OR (requested_amount >= (0)::numeric)))"
+    },
+    {
+      "name": "employer_complaints_reviewed_by_fkey",
+      "type": "f",
+      "table": "employer_complaints",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "employer_complaints_risk_level_check",
+      "type": "c",
+      "table": "employer_complaints",
+      "definition": "CHECK ((risk_level = ANY (ARRAY['normal'::text, 'high'::text, 'critical'::text])))"
+    },
+    {
+      "name": "employer_complaints_status_check",
+      "type": "c",
+      "table": "employer_complaints",
+      "definition": "CHECK ((status = ANY (ARRAY['pending_review'::text, 'under_review'::text, 'resolved'::text, 'dismissed'::text])))"
+    },
+    {
+      "name": "employer_job_applications_candidate_user_id_fkey",
+      "type": "f",
+      "table": "employer_job_applications",
+      "definition": "FOREIGN KEY (candidate_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_job_applications_employer_job_id_candidate_user_id_key",
+      "type": "u",
+      "table": "employer_job_applications",
+      "definition": "UNIQUE (employer_job_id, candidate_user_id)"
+    },
+    {
+      "name": "employer_job_applications_employer_job_id_fkey",
+      "type": "f",
+      "table": "employer_job_applications",
+      "definition": "FOREIGN KEY (employer_job_id) REFERENCES employer_jobs(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_job_applications_pkey",
+      "type": "p",
+      "table": "employer_job_applications",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_job_applications_status_check",
+      "type": "c",
+      "table": "employer_job_applications",
+      "definition": "CHECK ((status = ANY (ARRAY['submitted'::text, 'reviewing'::text, 'shortlisted'::text, 'interview'::text, 'rejected'::text, 'hired'::text, 'withdrawn'::text])))"
+    },
+    {
+      "name": "employer_jobs_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK (((salary_min IS NULL) OR (salary_max IS NULL) OR (salary_max >= salary_min)))"
+    },
+    {
+      "name": "employer_jobs_created_by_fkey",
+      "type": "f",
+      "table": "employer_jobs",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_jobs_employment_type_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK ((employment_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contract'::text, 'temporary'::text, 'internship'::text])))"
+    },
+    {
+      "name": "employer_jobs_organization_id_fkey",
+      "type": "f",
+      "table": "employer_jobs",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_jobs_pkey",
+      "type": "p",
+      "table": "employer_jobs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_jobs_salary_max_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK (((salary_max IS NULL) OR (salary_max >= (0)::numeric)))"
+    },
+    {
+      "name": "employer_jobs_salary_min_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK (((salary_min IS NULL) OR (salary_min >= (0)::numeric)))"
+    },
+    {
+      "name": "employer_jobs_status_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'pending_review'::text, 'published'::text, 'paused'::text, 'closed'::text, 'rejected'::text])))"
+    },
+    {
+      "name": "employer_jobs_work_mode_check",
+      "type": "c",
+      "table": "employer_jobs",
+      "definition": "CHECK ((work_mode = ANY (ARRAY['onsite'::text, 'hybrid'::text, 'remote'::text])))"
+    },
+    {
+      "name": "employer_members_member_role_check",
+      "type": "c",
+      "table": "employer_members",
+      "definition": "CHECK ((member_role = ANY (ARRAY['owner'::text, 'admin'::text, 'recruiter'::text])))"
+    },
+    {
+      "name": "employer_members_member_status_check",
+      "type": "c",
+      "table": "employer_members",
+      "definition": "CHECK ((member_status = ANY (ARRAY['active'::text, 'invited'::text, 'suspended'::text])))"
+    },
+    {
+      "name": "employer_members_organization_id_fkey",
+      "type": "f",
+      "table": "employer_members",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_members_organization_id_user_id_key",
+      "type": "u",
+      "table": "employer_members",
+      "definition": "UNIQUE (organization_id, user_id)"
+    },
+    {
+      "name": "employer_members_pkey",
+      "type": "p",
+      "table": "employer_members",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_members_user_id_fkey",
+      "type": "f",
+      "table": "employer_members",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "employer_organizations_created_by_fkey",
+      "type": "f",
+      "table": "employer_organizations",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_organizations_pkey",
+      "type": "p",
+      "table": "employer_organizations",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_organizations_verification_status_check",
+      "type": "c",
+      "table": "employer_organizations",
+      "definition": "CHECK ((verification_status = ANY (ARRAY['pending'::text, 'in_review'::text, 'verified'::text, 'rejected'::text, 'suspended'::text])))"
+    },
+    {
+      "name": "employer_review_audit_action_check",
+      "type": "c",
+      "table": "employer_review_audit",
+      "definition": "CHECK ((action = ANY (ARRAY['company_verified'::text, 'company_rejected'::text, 'company_suspended'::text, 'job_published'::text, 'job_rejected'::text])))"
+    },
+    {
+      "name": "employer_review_audit_actor_user_id_fkey",
+      "type": "f",
+      "table": "employer_review_audit",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_review_audit_entity_type_check",
+      "type": "c",
+      "table": "employer_review_audit",
+      "definition": "CHECK ((entity_type = ANY (ARRAY['organization'::text, 'job'::text])))"
+    },
+    {
+      "name": "employer_review_audit_pkey",
+      "type": "p",
+      "table": "employer_review_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_terms_acceptances_org_user_version_key",
+      "type": "u",
+      "table": "employer_terms_acceptances",
+      "definition": "UNIQUE (organization_id, user_id, terms_version)"
+    },
+    {
+      "name": "employer_terms_acceptances_organization_id_fkey",
+      "type": "f",
+      "table": "employer_terms_acceptances",
+      "definition": "FOREIGN KEY (organization_id) REFERENCES employer_organizations(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "employer_terms_acceptances_pkey",
+      "type": "p",
+      "table": "employer_terms_acceptances",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "employer_terms_acceptances_user_id_fkey",
+      "type": "f",
+      "table": "employer_terms_acceptances",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "free_opportunity_claims_job_id_fkey",
+      "type": "f",
+      "table": "free_opportunity_claims",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "free_opportunity_claims_pkey",
+      "type": "p",
+      "table": "free_opportunity_claims",
+      "definition": "PRIMARY KEY (user_id, job_id)"
+    },
+    {
+      "name": "free_opportunity_claims_user_id_fkey",
+      "type": "f",
+      "table": "free_opportunity_claims",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "free_opportunity_usage_pkey",
+      "type": "p",
+      "table": "free_opportunity_usage",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "free_opportunity_usage_user_id_fkey",
+      "type": "f",
+      "table": "free_opportunity_usage",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "job_link_check_history_check_status_check",
+      "type": "c",
+      "table": "job_link_check_history",
+      "definition": "CHECK ((check_status = ANY (ARRAY['reachable'::text, 'redirected'::text, 'not_found'::text, 'access_blocked'::text, 'server_error'::text, 'invalid_url'::text, 'check_error'::text])))"
+    },
+    {
+      "name": "job_link_check_history_job_id_fkey",
+      "type": "f",
+      "table": "job_link_check_history",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "job_link_check_history_pkey",
+      "type": "p",
+      "table": "job_link_check_history",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "job_listing_reports_details_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK (((details IS NULL) OR (char_length(details) <= 2000)))"
+    },
+    {
+      "name": "job_listing_reports_job_id_fkey",
+      "type": "f",
+      "table": "job_listing_reports",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "job_listing_reports_pkey",
+      "type": "p",
+      "table": "job_listing_reports",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "job_listing_reports_reason_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK ((reason = ANY (ARRAY['fake_or_scam'::text, 'broken_or_wrong_link'::text, 'expired_or_filled'::text, 'misleading_details'::text, 'duplicate_listing'::text, 'other'::text])))"
+    },
+    {
+      "name": "job_listing_reports_reported_company_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK (((reported_company IS NULL) OR (char_length(reported_company) <= 300)))"
+    },
+    {
+      "name": "job_listing_reports_reported_job_title_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK (((char_length(reported_job_title) >= 1) AND (char_length(reported_job_title) <= 300)))"
+    },
+    {
+      "name": "job_listing_reports_reported_url_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK (((reported_url IS NULL) OR ((char_length(reported_url) <= 2048) AND (reported_url ~ '^https?://'::text))))"
+    },
+    {
+      "name": "job_listing_reports_reporter_user_id_fkey",
+      "type": "f",
+      "table": "job_listing_reports",
+      "definition": "FOREIGN KEY (reporter_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "job_listing_reports_reviewed_by_fkey",
+      "type": "f",
+      "table": "job_listing_reports",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "job_listing_reports_status_check",
+      "type": "c",
+      "table": "job_listing_reports",
+      "definition": "CHECK ((status = ANY (ARRAY['pending_review'::text, 'under_review'::text, 'resolved'::text, 'dismissed'::text])))"
+    },
+    {
+      "name": "job_moderation_audit_action_check",
+      "type": "c",
+      "table": "job_moderation_audit",
+      "definition": "CHECK ((action = ANY (ARRAY['job_suspended'::text, 'job_restored'::text, 'report_reviewed'::text])))"
+    },
+    {
+      "name": "job_moderation_audit_actor_user_id_fkey",
+      "type": "f",
+      "table": "job_moderation_audit",
+      "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "job_moderation_audit_job_id_fkey",
+      "type": "f",
+      "table": "job_moderation_audit",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "job_moderation_audit_new_moderation_status_check",
+      "type": "c",
+      "table": "job_moderation_audit",
+      "definition": "CHECK ((new_moderation_status = ANY (ARRAY['clear'::text, 'suspended'::text])))"
+    },
+    {
+      "name": "job_moderation_audit_pkey",
+      "type": "p",
+      "table": "job_moderation_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "job_moderation_audit_previous_moderation_status_check",
+      "type": "c",
+      "table": "job_moderation_audit",
+      "definition": "CHECK ((previous_moderation_status = ANY (ARRAY['clear'::text, 'suspended'::text])))"
+    },
+    {
+      "name": "job_moderation_audit_report_id_fkey",
+      "type": "f",
+      "table": "job_moderation_audit",
+      "definition": "FOREIGN KEY (report_id) REFERENCES job_listing_reports(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "job_sources_pkey",
+      "type": "p",
+      "table": "job_sources",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "job_sources_source_class_check",
+      "type": "c",
+      "table": "job_sources",
+      "definition": "CHECK ((source_class = ANY (ARRAY['official_government_portal'::text, 'public_job_api'::text, 'third_party_aggregator'::text, 'employer_career_site'::text, 'unknown'::text])))"
+    },
+    {
+      "name": "job_sources_source_identity_status_check",
+      "type": "c",
+      "table": "job_sources",
+      "definition": "CHECK ((source_identity_status = ANY (ARRAY['not_reviewed'::text, 'source_identity_confirmed'::text, 'access_terms_reviewed'::text])))"
+    },
+    {
+      "name": "jobs_apply_link_status_check",
+      "type": "c",
+      "table": "jobs",
+      "definition": "CHECK ((apply_link_status = ANY (ARRAY['not_checked'::text, 'reachable'::text, 'redirected'::text, 'not_found'::text, 'access_blocked'::text, 'server_error'::text, 'invalid_url'::text, 'check_error'::text])))"
+    },
+    {
+      "name": "jobs_moderation_status_check",
+      "type": "c",
+      "table": "jobs",
+      "definition": "CHECK ((moderation_status = ANY (ARRAY['clear'::text, 'suspended'::text])))"
+    },
+    {
+      "name": "jobs_pkey",
+      "type": "p",
+      "table": "jobs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "notifications_pkey",
+      "type": "p",
+      "table": "notifications",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "notifications_user_id_fkey",
+      "type": "f",
+      "table": "notifications",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "profiles_id_fkey",
+      "type": "f",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "profiles_pkey",
+      "type": "p",
+      "table": "profiles",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "saved_jobs_job_id_fkey",
+      "type": "f",
+      "table": "saved_jobs",
+      "definition": "FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "saved_jobs_pkey",
+      "type": "p",
+      "table": "saved_jobs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "saved_jobs_user_id_fkey",
+      "type": "f",
+      "table": "saved_jobs",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "saved_jobs_user_id_job_id_key",
+      "type": "u",
+      "table": "saved_jobs",
+      "definition": "UNIQUE (user_id, job_id)"
+    },
+    {
+      "name": "subscriptions_pkey",
+      "type": "p",
+      "table": "subscriptions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "subscriptions_user_id_fkey",
+      "type": "f",
+      "table": "subscriptions",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    }
+  ]
+}

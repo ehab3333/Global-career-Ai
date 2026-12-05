@@ -538,6 +538,9 @@ function jobicySearchTag(keyword: string): string {
     // not just the first word typed by the user.
     return 'recreation,leisure,activities,"spa and recreation","sports and recreation","wellness manager","entertainment manager","animation manager"';
   }
+  if (/\b(spa therapist|massage therapist|masseur|masseuse)\b/.test(query)) {
+    return 'spa therapist,massage therapist,masseur,masseuse,wellness therapist';
+  }
   if (/\b(hospitality|hotel operations|guest services)\b/.test(query)) {
     return 'hospitality,"hotel operations","guest services","guest relations","resort manager"';
   }
@@ -1650,7 +1653,7 @@ Deno.serve(async (req) => {
 
     if (enabled.has("yubhub")) {
       const roleQueries = keywordRoleAliases(keyword).length &&
-          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager)\b/i.test(normalizeSearchText(keyword))
+          /\b(recreation|leisure|activities|guest activities|sports and recreation|spa and recreation|wellness manager|entertainment manager|animation manager|spa therapist|massage therapist|masseur|masseuse)\b/i.test(normalizeSearchText(keyword))
         ? ["recreation", "leisure", "activities", "spa"]
         : [keyword];
       for (const roleQuery of [...new Set(roleQueries)].slice(0, 2)) {

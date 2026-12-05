@@ -1,0 +1,24 @@
+name: Build project handover archive
+on:
+  push:
+    branches: [handover-export-20261205]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: handover-export-20261205
+      - name: Create complete source archive
+        run: |
+          mkdir -p dist
+          zip -qr dist/Global_Career_AI_COMPLETE_SOURCE.zip . -x '.git/*' 'dist/*'
+          sha256sum dist/Global_Career_AI_COMPLETE_SOURCE.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Global-Career-AI-Complete-Source
+          path: dist/*
+          retention-days: 14

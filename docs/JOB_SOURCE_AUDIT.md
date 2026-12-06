@@ -1,3 +1,5 @@
+> **Historical snapshot notice (2026-12-06):** This audit's detailed registry counts and Edge Function versions describe the 2026-12-03 state and are not current production values. The current production function/version inventory and the 2026-12-06 search root-cause repair are recorded in `../SUPABASE_PRODUCTION_SYNC.md`. Do not use the historical version numbers below as deployment truth.
+
 # Global Career AI — Job Source Audit & Integration Register
 
 **Audit date:** 2026-12-03  

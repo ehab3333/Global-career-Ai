@@ -2189,11 +2189,15 @@ async function searchJobs(page=1){
    const scoreEmployerJob=j=>{
     const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" ")),description=normalizeTerm(j.description||"");
     const fields=[title,skills,description];
-    const hits=queryTokens.filter(token=>fields.some(field=>field.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))));
-    const titleHits=queryTokens.filter(token=>title.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
-    const skillHits=queryTokens.filter(token=>skills.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
+    const matches=(field,token)=>field.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)));
+    const hits=queryTokens.filter(token=>fields.some(field=>matches(field,token)));
+    const titleHits=queryTokens.filter(token=>matches(title,token)).length;
+    const skillHits=queryTokens.filter(token=>matches(skills,token)).length;
+    const descriptionHits=queryTokens.filter(token=>matches(description,token)).length;
     const coverage=queryTokens.length?hits.length/queryTokens.length:0;
-    if(coverage<0.6)return 0;\n    return titleHits*4+skillHits*2+coverage*queryTokens.length;
+    if(coverage<0.6)return 0;
+    const exactTitle=title===query||title.includes(" "+query+" ");
+    return 70+titleHits*25+skillHits*14+descriptionHits*3+(exactTitle?40:0)+Math.round(coverage*12);
    };
    const requestedCountry=normalizeTerm(country);
    const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};
@@ -2221,7 +2225,7 @@ async function searchJobs(page=1){
       experience==="senior"?/(senior|lead|principal|manager|director|head)/.test(level+" "+title):true);
     return roleMatch&&countryMatch&&experienceMatch;
    }).map(j=>({
-    ...j,company:j.employer_organizations?.display_name||"Verified employer",
+    ...j,relevance_score:scoreEmployerJob(j),company:j.employer_organizations?.display_name||"Verified employer",
     source:"Global Career AI · Verified Employer",
     location:[j.city,j.country].filter(Boolean).join(", "),
     is_remote:normalizeTerm(j.work_mode)==="remote",
@@ -2234,13 +2238,16 @@ async function searchJobs(page=1){
   const combined=[...publicJobs,...internal];
   const seen=new Set();
   allSearchJobs=combined.filter(j=>{
-   const identity=j.id?String(j.id):[normalizeTerm(j.title),normalizeTerm(j.company),canonicalSafeCountry(j.country),normalizeTerm(j.location)].join("|");
+   const composite=[normalizeTerm(j.title),normalizeTerm(j.company),canonicalSafeCountry(j.country||j.location),normalizeTerm(j.location)].join("|");
+   const identity=composite.replace(/\|/g,"").trim()?composite:String(j.id||"");
    if(seen.has(identity))return false;seen.add(identity);return true;
   });
   function canonicalSafeCountry(value){
    return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   }
   allSearchJobs.sort((a,b)=>{
+   const relevance=Number(b.relevance_score||0)-Number(a.relevance_score||0);
+   if(relevance)return relevance;
    const ad=new Date(a.posted_at||a.published_at||a.created_at||0).getTime()||0;
    const bd=new Date(b.posted_at||b.published_at||b.created_at||0).getTime()||0;
    return bd-ad;

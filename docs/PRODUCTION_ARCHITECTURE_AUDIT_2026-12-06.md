@@ -66,3 +66,14 @@ No production data, RLS policies, function grants, subscription rules, quota cou
 
 ## Canonical source map
 See [PROJECT_SOURCE_OF_TRUTH.md](PROJECT_SOURCE_OF_TRUTH.md) for the current frontend/backend entry points, active function responsibilities, and files intentionally retained.
+
+
+## Runtime verification — 2026-12-06
+
+- Invoked production `smooth-endpoint` through the production HTTP path (not only the SQL RPC) for three cases. All returned HTTP 200 and `success: true`:
+  - Global Spa Therapist: 50 returned; 54 remained after relevance before the 50-result cap; 396 fetched, 376 deduplicated, 375 after date, 54 after relevance.
+  - Product Manager in Germany: 50 returned; 94 remained after relevance before the 50-result cap; 171 remained after country and date filters.
+  - Remote Software Engineer: 50 returned; 105 remained after relevance before the 50-result cap; 150 remained after remote and country stages.
+- All connected sources in these calls reported successful fetches. Source counts and stage counts are now available to diagnose future empty-result searches.
+- The scheduled link-check job was returning HTTP 401 because the Vault cron token did not match the active database token hash. Rotated the token securely in-place (generated inside PostgreSQL; never exposed), updated both Vault and the stored hash atomically, and verified `verify_job_link_cron_token` returns true. A manual scheduled `check_links` request then returned HTTP 200; it checked zero rows in that one-item test batch.
+- No job records, user quotas, subscriptions, RLS policies, billing state, or migration history were changed by these tests/fixes.

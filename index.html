@@ -2176,8 +2176,8 @@ async function searchJobs(page=1){
    .select("id,title,description,country,city,work_mode,employment_type,experience_level,skills,created_at,published_at,employer_organizations(display_name)")
    .eq("status","published").order("published_at",{ascending:false}).limit(250);
   let internal=[];
-  if(!employerFeed.error){
    const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  if(!employerFeed.error){
    const query=normalizeTerm(keyword),terms=query.split(/\s+/).filter(x=>x.length>1);
    const normalizeToken=token=>{
     const value=normalizeTerm(token);

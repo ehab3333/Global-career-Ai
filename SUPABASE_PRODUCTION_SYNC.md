@@ -99,3 +99,15 @@ Production SQL validation on 2026-12-06:
 - `search_jobs_unified('Hotel Manager', ..., 'Egypt', ...)`: 1 row in the first page.
 
 The deployed `smooth-endpoint` is ACTIVE at version 149. Its retrieved `index.ts` source was compared byte-for-byte with the GitHub `main` file and matched exactly. These SQL/RPC tests validate the database search path; a browser-side end-to-end test of the deployed website is still required.
+
+## Stored-job runtime regression — 2026-12-06 (production version 150)
+
+The first live browser test after version 149 exposed a second, independent defect. Supabase function logs recorded `Source stored failed: id is not defined`. The RPC calls themselves returned HTTP 200; the failure happened afterward in the TypeScript row-mapping stage: `id` was declared inside the preceding filter callback and then referenced from a separate map callback.
+
+Fixed by deriving `const id = String(row.job_id ?? "")` inside the map callback, where it is consumed. Committed to GitHub `main` and deployed as `smooth-endpoint` version 150 (ACTIVE).
+
+Post-deployment database validation:
+- `search_jobs_unified('Spa Therapist', ..., limit 50, offset 0)` returned 50 rows.
+- All 50 rows had a UUID, non-empty title, and valid HTTP(S) application URL.
+
+The database RPC test validates the underlying rows and version 150 is active. A new live website search is still required to verify the complete Edge Function → frontend rendering path. Do not mark browser search as fully verified until that test passes.

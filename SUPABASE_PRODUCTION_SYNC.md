@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 145 |
+| smooth-endpoint | 149 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -85,3 +85,17 @@ These findings require individual authorization and policy review; they are not 
 - Deployed `smooth-endpoint` as production version 144. GitHub and deployed Edge Function source were checked for exact equality after deployment.
 
 - Returned the underlying UUID for indexed database jobs instead of a prefixed string, so Save, Track, Cover Letter, and Interview Prep can validate their job identifiers. Save/Track/AI controls are disabled for unindexed live-feed records rather than submitting invalid IDs.
+
+
+## Search root-cause repair — 2026-12-06 (production version 149)
+
+A full comparison of the live `public.jobs` columns against the Edge Function query found that the stored-job reader selected columns that do not exist in production: `salary`, `tags`, and `source_class`. Supabase rejected that query; the reader swallowed the database error and returned an empty array, so a successful HTTP response could still contain zero jobs.
+
+The stored-job reader now uses the production `public.search_jobs_unified` RPC instead of a hand-maintained table projection. It requests 50-row pages (offsets 0, 50, and 100), maps the RPC's actual fields (`salary_min`, `salary_max`, `currency`, `salary_currency`, `skills`, `experience_level`, and `apply_url`), and preserves UUID job IDs. Country and remote filters are passed through to the RPC. The public endpoint now honors the website's `page_size` field (maximum 150).
+
+Production SQL validation on 2026-12-06:
+- `search_jobs_unified('Spa Therapist', ...)`: 50 rows at offset 0 and 16 at offset 50 (66 total available through these pages).
+- `search_jobs_unified('Product Manager', ..., 'Germany', ...)`: 50 rows in the first page.
+- `search_jobs_unified('Hotel Manager', ..., 'Egypt', ...)`: 1 row in the first page.
+
+The deployed `smooth-endpoint` is ACTIVE at version 149. Its retrieved `index.ts` source was compared byte-for-byte with the GitHub `main` file and matched exactly. These SQL/RPC tests validate the database search path; a browser-side end-to-end test of the deployed website is still required.

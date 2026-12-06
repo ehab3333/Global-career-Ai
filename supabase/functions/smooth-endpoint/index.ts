@@ -986,7 +986,7 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
     const location = clean(row.location || [row.city, row.country].filter(Boolean).join(", "), 200);
     const applyUrl = clean(row.apply_url || row.job_url, 1000);
     return {
-      id: `db:${row.id}`,
+      id: row.id,
       title,
       company,
       location,

@@ -1139,7 +1139,7 @@ Deno.serve(async (req: Request) => {
       return timeB - timeA;
     })
     .slice(0, limit)
-    .map(({ _score, ...job }) => job);
+    .map(({ _score, ...job }) => ({ ...job, relevance_score: _score }));
 
   return json(req, {
     success: true,

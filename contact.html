@@ -1,30 +1,122 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Contact Global Career AI for support, privacy requests and general enquiries.">
-<meta name="theme-color" content="#08111f">
-<meta name="robots" content="index,follow">
-<link rel="canonical" href="https://global-career-ai.vercel.app/contact.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Global Career AI">
-<meta property="og:title" content="Contact | Global Career AI">
-<meta property="og:description" content="Contact Global Career AI for support, privacy requests and general enquiries.">
-<meta property="og:url" content="https://global-career-ai.vercel.app/contact.html">
-
-<title>Contact | Global Career AI</title>
-<style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#111e30;--text:#edf4ff;--muted:#a9b8cb;--line:#263951;--link:#7eb0ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 system-ui,-apple-system,Segoe UI,sans-serif}
-header,main,footer{width:min(920px,calc(100% - 32px));margin:auto}header{padding:24px 0;border-bottom:1px solid var(--line)}header a,footer a{color:var(--link);text-decoration:none}header a{font-weight:700}main{padding:30px 0 60px}h1{font-size:clamp(28px,5vw,40px);line-height:1.2}h2{margin-top:30px;font-size:21px}p,li{color:#d5dfed}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}a{color:var(--link)}footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--muted);font-size:14px}nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}.ar{direction:rtl;text-align:right;border-top:1px solid var(--line);margin-top:36px;padding-top:24px}
-.site-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.brand{color:#edf4ff;text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.01em}.header-tools{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}.legal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.legal-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 13px;border:1px solid #35516f;border-radius:11px;background:linear-gradient(135deg,#14263c,#102b35);color:#eaf4ff;text-decoration:none;font-size:13px;font-weight:700;transition:all .2s ease}.legal-nav a:hover{transform:translateY(-2px);border-color:#35c995;background:linear-gradient(135deg,#1b3552,#12483f);box-shadow:0 7px 20px #0004}.language-control{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.language-control select{width:auto;min-width:112px;min-height:38px;margin:0;padding:6px 28px 6px 9px;background:#091525;border:1px solid var(--line);border-radius:9px;color:white;font:inherit}.en{display:block}.legal-nav .en{display:inline}.site-footer .ar{border:0;margin:0;padding:0}.ar{display:none;direction:rtl;text-align:right;border-top:1px solid var(--line);margin-top:36px;padding-top:24px}html[dir="rtl"] body{text-align:right}html[dir="rtl"] .site-header,html[dir="rtl"] .header-tools,html[dir="rtl"] .legal-nav{direction:rtl}.site-footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--muted);font-size:13px;text-align:center}@media(max-width:700px){.site-header,.header-tools{align-items:stretch;flex-direction:column}.header-tools{width:100%}.legal-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.legal-nav a{width:100%}.language-control{justify-content:space-between}.language-control select{flex:1;max-width:220px}}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تواصل معنا — Global Career AI</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0f4c81;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+    }
+    .nav {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; color: var(--accent); text-decoration: none; font-size: 1.15rem; }
+    .links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    .links a { color: var(--text); text-decoration: none; font-size: 0.95rem; }
+    .links a:hover { color: var(--accent); }
+    main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem 3rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+    h1 { margin-top: 0; font-size: 1.75rem; color: var(--accent); }
+    h2 { margin-top: 0; font-size: 1.15rem; }
+    p { margin: 0.5rem 0; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      background: #fcfcfd;
+    }
+    a.mail { color: var(--accent); font-weight: 600; text-decoration: none; }
+    footer {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 2.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
 </head>
 <body>
-<header class="site-header"><a class="brand" href="/">Global Career AI</a><div class="header-tools"><nav class="legal-nav" aria-label="Main navigation"><a href="/"><span class="en">Home</span><span class="ar" lang="ar">الرئيسية</span></a><a href="/about.html"><span class="en">About Us</span><span class="ar" lang="ar">من نحن</span></a><a href="/contact.html"><span class="en">Contact Us</span><span class="ar" lang="ar">تواصل معنا</span></a><a href="/terms.html"><span class="en">Terms of Use</span><span class="ar" lang="ar">شروط الاستخدام</span></a><a href="/privacy.html"><span class="en">Privacy</span><span class="ar" lang="ar">الخصوصية</span></a></nav><label class="language-control"><span class="en">Language</span><span class="ar" lang="ar">اللغة</span><select id="legalLanguage" aria-label="Website language" onchange="setLegalLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option></select></label></div></header>
-<main><div class="en">
-<h1>Contact Global Career AI</h1><p>For support, account questions, privacy requests or general enquiries, please use the contact channel published by the Global Career AI team.</p>
-<div class="panel"><h2>Support contact</h2><p>Email us at <a href="mailto:careeraiglobal@gmail.com">careeraiglobal@gmail.com</a> for support, account questions, privacy requests or general enquiries.</p></div>
-<p class="muted">Please do not send passwords, payment-card details or sensitive personal information by email.</p>
-</div><div class="ar" lang="ar"><h2>تواصل معنا</h2><p>للدعم الفني أو استفسارات الحساب أو طلبات الخصوصية، يمكنك التواصل معنا عبر البريد الرسمي: <a href="mailto:careeraiglobal@gmail.com">careeraiglobal@gmail.com</a> للدعم الفني والاستفسارات وطلبات الخصوصية.</p><p>يرجى عدم إرسال كلمات المرور أو بيانات البطاقات البنكية أو المعلومات الشخصية الحساسة عبر البريد الإلكتروني.</p></div></main>
-<footer class="site-footer"><span class="en">© 2026 Global Career AI · Your Career. Your World.</span><span class="ar" lang="ar">© 2026 Global Career AI · مسيرتك المهنية. عالمك.</span></footer>
-<script>function setLegalLanguage(language){const allowed=["en","ar"];const lang=language==="ar"?"ar":"en";try{localStorage.setItem("gcai_site_language",lang);document.cookie="gcai_site_language="+encodeURIComponent(lang)+"; Max-Age=31536000; Path=/; SameSite=Lax";}catch(error){}document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll(".en").forEach(el=>el.style.display=lang==="en"?"":"none");document.querySelectorAll(".ar").forEach(el=>el.style.display=lang==="ar"?(el.closest(".legal-nav")?"inline":"block"):"none");const selector=document.getElementById("legalLanguage");if(selector)selector.value=lang;} (function(){let lang="en";try{const saved=localStorage.getItem("gcai_site_language");if(saved==="ar")lang="ar";}catch(error){}setLegalLanguage(lang);})();</script></body></html>
+  <header>
+    <div class="nav">
+      <a class="brand" href="/">Global Career AI</a>
+      <nav class="links" aria-label="التنقل الرئيسي">
+        <a href="/">الرئيسية</a>
+        <a href="/about.html">عن المنصة</a>
+        <a href="/contact.html">تواصل معنا</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>تواصل مع فريق Global Career AI</h1>
+      <p>
+        نسعد باستقبال استفسارات الباحثين عن عمل، وطلبات توثيق المنشآت، وملاحظات الفوترة، والبلاغات العاجلة المتعلقة بالإعلانات أو الشكاوى.
+      </p>
+
+      <div class="grid">
+        <div class="box">
+          <h2>الدعم الفني والاستفسارات العامة</h2>
+          <p>للمساعدة في الحسابات والبحث والوصول إلى المنصة:</p>
+          <p><a class="mail" href="mailto:support@global-career-ai.com">support@global-career-ai.com</a></p>
+        </div>
+
+        <div class="box">
+          <h2>السلامة والإشراف والشكاوى</h2>
+          <p>للإبلاغ عن عروض مضللة أو طلبات دفع غير مشروعة أو انتحال صفة:</p>
+          <p><a class="mail" href="mailto:safety@global-career-ai.com">safety@global-career-ai.com</a></p>
+        </div>
+
+        <div class="box">
+          <h2>المنشآت والاشتراكات</h2>
+          <p>لتوثيق الشركات وإدارة الباقات والفواتير:</p>
+          <p><a class="mail" href="mailto:employers@global-career-ai.com">employers@global-career-ai.com</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Global Career AI — منصة التوظيف والفرص المهنية.
+  </footer>
+</body>
+</html>

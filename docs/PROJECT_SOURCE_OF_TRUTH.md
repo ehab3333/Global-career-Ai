@@ -8,7 +8,7 @@ Supabase project: `wnmyermxwujdgfqmlngx`
 ## Canonical runtime paths
 
 - **Website UI and client orchestration:** root `index.html`. This is the deployed static frontend and the only canonical browser application entry point.
-- **Public jobs endpoint:** `supabase/functions/smooth-endpoint/index.ts` (ACTIVE, production v151). The frontend invokes this function for public job search. It aggregates the stored-job RPC and external feeds, applies relevance/filtering, and returns stage diagnostics.
+- **Public jobs endpoint:** `supabase/functions/smooth-endpoint/index.ts` (ACTIVE, production v152). The frontend invokes this function for public job search. It aggregates the stored-job RPC and external feeds, applies relevance/filtering, and returns stage diagnostics.
 - **Stored public-job query:** `public.search_jobs_unified(...)`. The Edge Function calls this RPC; do not add another table projection or parallel stored-job reader.
 - **AI career tools:** `supabase/functions/ai-career-tools/index.ts`. Subscription, consent, confirmed-profile and usage enforcement stay server-side.
 - **Advanced semantic job matching:** `supabase/functions/ai-job-match/index.ts` plus `public.search_jobs_ai` and private job embeddings. This is a separate subscription-gated semantic search path, not a replacement for free public browsing.
@@ -43,7 +43,7 @@ Supabase project: `wnmyermxwujdgfqmlngx`
 | `admin-management` | Admin-only management operations |
 | `hyper-handler` | Disabled legacy tombstone; responds HTTP 410 and is intentionally retained to fail safely for old callers |
 
-All 13 deployed function sources were compared against GitHub `main` on 2026-12-06; they matched byte-for-byte after `smooth-endpoint` v151 was deployed.
+All 13 deployed function sources were compared against GitHub `main` on 2026-12-06; they matched byte-for-byte after `smooth-endpoint` v152 was deployed.
 
 ## Removed confirmed dead files
 
@@ -58,7 +58,7 @@ Production has 32 applied migrations, while the repository migration directory c
 
 ## Validation status
 
-- `smooth-endpoint`: ACTIVE v151; GitHub source matches production byte-for-byte.
+- `smooth-endpoint`: ACTIVE v152; GitHub source matches production byte-for-byte.
 - All 13 active Edge Function sources: exact GitHub/production parity verified.
 - SQL regression sample: first-page matches found for Spa Therapist, Product Manager, Software Engineer, Registered Nurse, Accountant, Data Analyst, Hotel Manager and Teacher. Electrician and Housekeeping Supervisor returned no rows in the tested database sample.
 - Vercel production deployment: READY at commit `3366a56ad150cc52eae04a984bddc0b8a1fd080d` when inspected.

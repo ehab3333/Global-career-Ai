@@ -603,7 +603,7 @@ function keywordRelevance(job: any, keyword: string): number {
       const titleAlias = candidates.find(alias => containsSearchPhrase(title, alias));
       const tagAlias = candidates.find(alias => containsSearchPhrase(tags, alias));
       const matchedAlias = titleAlias ?? tagAlias ?? "";
-      const modifiers = query.split(/\\s+/).filter(term =>
+      const modifiers = query.split(/\s+/).filter(term =>
         term.length > 1 && !matchedAlias.split(" ").includes(term)
       );
       const modifierHits = modifiers.filter(term =>
@@ -620,9 +620,9 @@ function keywordRelevance(job: any, keyword: string): number {
     if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) return token.slice(0, -1);
     return token;
   };
-  const terms = [...new Set(query.split(/\\s+/).map(normalizeToken).filter(term => term.length > 1 && !stopWords.has(term)))];
+  const terms = [...new Set(query.split(/\s+/).map(normalizeToken).filter(term => term.length > 1 && !stopWords.has(term)))];
   if (!terms.length) return 0;
-  const tokens = (field: string) => field.split(/\\s+/).filter(Boolean).map(normalizeToken);
+  const tokens = (field: string) => field.split(/\s+/).filter(Boolean).map(normalizeToken);
   const titleTokens = tokens(title), tagTokens = tokens(tags), bodyTokens = tokens(description);
   const tokenMatches = (term: string, fieldTokens: string[]) =>
     fieldTokens.some(token => token === term || (term.length >= 4 && token.startsWith(term)) || (token.length >= 4 && term.startsWith(token)));

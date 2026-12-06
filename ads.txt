@@ -1,1 +1,3 @@
-google.com, pub-8202069269499025, DIRECT, f08c47fec0942fa0
+# Global Career AI - Authorized Digital Sellers
+# Replace pub-0000000000000000 with your actual Google AdSense Publisher ID once approved and active.
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

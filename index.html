@@ -2193,7 +2193,7 @@ async function searchJobs(page=1){
     const titleHits=queryTokens.filter(token=>title.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
     const skillHits=queryTokens.filter(token=>skills.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
     const coverage=queryTokens.length?hits.length/queryTokens.length:0;
-    return titleHits*4+skillHits*2+coverage*queryTokens.length;
+    if(coverage<0.6)return 0;\n    return titleHits*4+skillHits*2+coverage*queryTokens.length;
    };
    const requestedCountry=normalizeTerm(country);
    const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};

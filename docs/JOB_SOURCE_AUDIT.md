@@ -389,3 +389,124 @@ These 18 groups total 2,593 active rows; 2,452 are marked reachable and 38 not_f
 - Result: **technical API test passed** for the public endpoint; commercial redistribution must continue to honor attribution and source-link requirements. This does not constitute a new sync or prove the entire stored dataset is fresh.
 
 The three live endpoints positively validated during this audit are therefore Arbeitnow (general public job feed), Ashby Linear (employer board), and Lever Spotify (employer board). Jobicy remains documented as a permitted public API under its current published rules, but the direct HTTP test from this run could not be completed through the available retrieval channel and is not counted as a fresh test pass.
+
+
+---
+
+## 2026-12-06 — scheduled audit run 3 (read-only production review)
+
+### Repository / production integrity
+
+- Repository: `ehab3333/Global-career-Ai`
+- Edge Function: `smooth-endpoint`
+- Supabase project: `wnmyermxwujdgfqmlngx`
+- GitHub `supabase/functions/smooth-endpoint/index.ts` blob SHA: `4c8ecc94d00d03552941e00b9e455dc3d0752352`
+- Supabase deployed version: **149**, status **ACTIVE**, `verify_jwt=false`.
+- Full source text fetched from both systems: **44,377 characters each; exact byte-for-byte text equality** (first difference index equals end-of-file).
+- No deployment or Edge Function code change was made.
+
+### Runtime implementation findings (important)
+
+The currently deployed source is a compact public-search handler. Its live external fetch task list is explicitly limited to:
+1. stored jobs through `search_jobs_unified`;
+2. Remotive;
+3. Arbeitnow;
+4. Jobicy;
+5. USAJOBS only for an empty/global/US query.
+
+The existence of other entries in `job_sources` does **not** mean those entries are directly fetched by this Edge Function. Some stored records may enter search through the database/RPC path, but the function does not dynamically iterate the 110-row source registry.
+
+The handler returns `sources` per-task `ok/count` values, uses `Promise.allSettled` to isolate task failures, and has a 10-second external fetch timeout. Fetches are guarded by a four-slot in-process concurrency gate and JSON body reads are capped at 8 MiB. This is process-local protection, not a distributed/global quota across multiple Edge Function instances. The current handler does not emit the previously expected `source_diagnostics` field; do not assume that older diagnostic contract is present in v149.
+
+The database RPC `search_jobs_unified` is `STABLE SECURITY DEFINER`, sets an empty search_path, and filters to active jobs, moderation status `clear`, and apply-link states other than `not_found` and `server_error`. It applies country/remote/employment filters and a bounded limit (maximum 50 per RPC call). The RPC does not itself enforce a per-source registry approval status in the definition inspected here; approval gating must therefore be verified at ingestion/other layers before any unapproved content can enter active jobs.
+
+**Security review item:** `verify_jwt=false` is confirmed on the active function. The handler intentionally advertises `access: public_search` and does not call `auth.getUser()`. Its stored-job reader uses `SUPABASE_SERVICE_ROLE_KEY` server-side to call the read RPC. This combination needs a focused authorization/abuse review (public rate limiting, request quotas, and RPC exposure) before changing the JWT setting. No key value was retrieved or exposed, and no security setting was changed in this audit.
+
+### Current registry inventory (read-only SQL, checked 2026-12-06 15:51 Africa/Cairo)
+
+Total `job_sources` rows: **110**.
+
+| Registry sync status | Enabled | Disabled | Total |
+|---|---:|---:|---:|
+| active | 5 | 0 | 5 |
+| connected | 6 | 0 | 6 |
+| approval_required | 0 | 32 | 32 |
+| discovery | 0 | 67 | 67 |
+| **Total** | **11** | **99** | **110** |
+
+These are registry states, not 110 verified integrations. A source is only marked technically passed where a bounded live response, expected schema, actual job records, and original job/application links have all been observed.
+
+### Active stored job snapshot
+
+Read-only aggregation of `public.jobs`, grouped by `source_name`. Counts below describe rows currently marked active, not a fresh source API fetch. `reachable` is the stored link-check status; it is not a guarantee that a job is still accepting applications at this instant.
+
+| Stored source name | Active jobs | HTTPS apply URL | Reachable | Not found | Published in last 7 days | Remote | Missing country |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 1,233 | 1,220 | 13 | 90 | 137 | 163 |
+| Jobicy | 452 | 452 | 429 | 23 | 294 | 322 | 151 |
+| Himalayas | 375 | 375 | 371 | 0 | 290 | 375 | 161 |
+| Sweden JobAd Links | 116 | 116 | 116 | 0 | 45 | 0 | 0 |
+| YubHub | 78 | 78 | 71 | 1 | 0 | 29 | 30 |
+| Sweden Platsbanken | 77 | 77 | 63 | 1 | 33 | 0 | 0 |
+| USAJOBS | 63 | 63 | 63 | 0 | 35 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 54 | 0 | 15 | 0 | 2 |
+| Remote OK | 40 | 40 | 40 | 0 | 39 | 19 | 6 |
+| Hilton Careers | 29 | 29 | 29 | 0 | 4 | 0 | 1 |
+| Lever - Spotify | 25 | 25 | 24 | 0 | 7 | 6 | 1 |
+| Accor Careers | 25 | 25 | 25 | 0 | 0 | 0 | 25 |
+| Germany Karriere.NRW Open Data | 9 | 9 | 6 | 0 | 4 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 7 | 0 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 4 | 0 | 1 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 3 | 0 | 0 | 1 | 0 |
+| Ashby - Vetcove | 2 | 2 | 2 | 0 | 2 | 2 | 0 |
+| Ashby - Goodie AI | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+
+The 18 displayed source groups total **2,593 active rows**, all with an HTTPS-shaped `apply_url`. This is not proof that every URL is an employer-owned application form; for aggregators, retain the source listing URL distinctly from the employer ATS application URL. Notable data-quality work remains: missing country values in Arbeitnow/Jobicy/Himalayas/YubHub, 25 missing country values for Accor, and 36 stored `not_found` statuses in Arbeitnow, Jobicy, and YubHub in this snapshot. The table is limited to non-zero source groups returned by the query.
+
+### Newly reviewed official feed candidates — not activated
+
+#### United States — U.S. Department of Labor SeasonalJobs
+
+- Official page: https://seasonaljobs.dol.gov/feeds
+- About page: https://seasonaljobs.dol.gov/about
+- Officially documented JSON feeds: H-2A 790/790A job orders, H-2A 9142A applications, H-2B 9142B applications.
+- The DOL page explicitly invites third-party job-search websites/intermediaries to extract and index these listings for advertising to U.S. workers; it states daily publication and a 20-day lookback for these feed families.
+- Date-specific endpoint links exposed by the official page on 2026-12-06:
+  - https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/jo/2026-12-06
+  - https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-06
+  - https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-06
+- Classification: **documented public feed; technical endpoint test pending**.
+- Live test result: the official page and endpoint URLs were verified, but the available retrieval channel returned an access/internal error for the ZIP endpoints. HTTP status, archive contents, schema, record count, and employer recruitment/application URL fields therefore remain **unverified**. Do not mark the feed integrated or successful from the documentation page alone.
+- Data handling requirement: distinguish H-2A/H-2B cases, show exact work-authorisation/recruitment conditions, and preserve the DOL record and employer recruitment contact/link. Do not imply general eligibility for all applicants.
+
+#### Spain — Castilla y León ECYL job vacancies
+
+- Official dataset catalogue: https://datos.gob.es/es/catalogo/a07002862-ofertas-de-empleo1
+- Official publisher: Junta de Castilla y León.
+- Machine-readable distributions documented by the national open-data catalogue: JSON, CSV, XLS, XML.
+- Coverage: Castilla y León; language: Spanish; stated refresh: daily.
+- Licence listed: Creative Commons Attribution 4.0 (CC BY 4.0); attribute Junta de Castilla y León and preserve dataset/source references.
+- Candidate JSON: https://datosabiertos.jcyl.es/web/jcyl/risp/es/empleo/ofertas-empleo/1284354353012.json
+- Classification: **documented open-data distribution; live endpoint/schema/application-link test pending**.
+- The JSON URL could not be fetched through the available retrieval channel in this run. The existing four stored rows under `Spain ECYL Open Vacancies` do not count as a fresh endpoint test. Do not increase its integration status until HTTP success, payload schema, active vacancy records, and original vacancy links are verified.
+
+### Technical test classification update
+
+- Arbeitnow: prior successful HTTP/schema/job/link validation remains documented in the preceding audit section; the present run did not repeat the HTTP fetch.
+- Ashby Linear and Lever Spotify: prior successful live endpoint tests remain documented in the preceding audit section; not retested in this run.
+- Jobicy: documented API/terms remain recorded; this run did not establish a fresh direct HTTP pass.
+- DOL SeasonalJobs and ECYL: official machine-readable feed/distribution documented, but direct endpoint tests were not completed; **not passed**.
+- No new source was activated, no database row was changed, and no job was inserted or deleted.
+
+### Work still required before declaring the inventory complete
+
+1. Obtain an authorized test path/JWT for authenticated application workflows where required; do not request passwords or expose service-role credentials.
+2. Decide and document the security model for the intentionally public `smooth-endpoint` (`verify_jwt=false`), including rate limiting and abuse protection, before changing deployment settings.
+3. Validate DOL ZIP feeds and ECYL JSON using an approved network/runtime path, then inspect actual records and original application/recruitment destinations.
+4. Audit all 67 discovery records individually for official URL, country, terms/licence, machine-readable endpoint, credentials/approval, and current test result. Registry presence alone is not validation.
+5. Reconcile the 32 approval-required sources with their written permissions; keep them disabled until authorization is confirmed.
+6. Check duplicate identity across feeds/ATS boards using source IDs and canonical application URLs in addition to normalized title/company/country.
+7. Complete link-health rechecks for the 36 active rows currently marked `not_found` and prioritize country completion for the sources identified above.
+8. Add an explicit source-class/approval gate to any future ingestion path only after reviewing all current ingestion functions and proving backward compatibility. Do not deploy a partial patch to the currently matching v149 source.
+
+**Change log:** documentation-only update. Production Edge Function, SQL functions, registry rows, job records, accounts, quotas, and subscriptions were not modified.

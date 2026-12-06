@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 143 |
+| smooth-endpoint | 144 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -76,3 +76,10 @@ Supabase checks reported warnings for:
 
 These findings require individual authorization and policy review; they are not silently changed by this sync.
 
+
+## Search integration repair — 2026-12-06
+
+- Aligned the public search Edge Function response with the website contract by returning `success: true` and `access: "public_search"` alongside `jobs`, `total`, and source diagnostics.
+- Applied the website's `date_range_days` filter to public source results as well as verified employer listings; undated source records are retained rather than silently discarded.
+- Updated the website status message to distinguish free job browsing from the separate save/tracking allowance.
+- Deployed `smooth-endpoint` as production version 144. GitHub and deployed Edge Function source were checked for exact equality after deployment.

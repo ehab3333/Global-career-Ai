@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 151 |
+| smooth-endpoint | 152 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -113,7 +113,7 @@ Post-deployment database validation:
 The database RPC test validates the underlying rows and version 150 is active. A new live website search is still required to verify the complete Edge Function → frontend rendering path. Do not mark browser search as fully verified until that test passes.
 
 
-## Unified search revision — production version 151
+## Unified search revision — production version 152
 
 - Replaced the brittle generic token fallback in `keywordRelevance` with normalized token matching, conservative prefix matching, plural normalization, a 60% token-coverage threshold, and title/tag weighting. Existing explicit role-alias groups remain for known title equivalents; unmatched professions use the generic matcher rather than a finite role catalogue.
 - Added search pipeline counts: fetched, deduplicated, after remote, after country, after experience, after date, after relevance, and returned. These distinguish source availability from results removed by filters.

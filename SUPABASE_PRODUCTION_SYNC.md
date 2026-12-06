@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 149 |
+| smooth-endpoint | 151 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -111,3 +111,20 @@ Post-deployment database validation:
 - All 50 rows had a UUID, non-empty title, and valid HTTP(S) application URL.
 
 The database RPC test validates the underlying rows and version 150 is active. A new live website search is still required to verify the complete Edge Function → frontend rendering path. Do not mark browser search as fully verified until that test passes.
+
+
+## Unified search revision — production version 151
+
+- Replaced the brittle generic token fallback in `keywordRelevance` with normalized token matching, conservative prefix matching, plural normalization, a 60% token-coverage threshold, and title/tag weighting. Existing explicit role-alias groups remain for known title equivalents; unmatched professions use the generic matcher rather than a finite role catalogue.
+- Added search pipeline counts: fetched, deduplicated, after remote, after country, after experience, after date, after relevance, and returned. These distinguish source availability from results removed by filters.
+- Updated the website's published employer-vacancy matcher to use the same generic token-coverage approach rather than a small seven-role alias list; employer vacancies now honor the selected experience filter as well as date, country and remote mode.
+- SQL/RPC regression checks returned matches for Spa Therapist, Product Manager, Software Engineer, Registered Nurse, Accountant, Data Analyst, Hotel Manager and Teacher. No rows were available for Electrician and Housekeeping Supervisor in the tested first 25-row database pages; this is a data-availability observation, not a matcher failure.
+- The deployed Edge Function is ACTIVE at version 151 and was compared byte-for-byte with the GitHub `main` source after deployment.
+- Vercel production deployment is READY at commit `3366a56ad150cc52eae04a984bddc0b8a1fd080d`. The 30-minute Vercel runtime-log query returned no warning/error records. A live browser-side search against the new deployment is still required to validate source feeds and rendered employer vacancies end-to-end.
+
+## Repository cleanup
+
+- Removed the unreferenced root `test` legacy standalone page.
+- Removed unreferenced `docs/career-core.js`; the active `index.html` uses its current direct Supabase client calls and did not load this helper. Its duplicate API wrapper could drift from the live implementation.
+- Retained the disabled `hyper-handler` as an explicit HTTP 410 tombstone to avoid converting any legacy caller into a misleading missing-endpoint error. Retained `ai-job-match` because it is a distinct, subscription-gated semantic/embedding search path backed by `search_jobs_ai`, not a duplicate of `ai-career-tools`.
+- No production database schema, RLS policy, function grants, quota counters, subscriptions, or migration history were changed.

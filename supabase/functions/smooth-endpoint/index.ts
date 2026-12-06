@@ -642,7 +642,15 @@ function countryMatch(job: any, country: string): boolean {
   const requested = normalizeSearchText(country);
   if (["remote", "remote work", "work from anywhere"].includes(requested)) return job.is_remote === true;
   if (["worldwide", "anywhere", "all countries", "global"].includes(requested)) return true;
-  if (job.geo_eligible === true) return true;
+  // A successful upstream geo query is not sufficient proof of eligibility:
+  // some feeds can still return a job whose displayed country is elsewhere.
+  // Keep only explicitly unrestricted listings from that feed, or listings
+  // whose actual country/location matches the user's selected country.
+  const eligibilityLocation = normalizeSearchText(job.location ?? "");
+  if (
+    job.geo_eligible === true &&
+    ["anywhere", "worldwide", "all countries", "global", "work from anywhere"].includes(eligibilityLocation)
+  ) return true;
 
   const target = normalizeCountry(country) || country.trim();
   const targetNormalized = normalizeSearchText(target);

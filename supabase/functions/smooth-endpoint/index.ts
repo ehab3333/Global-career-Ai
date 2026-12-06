@@ -589,44 +589,52 @@ function keywordRelevance(job: any, keyword: string): number {
   const tags = normalizeSearchText([
     ...(Array.isArray(job.tags) ? job.tags : [job.tags ?? ""]),
     ...(Array.isArray(job.type) ? job.type : [job.type ?? ""]),
-    job.department ?? "",
-    job.team ?? "",
-    job.category ?? "",
+    job.department ?? "", job.team ?? "", job.category ?? "",
   ].join(" "));
   const description = normalizeSearchText(job.description ?? "");
-  const searchable = [title, tags, description].filter(Boolean);
-  if (!searchable.length) return 0;
+  if (!title && !tags && !description) return 0;
 
   const aliases = keywordRoleAliases(keyword);
   if (aliases.length) {
-    const queryPhrase = aliases.find((alias) => containsSearchPhrase(query, alias));
-    const candidates = aliases.filter((alias) => searchable.some((field) => containsSearchPhrase(field, alias)));
+    const candidates = aliases.filter(alias =>
+      containsSearchPhrase(title, alias) || containsSearchPhrase(tags, alias)
+    );
     if (candidates.length) {
-      const titleAlias = candidates.find((alias) => containsSearchPhrase(title, alias));
-      const tagAlias = candidates.find((alias) => containsSearchPhrase(tags, alias));
-      const modifiers = queryPhrase ? query.replace(queryPhrase, " ").split(/\s+/).filter(Boolean) : [];
-      const modifierHits = modifiers.filter((term) =>
+      const titleAlias = candidates.find(alias => containsSearchPhrase(title, alias));
+      const tagAlias = candidates.find(alias => containsSearchPhrase(tags, alias));
+      const matchedAlias = titleAlias ?? tagAlias ?? "";
+      const modifiers = query.split(/\\s+/).filter(term =>
+        term.length > 1 && !matchedAlias.split(" ").includes(term)
+      );
+      const modifierHits = modifiers.filter(term =>
         containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term)
       ).length;
-      if (modifierHits < modifiers.length) return 0;
-      if (!titleAlias && !tagAlias) return 0;
-      return (titleAlias ? 180 : 115) + Math.min(24, (titleAlias ?? tagAlias ?? "").length) + modifierHits * 7;
+      if (modifiers.length && modifierHits < Math.ceil(modifiers.length * 0.6)) return 0;
+      return (titleAlias ? 180 : 115) + Math.min(24, matchedAlias.length) + modifierHits * 7;
     }
   }
 
   const stopWords = new Set(["a","an","and","at","for","from","in","of","on","or","the","to","with","der","die","das","und","im","mit","de","la","le","el","y","en"]);
-  const terms = query.split(/\s+/).filter((term) => term.length > 1 && !stopWords.has(term));
+  const normalizeToken = (token: string): string => {
+    if (token.length > 5 && token.endsWith("ies")) return token.slice(0, -3) + "y";
+    if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) return token.slice(0, -1);
+    return token;
+  };
+  const terms = [...new Set(query.split(/\\s+/).map(normalizeToken).filter(term => term.length > 1 && !stopWords.has(term)))];
   if (!terms.length) return 0;
-  const titleHits = terms.filter((term) => containsSearchPhrase(title, term)).length;
-  const tagHits = terms.filter((term) => containsSearchPhrase(tags, term)).length;
-  const bodyHits = terms.filter((term) => containsSearchPhrase(description, term)).length;
-  const matched = new Set(terms.filter((term) =>
-    containsSearchPhrase(title, term) || containsSearchPhrase(tags, term) || containsSearchPhrase(description, term)
-  )).size;
+  const tokens = (field: string) => field.split(/\\s+/).filter(Boolean).map(normalizeToken);
+  const titleTokens = tokens(title), tagTokens = tokens(tags), bodyTokens = tokens(description);
+  const tokenMatches = (term: string, fieldTokens: string[]) =>
+    fieldTokens.some(token => token === term || (term.length >= 4 && token.startsWith(term)) || (token.length >= 4 && term.startsWith(token)));
+  const titleHits = terms.filter(term => tokenMatches(term, titleTokens)).length;
+  const tagHits = terms.filter(term => tokenMatches(term, tagTokens)).length;
+  const bodyHits = terms.filter(term => tokenMatches(term, bodyTokens)).length;
+  const matched = terms.filter(term => tokenMatches(term, titleTokens) || tokenMatches(term, tagTokens) || tokenMatches(term, bodyTokens)).length;
   const coverage = matched / terms.length;
   if (!titleHits && !tagHits) return 0;
-  if (coverage < (terms.length === 1 ? 1 : 0.66)) return 0;
-  return 72 + titleHits * 24 + tagHits * 13 + bodyHits * 4 + (containsSearchPhrase(title, query) ? 35 : 0) + Math.round(coverage * 12);
+  if (coverage < (terms.length === 1 ? 1 : 0.6)) return 0;
+  const exactPhrase = containsSearchPhrase(title, query);
+  return 70 + titleHits * 25 + tagHits * 14 + bodyHits * 3 + (exactPhrase ? 40 : 0) + Math.round(coverage * 12);
 }
 
 function countryMatch(job: any, country: string): boolean {
@@ -1111,21 +1119,19 @@ Deno.serve(async (req: Request) => {
     }
   });
 
-  const filtered = deduplicateJobs(rawJobs)
-    .filter((job) => (!remoteOnly || job.is_remote === true))
-    .filter((job) => countryMatch(job, country))
-    .filter((job) => experienceMatch(job, experience))
-    .filter((job) => {
-      const postedAt = job.posted_at ?? job.created_at ?? null;
-      if (!postedAt) return true;
-      const timestamp = Date.parse(String(postedAt));
-      return !Number.isFinite(timestamp) || timestamp >= cutoffTimestamp;
-    })
-    .map((job) => ({
-      ...job,
-      _score: keyword ? keywordRelevance(job, keyword) : 1,
-    }))
-    .filter((job) => !keyword || job._score > 0)
+  const deduplicated = deduplicateJobs(rawJobs);
+  const afterRemote = deduplicated.filter(job => !remoteOnly || job.is_remote === true);
+  const afterCountry = afterRemote.filter(job => countryMatch(job, country));
+  const afterExperience = afterCountry.filter(job => experienceMatch(job, experience));
+  const afterDate = afterExperience.filter(job => {
+    const postedAt = job.posted_at ?? job.created_at ?? null;
+    if (!postedAt) return true;
+    const timestamp = Date.parse(String(postedAt));
+    return !Number.isFinite(timestamp) || timestamp >= cutoffTimestamp;
+  });
+  const ranked = afterDate.map(job => ({ ...job, _score: keyword ? keywordRelevance(job, keyword) : 1 }));
+  const afterRelevance = ranked.filter(job => !keyword || job._score > 0);
+  const filtered = afterRelevance
     .sort((a, b) => {
       if (b._score !== a._score) return b._score - a._score;
       const timeA = a.posted_at ? Date.parse(a.posted_at) : 0;
@@ -1140,6 +1146,16 @@ Deno.serve(async (req: Request) => {
     access: "public_search",
     jobs: filtered,
     total: filtered.length,
+    stages: {
+      fetched: rawJobs.length,
+      deduplicated: deduplicated.length,
+      after_remote: afterRemote.length,
+      after_country: afterCountry.length,
+      after_experience: afterExperience.length,
+      after_date: afterDate.length,
+      after_relevance: afterRelevance.length,
+      returned: filtered.length,
+    },
     sources: sourceStats,
   });
 });

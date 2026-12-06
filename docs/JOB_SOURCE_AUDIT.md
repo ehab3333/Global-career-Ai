@@ -461,7 +461,7 @@ Read-only aggregation of `public.jobs`, grouped by `source_name`. Counts below d
 | Ashby - Vetcove | 2 | 2 | 2 | 0 | 2 | 2 | 0 |
 | Ashby - Goodie AI | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 
-The 18 displayed source groups total **2,593 active rows**, all with an HTTPS-shaped `apply_url`. This is not proof that every URL is an employer-owned application form; for aggregators, retain the source listing URL distinctly from the employer ATS application URL. Notable data-quality work remains: missing country values in Arbeitnow/Jobicy/Himalayas/YubHub, 25 missing country values for Accor, and 36 stored `not_found` statuses in Arbeitnow, Jobicy, and YubHub in this snapshot. The table is limited to non-zero source groups returned by the query.
+The 18 displayed source groups total **2,593 active rows**, all with an HTTPS-shaped `apply_url`, of which **2,521** were stored as `reachable` and **38** as `not_found` across Arbeitnow (13), Jobicy (23), YubHub (1), and Sweden Platsbanken (1). This is not proof that every URL is an employer-owned application form; for aggregators, retain the source listing URL distinctly from the employer ATS application URL. Notable data-quality work remains: missing country values in Arbeitnow/Jobicy/Himalayas/YubHub and 25 missing country values for Accor. The table is limited to non-zero source groups returned by the query.
 
 ### Newly reviewed official feed candidates — not activated
 

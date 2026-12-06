@@ -958,42 +958,68 @@ async function fetchJobicy(keyword: string, country: string): Promise<any[]> {
 async function fetchStoredJobs(keyword: string, country: string): Promise<any[]> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (!supabaseUrl || !serviceKey) return [];
+  if (!supabaseUrl || !serviceKey) {
+    throw new Error("Stored job search is not configured: missing Supabase service credentials");
+  }
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  let query = admin
-    .from("jobs")
-    .select("id,title,job_title,employer,company_name,country,city,salary_min,salary_max,currency,salary_currency,employment_type,skills,experience_level,description,apply_url,job_url,source_name,source_published_at,created_at,is_remote")
-    .eq("status", "active")
-    .eq("moderation_status", "clear")
-    .order("created_at", { ascending: false })
-    .limit(600);
+  const normalizedCountry = normalizeSearchText(country);
+  const remoteOnly = ["remote", "remote work", "work from anywhere"].includes(normalizedCountry);
+  const globalSearch = ["", "worldwide", "anywhere", "all countries", "global"].includes(normalizedCountry);
+  const countryCandidates = globalSearch || remoteOnly
+    ? [null]
+    : [...new Set([clean(country, 100), normalizeCountry(country)].filter(Boolean))];
 
-  if (country && !["remote", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
-    const canonical = normalizeCountry(country) || clean(country, 100);
-    query = query.ilike("country", `%${canonical}%`);
+  const offsets = [0, 50, 100];
+  const requests = countryCandidates.flatMap((candidateCountry) =>
+    offsets.map((offset) => admin.rpc("search_jobs_unified", {
+      p_query_text: keyword,
+      p_query_embedding: null,
+      p_country: candidateCountry,
+      p_remote: remoteOnly ? true : null,
+      p_employment_type: null,
+      p_limit: 50,
+      p_offset: offset,
+    }))
+  );
+
+  const results = await Promise.all(requests);
+  const rows: any[] = [];
+  for (const result of results) {
+    if (result.error) {
+      console.error("search_jobs_unified failed:", result.error.message);
+      throw new Error("Stored job search failed: " + result.error.message);
+    }
+    if (Array.isArray(result.data)) rows.push(...result.data);
   }
 
-  const { data, error } = await query;
-  if (error || !Array.isArray(data)) return [];
-
-  return data.map((row: any) => {
-    const title = clean(row.title || row.job_title, 250);
+  const seen = new Set<string>();
+  return rows.filter((row: any) => {
+    const id = String(row.job_id ?? "");
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }).map((row: any) => {
+    const title = clean(row.title, 250);
     const company = clean(row.company_name || row.employer, 200);
     const location = clean([row.city, row.country].filter(Boolean).join(", "), 200);
-    const applyUrl = clean(row.apply_url || row.job_url, 1000);
+    const applyUrl = clean(row.apply_url, 1000);
+    const salaryMin = row.salary_min == null ? null : Number(row.salary_min);
+    const salaryMax = row.salary_max == null ? null : Number(row.salary_max);
+    const currency = clean(row.salary_currency || row.currency || "", 12);
+    const salary = salaryMin != null || salaryMax != null
+      ? `${salaryMin ?? "?"}${salaryMax != null ? ` - ${salaryMax}` : ""} ${currency}`.trim()
+      : "";
     return {
-      id: row.id,
+      id,
       title,
       company,
       location,
-      country: inferCountry(location, clean(row.country, 100)) ?? (clean(row.country, 100) || null),
-      salary: row.salary_min != null || row.salary_max != null
-        ? `${row.salary_min ?? "?"}${row.salary_max != null ? ` - ${row.salary_max}` : ""} ${clean(row.salary_currency || row.currency || "", 12)}`.trim()
-        : "",
+      country: clean(row.country, 100) || inferCountry(location, "") || null,
+      salary,
       type: arr(row.employment_type),
       tags: arr(row.skills),
       seniority: clean(row.experience_level, 80),
@@ -1001,7 +1027,7 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
       apply_url: applyUrl,
       source: clean(row.source_name || "Global Career AI", 120),
       source_class: "verified_registry",
-      posted_at: dateOrNull(row.source_published_at ?? row.created_at),
+      posted_at: dateOrNull(row.created_at),
       is_remote: row.is_remote === true || isRemoteJob({ title, location }),
     };
   }).filter((job) => job.title && isValidHttpUrl(job.apply_url) && (!keyword || keywordRelevance(job, keyword) > 0));
@@ -1053,7 +1079,7 @@ Deno.serve(async (req: Request) => {
   const remoteOnly = body.remote_only === true || normalizeSearchText(country) === "remote";
   const dateRangeDays = Math.min(Math.max(Number(body.date_range_days) || 28, 1), 365);
   const cutoffTimestamp = Date.now() - dateRangeDays * 86_400_000;
-  const limit = Math.min(Math.max(Number(body.limit) || 60, 1), 150);
+  const limit = Math.min(Math.max(Number(body.limit ?? body.page_size) || 60, 1), 150);
 
   const tasks: Array<{ name: string; promise: Promise<any[]> }> = [
     { name: "stored", promise: fetchStoredJobs(keyword, country) },

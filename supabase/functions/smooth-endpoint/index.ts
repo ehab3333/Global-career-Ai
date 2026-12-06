@@ -1003,6 +1003,9 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
     seen.add(id);
     return true;
   }).map((row: any) => {
+    // Keep the database UUID in this mapping scope; the previous filter callback's
+    // local variable is not available here and caused "id is not defined".
+    const id = String(row.job_id ?? "");
     const title = clean(row.title, 250);
     const company = clean(row.company_name || row.employer, 200);
     const location = clean([row.city, row.country].filter(Boolean).join(", "), 200);

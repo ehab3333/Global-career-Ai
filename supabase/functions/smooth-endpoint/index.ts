@@ -1035,6 +1035,7 @@ Deno.serve(async (req: Request) => {
     country?: unknown;
     experience?: unknown;
     remote_only?: unknown;
+    date_range_days?: unknown;
     limit?: unknown;
   } = {};
   try {
@@ -1047,6 +1048,8 @@ Deno.serve(async (req: Request) => {
   const country = clean(body.country ?? "", 100);
   const experience = clean(body.experience ?? "", 60);
   const remoteOnly = body.remote_only === true || normalizeSearchText(country) === "remote";
+  const dateRangeDays = Math.min(Math.max(Number(body.date_range_days) || 28, 1), 365);
+  const cutoffTimestamp = Date.now() - dateRangeDays * 86_400_000;
   const limit = Math.min(Math.max(Number(body.limit) || 60, 1), 150);
 
   const tasks: Array<{ name: string; promise: Promise<any[]> }> = [
@@ -1080,6 +1083,12 @@ Deno.serve(async (req: Request) => {
     .filter((job) => (!remoteOnly || job.is_remote === true))
     .filter((job) => countryMatch(job, country))
     .filter((job) => experienceMatch(job, experience))
+    .filter((job) => {
+      const postedAt = job.posted_at ?? job.created_at ?? null;
+      if (!postedAt) return true;
+      const timestamp = Date.parse(String(postedAt));
+      return !Number.isFinite(timestamp) || timestamp >= cutoffTimestamp;
+    })
     .map((job) => ({
       ...job,
       _score: keyword ? keywordRelevance(job, keyword) : 1,
@@ -1095,6 +1104,8 @@ Deno.serve(async (req: Request) => {
     .map(({ _score, ...job }) => job);
 
   return json(req, {
+    success: true,
+    access: "public_search",
     jobs: filtered,
     total: filtered.length,
     sources: sourceStats,

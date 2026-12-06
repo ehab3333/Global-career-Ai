@@ -1917,6 +1917,87 @@ Deno.serve(async (req) => {
         cached._relevance = keywordRelevance(cached, keyword);
         return cached;
       });
+      // Use the unified PostgreSQL full-text index to expand and improve cached-job recall.
+      // Live provider feeds remain the primary discovery path; this is a supplemental index query.
+      const remoteOnlySearch = ["remote", "remote work", "worldwide", "anywhere", "global"]
+        .includes(normalizeSearchText(country));
+      const { data: unifiedIndexRows, error: unifiedIndexError } = await admin.rpc(
+        "search_jobs_unified",
+        {
+          p_query_text: keyword,
+          p_query_embedding: null,
+          p_country: country && !remoteOnlySearch ? country : null,
+          p_remote: remoteOnlySearch ? true : null,
+          p_employment_type: clean(payload.employment_type, 80) || null,
+          p_limit: 200,
+          p_offset: 0,
+        },
+      );
+
+      if (unifiedIndexError) {
+        console.warn("Unified job search index unavailable:", unifiedIndexError);
+        sourceErrors.push("The unified keyword index is temporarily unavailable");
+      } else {
+        const unifiedScoreById = new Map<string, number>();
+        for (const row of unifiedIndexRows ?? []) {
+          if (row?.job_id) unifiedScoreById.set(String(row.job_id), Number(row.relevance_score) || 0);
+        }
+
+        for (const job of cachedJobs) {
+          const score = unifiedScoreById.get(String(job.id));
+          if (score !== undefined) job._relevance += Math.round(score * 20);
+        }
+
+        const existingCachedIds = new Set(cachedJobs.map((job: any) => String(job.id)));
+        const supplementalIds = [...unifiedScoreById.keys()]
+          .filter((id) => !existingCachedIds.has(id))
+          .slice(0, 200);
+
+        if (supplementalIds.length) {
+          const { data: supplementalRows, error: supplementalError } = await admin
+            .from("jobs")
+            .select("id,title,job_title,employer,company_name,country,city,description,source_name,source_url,apply_url,job_url,source_job_id,is_remote,employment_type,experience_level,skills,last_seen_at,source_published_at,created_at")
+            .in("id", supplementalIds)
+            .eq("status", "active")
+            .eq("moderation_status", "clear")
+            .gte("last_seen_at", cacheCutoff)
+            .limit(200);
+
+          if (supplementalError) {
+            console.warn("Unified index job details lookup failed:", supplementalError);
+            sourceErrors.push("Some indexed job details could not be loaded");
+          } else {
+            const supplementalJobs = (supplementalRows ?? []).map((row: any) => {
+              const cached: any = {
+                id: row.id,
+                source: clean(row.source_name, 100),
+                external_id: clean(row.source_job_id, 500),
+                title: clean(row.title || row.job_title, 250),
+                company: clean(row.employer || row.company_name, 200),
+                location: clean([row.city, row.country].filter(Boolean).join(", "), 250),
+                country: clean(row.country, 100) || null,
+                description: clean(row.description, 5000),
+                url: clean(row.apply_url || row.job_url || row.source_url, 1000),
+                type: arr(row.employment_type),
+                tags: arr(row.skills),
+                seniority: clean(row.experience_level, 100),
+                is_remote: row.is_remote === true,
+                posted: row.source_published_at,
+                source_published_at: row.source_published_at,
+                created_at: row.created_at,
+                _cached_id: row.id,
+                _last_seen_at: row.last_seen_at,
+              };
+              const baseRelevance = keywordRelevance(cached, keyword);
+              const unifiedScore = unifiedScoreById.get(String(row.id)) ?? 0;
+              cached._relevance = baseRelevance + Math.round(unifiedScore * 20);
+              return cached;
+            });
+            cachedJobs.push(...supplementalJobs);
+          }
+        }
+      }
+
       const verifiedCachedMatches = cachedJobs.filter((job: any) => {
         const sourceId = job.source && job.external_id
           ? String(job.source).toLowerCase() + ":" + String(job.external_id).toLowerCase()

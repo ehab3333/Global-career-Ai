@@ -966,10 +966,10 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
 
   let query = admin
     .from("jobs")
-    .select("id,title,job_title,employer,company_name,country,city,location,salary,employment_type,tags,description,apply_url,job_url,source_name,source_class,posted_at,created_at,is_remote")
+    .select("id,title,job_title,employer,company_name,country,city,salary,employment_type,tags,description,apply_url,job_url,source_name,source_class,source_published_at,created_at,is_remote")
     .eq("status", "active")
     .eq("moderation_status", "clear")
-    .order("posted_at", { ascending: false, nullsFirst: false })
+    .order("source_published_at", { ascending: false, nullsFirst: false })
     .limit(120);
 
   if (country && !["remote", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
@@ -983,7 +983,7 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
   return data.map((row: any) => {
     const title = clean(row.title || row.job_title, 250);
     const company = clean(row.company_name || row.employer, 200);
-    const location = clean(row.location || [row.city, row.country].filter(Boolean).join(", "), 200);
+    const location = clean([row.city, row.country].filter(Boolean).join(", "), 200);
     const applyUrl = clean(row.apply_url || row.job_url, 1000);
     return {
       id: row.id,
@@ -998,7 +998,7 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
       apply_url: applyUrl,
       source: clean(row.source_name || "Global Career AI", 120),
       source_class: clean(row.source_class || "verified_registry", 80),
-      posted_at: dateOrNull(row.posted_at ?? row.created_at),
+      posted_at: dateOrNull(row.source_published_at ?? row.created_at),
       is_remote: row.is_remote === true || isRemoteJob({ title, location }),
     };
   }).filter((job) => job.title && isValidHttpUrl(job.apply_url) && (!keyword || keywordRelevance(job, keyword) > 0));

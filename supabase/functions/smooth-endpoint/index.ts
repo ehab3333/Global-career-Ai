@@ -966,10 +966,10 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
 
   let query = admin
     .from("jobs")
-    .select("id,title,job_title,employer,company_name,country,city,salary,employment_type,tags,description,apply_url,job_url,source_name,source_class,source_published_at,created_at,is_remote")
+    .select("id,title,job_title,employer,company_name,country,city,salary_min,salary_max,currency,salary_currency,employment_type,skills,experience_level,description,apply_url,job_url,source_name,source_published_at,created_at,is_remote")
     .eq("status", "active")
     .eq("moderation_status", "clear")
-    .order("source_published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
     .limit(600);
 
   if (country && !["remote", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
@@ -991,13 +991,16 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
       company,
       location,
       country: inferCountry(location, clean(row.country, 100)) ?? (clean(row.country, 100) || null),
-      salary: clean(row.salary, 120),
+      salary: row.salary_min != null || row.salary_max != null
+        ? `${row.salary_min ?? "?"}${row.salary_max != null ? ` - ${row.salary_max}` : ""} ${clean(row.salary_currency || row.currency || "", 12)}`.trim()
+        : "",
       type: arr(row.employment_type),
-      tags: arr(row.tags),
+      tags: arr(row.skills),
+      seniority: clean(row.experience_level, 80),
       description: stripHtml(row.description, 3500),
       apply_url: applyUrl,
       source: clean(row.source_name || "Global Career AI", 120),
-      source_class: clean(row.source_class || "verified_registry", 80),
+      source_class: "verified_registry",
       posted_at: dateOrNull(row.source_published_at ?? row.created_at),
       is_remote: row.is_remote === true || isRemoteJob({ title, location }),
     };

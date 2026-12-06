@@ -2179,16 +2179,22 @@ async function searchJobs(page=1){
   if(!employerFeed.error){
    const normalizeTerm=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
    const query=normalizeTerm(keyword),terms=query.split(/\s+/).filter(x=>x.length>1);
-   const roleAliasGroups=[
-    {test:/^(therapist|therapy|therapists|therapies)$/,values:["therapist","therapy","physical therapist","physiotherapist","massage therapist","spa therapist","occupational therapist","recreational therapist","speech therapist","psychotherapist","sports therapist","rehabilitation therapist","hydrotherapist","beauty therapist","wellness therapist"]},
-    {test:/^(physio|physiotherapist|physiotherapy|physical therapist|physical therapy)$/,values:["physiotherapist","physiotherapy","physical therapist","physical therapy","sports therapist","rehabilitation therapist"]},
-    {test:/^(nurse|nursing)$/,values:["nurse","nursing","registered nurse","staff nurse","nursing assistant"]},
-    {test:/^(engineer|engineering)$/,values:["engineer","engineering"]},
-    {test:/^(accountant|accounting)$/,values:["accountant","accounting","financial accountant"]},
-    {test:/^(product manager|product management|product owner)$/,values:["product manager","product management","product owner"]},
-    {test:/^(hotel manager|hospitality)$/,values:["hotel manager","hospitality manager","hotel operations manager","resort manager","guest services manager"]}
-   ];
-   const roleAliases=roleAliasGroups.find(group=>group.test.test(query))?.values||[];
+   const normalizeToken=token=>{
+    const value=normalizeTerm(token);
+    if(value.length>5&&value.endsWith("ies"))return value.slice(0,-3)+"y";
+    if(value.length>4&&value.endsWith("s")&&!value.endsWith("ss"))return value.slice(0,-1);
+    return value;
+   };
+   const queryTokens=[...new Set(query.split(/\\s+/).map(normalizeToken).filter(x=>x.length>1))];
+   const scoreEmployerJob=j=>{
+    const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" ")),description=normalizeTerm(j.description||"");
+    const fields=[title,skills,description];
+    const hits=queryTokens.filter(token=>fields.some(field=>field.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))));
+    const titleHits=queryTokens.filter(token=>title.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
+    const skillHits=queryTokens.filter(token=>skills.split(" ").some(word=>word===token||(token.length>=4&&word.startsWith(token))||(word.length>=4&&token.startsWith(word)))).length;
+    const coverage=queryTokens.length?hits.length/queryTokens.length:0;
+    return titleHits*4+skillHits*2+coverage*queryTokens.length;
+   };
    const requestedCountry=normalizeTerm(country);
    const countryAliases={"usa":"united states","us":"united states","uk":"united kingdom","uae":"united arab emirates"};
    const canonicalCountry=value=>countryAliases[normalizeTerm(value)]||normalizeTerm(value);
@@ -2197,12 +2203,8 @@ async function searchJobs(page=1){
     const publishedMs=publishedAt?new Date(publishedAt).getTime():NaN;
     if(!Number.isFinite(publishedMs)||publishedMs<Date.now()-date_range_days*86400000||publishedMs>Date.now()+86400000)return false;
     const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" "));
-    const roleMatch=roleAliases.length
-     ? roleAliases.some(alias=>title.includes(normalizeTerm(alias))||skills.includes(normalizeTerm(alias)))
-     : (terms.length>0&&(
-        terms.every(term=>title.split(" ").includes(term))||
-        terms.every(term=>skills.split(" ").includes(term))
-       ));
+    const relevance=scoreEmployerJob(j);
+    const roleMatch=queryTokens.length>0&&relevance>=Math.max(2,queryTokens.length*0.6);
     const mode=normalizeTerm(j.work_mode);
     const countryParts=[j.country,j.city].filter(Boolean).map(canonicalCountry);
     const countryMatch=!country
@@ -2210,7 +2212,14 @@ async function searchJobs(page=1){
      : ["remote","remote work","worldwide","anywhere","global"].includes(requestedCountry)
       ? mode==="remote"
       : countryParts.includes(canonicalCountry(country));
-    return roleMatch&&countryMatch;
+    const experience=normalizeTerm($("experience").value);
+    const level=normalizeTerm(j.experience_level||"");
+    const experienceMatch=!experience||experience==="any experience"||
+      (experience==="entry level"?/(entry|intern|graduate|junior|no experience)/.test(level+" "+title):
+      experience==="junior"?/(junior|associate|entry)/.test(level+" "+title):
+      experience==="mid level"?/(mid|intermediate|experienced)/.test(level+" "+title)&&!/(senior|lead|director|principal)/.test(level+" "+title):
+      experience==="senior"?/(senior|lead|principal|manager|director|head)/.test(level+" "+title):true);
+    return roleMatch&&countryMatch&&experienceMatch;
    }).map(j=>({
     ...j,company:j.employer_organizations?.display_name||"Verified employer",
     source:"Global Career AI · Verified Employer",

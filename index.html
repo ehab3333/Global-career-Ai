@@ -2237,7 +2237,13 @@ async function searchJobs(page=1){
    return bd-ad;
   });
   renderJobsPage(1);
-  msg("searchMessage",`Found ${allSearchJobs.length} matching opportunities. Job browsing is free and open; saving and tracking have a separate account allowance.`,"good");
+  if(allSearchJobs.length){
+   msg("searchMessage",`Found ${allSearchJobs.length} matching opportunities. Job browsing is free and open; saving and tracking have a separate account allowance.`,"good");
+  }else{
+   const sourceSummary=Object.entries(data.sources||{}).map(([name,detail])=>`${name}: ${Number(detail?.count)||0}${detail?.ok===false?" (failed)":""}`).join(" · ");
+   console.warn("Global Career AI returned no matching jobs. Source diagnostics:",data.sources||{});
+   msg("searchMessage",`No matching opportunities. Source diagnostics: ${sourceSummary||"not returned"}`,"error");
+  }
  }catch(e){
   const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");
   if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")msg("searchMessage",detail.message||"Too many searches. Please wait before trying again.","error");else msg("searchMessage","Search error: "+reason,"error");}catch{msg("searchMessage","Search error: "+reason,"error");}}

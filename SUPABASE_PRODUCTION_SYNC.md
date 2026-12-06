@@ -1,0 +1,78 @@
+# Supabase Production Sync Inventory
+
+Snapshot: 2026-12-06
+Project ref: wnmyermxwujdgfqmlngx
+API: https://wnmyermxwujdgfqmlngx.supabase.co
+
+## Active production Edge Functions
+
+The matching `index.ts` files in `supabase/functions` are copied from the deployed production Edge Function source on 2026-12-06.
+
+| Function | Production version |
+|---|---:|
+| create-billing-portal | 14 |
+| smooth-endpoint | 143 |
+| ai-career-tools | 55 |
+| ai-job-match | 13 |
+| job-report-review | 16 |
+| create-checkout-session | 14 |
+| create-employer-billing-portal | 4 |
+| employer-job-submit | 4 |
+| create-employer-checkout-session | 4 |
+| hyper-handler | 13 |
+| admin-management | 4 |
+| stripe-webhook | 16 |
+| employer-admin-review | 7 |
+
+## Applied production migration history
+
+Production reports 32 applied migrations:
+
+| Version | Name |
+|---|---|
+| 20261202182236 | grant_search_function_read_access |
+| 20261202210508 | add_service_role_test_account_check |
+| 20261203131019 | expand_official_job_source_registry |
+| 20261203141628 | create_job_listing_reports |
+| 20261203144210 | create_admin_audit_logs |
+| 20261203144302 | grant_admin_audit_service_insert |
+| 20261203144755 | add_job_moderation_workflow |
+| 20261203145015 | allow_service_role_read_moderation_audit |
+| 20261203145046 | grant_service_role_report_read |
+| 20261203173942 | add_guest_search_rate_limits |
+| 20261203175013 | add_missing_job_audit_fk_indexes |
+| 20261203185625 | create_employer_portal_foundation |
+| 20261203185952 | fix_employer_tenant_rls_policy_joins |
+| 20261203190134 | employer_review_audit_and_queue_indexes |
+| 20261203190147 | add_atomic_employer_admin_review_rpc |
+| 20261203191333 | require_employer_terms_acceptance_on_registration |
+| 20261203191420 | store_bilingual_employer_declaration_snapshot |
+| 20261203191555 | grant_employer_terms_read_to_service_role |
+| 20261203191641 | require_current_employer_terms_for_job_actions |
+| 20261203191718 | preserve_original_employer_acceptance_timestamp |
+| 20261203191757 | grant_employer_portal_data_api_access |
+| 20261203191959 | add_employer_complaint_and_investigation_workflow |
+| 20261203192117 | allow_admin_verified_complaint_company_linking |
+| 20261203192153 | harden_complaint_reinstatement_and_job_linking |
+| 20261204070518 | 20261204_harden_search_entitlements_quota_and_privileges |
+| 20261204070522 | 20261204_add_missing_employer_and_candidate_fk_indexes |
+| 20261204095044 | 20261204_employer_subscription_foundation |
+| 20261204095049 | 20261204_employer_trial_claim_release_state |
+| 20261204102945 | merge_candidate_contact_request_select_policies |
+| 20261206074234 | secure_candidate_contact_request_insert_policy |
+| 20261206074550 | restrict_admin_review_functions_to_service_role |
+| 20261206074853 | create_unified_job_search |
+
+## Migration history gap
+
+The GitHub migration directory contained only `20261203173942_add_guest_search_rate_limits.sql` at the time of inspection, although production reports 32 applied migrations. This file is an inventory, not SQL and not a replayable migration. Do not run production `db push` until the missing migration SQL files are recovered or a reviewed baseline is created.
+
+## Security review items
+
+Supabase checks reported warnings for:
+- Public execution of `public.search_jobs_unified(...)` as a SECURITY DEFINER function.
+- Leaked-password protection disabled in Auth.
+- Multiple permissive RLS policies on employer job/application tables.
+
+These findings require individual authorization and policy review; they are not silently changed by this sync.
+

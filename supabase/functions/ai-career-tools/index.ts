@@ -162,7 +162,8 @@ function validateInterviewPrep(output: string): { ok: boolean; reason: string } 
       const intersection = [...a].filter(x => b.has(x)).length;
       const union = new Set([...a, ...b]).size;
       const jaccard = intersection / Math.max(1, union);
-      if (intersection >= 4 && jaccard >= 0.72) {
+      // Avoid false positives from ordinary shared role vocabulary.
+      if (intersection >= 5 && jaccard >= 0.84) {
         return { ok: false, reason: 'duplicate_or_near_duplicate_questions' };
       }
     }
@@ -179,23 +180,27 @@ function validateInterviewRoleFit(output: string, jobData: any): { ok: boolean; 
   const productRole = /product manager|product management|product owner|product lead/i.test(title);
   if (!productRole) return { ok: true, reason: "not_product_role" };
 
+  // Validate the actual interview questions, not answer frameworks or preparation tips.
+  // Frameworks may legitimately discuss transferable topics without making them the
+  // subject of the interview question.
+  const sections = output.split(/\\[\\[CATEGORY:[a-z_]+\\]\\]/).slice(1);
+  const questions = sections.map(section =>
+    section.split(/\\r?\\n/).map((line: string) => line.trim()).find(Boolean) ?? ""
+  );
   const hasPricingScope = /pricing|monetization|monetisation|revenue model|price experiment|pricing experiment/i.test(vacancy);
-  if (!hasPricingScope && /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i.test(output)) {
+  const unrequestedPricing = /(pricing|price change|change in price|monetization|monetisation|profit margin|local profit|تغيير السعر|تغيير الأسعار|تسعير|الربح المحلي|الربحية)/i;
+  if (!hasPricingScope && questions.some(question => unrequestedPricing.test(question))) {
     return { ok: false, reason: "product_role_unrequested_pricing_topic" };
   }
 
   const clinicalPractice = /(back pain|physiotherapy|physical therapy|treatment plan|diagnos(e|is)|treating patients|clinical scope of practice|clinical boundaries|clinical supervision|patient care duties|آلام الظهر|العلاج الطبيعي|خطة علاج|التشخيص|علاج المرضى|نطاق الممارسة السريرية|حدود الممارسة السريرية|الإشراف السريري|الرعاية السريرية)/i;
-  if (clinicalPractice.test(output)) {
+  if (questions.some(question => clinicalPractice.test(question))) {
     return { ok: false, reason: "non_clinical_product_role_received_clinical_practice_question" };
   }
 
-  const sections = output.split(/\[\[CATEGORY:[a-z_]+\]\]/).slice(1);
   const productQuestion = /(product|feature|roadmap|priorit|user|metric|experiment|discovery|launch|adoption|منتج|ميزة|خارطة|أولوية|مستخدم|مؤشر|تجربة|اكتشاف|إطلاق|تبنّي|تبني|بيانات)/i;
-  const roleSpecificCount = sections.filter(section => {
-    const firstLine = section.split(/\r?\n/).map((line: string) => line.trim()).find(Boolean) ?? "";
-    return productQuestion.test(firstLine);
-  }).length;
-  if (sections.length === 8 && roleSpecificCount < 5) {
+  const roleSpecificCount = questions.filter(question => productQuestion.test(question)).length;
+  if (questions.length === 8 && roleSpecificCount < 5) {
     return { ok: false, reason: "product_role_questions_not_specific_enough" };
   }
   return { ok: true, reason: "passed" };
@@ -463,6 +468,36 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) return jsonResponse({ error: 'unauthorized' }, 401);
   const userId = authData.user.id;
+  // Paid AI access is enforced server-side; hiding UI controls is not an authorization boundary.
+  const { data: activeSubscriptions, error: subscriptionError } = await supabase
+    .from('subscriptions')
+    .select('status,current_period_end')
+    .eq('user_id', userId)
+    .in('status', ['active', 'trialing'])
+    .limit(10);
+  if (subscriptionError) {
+    console.error('AI subscription lookup failed');
+    return jsonResponse({ error: 'subscription_verification_failed', message: 'We could not verify your subscription. Please try again later.' }, 503);
+  }
+  const hasActiveSubscription = (activeSubscriptions ?? []).some((subscription: any) => {
+    const periodEnd = typeof subscription.current_period_end === 'string'
+      ? Date.parse(subscription.current_period_end)
+      : Number.NaN;
+    return Number.isFinite(periodEnd) && periodEnd > Date.now();
+  });
+  // Temporary admin testing access: trust only server-managed app_metadata from Auth.
+  // Never accept an admin flag from request JSON or user-editable user_metadata.
+  const appMetadata = authData.user.app_metadata ?? {};
+  const ADMIN_AI_TEST_ACCESS_UNTIL = Date.parse('2026-12-11T23:59:59Z');
+  const isSuperAdmin = appMetadata.role === 'admin' &&
+    appMetadata.admin_level === 'super_admin' &&
+    Date.now() < ADMIN_AI_TEST_ACCESS_UNTIL;
+  if (!hasActiveSubscription && !isSuperAdmin) {
+    return jsonResponse({ error: 'subscription_required', message: 'AI tools are available to active subscribers. You can still create and export a CV manually for free.' }, 403);
+  }
+  if (!hasActiveSubscription && isSuperAdmin) {
+    console.log('AI admin testing access used');
+  }
   const [careerResult, profileResult] = await Promise.all([
     supabase.from('career_profiles').select('headline, summary, skills, experience, education, links, data_confirmed_at').eq('user_id', userId).maybeSingle(),
     supabase.from('profiles').select('full_name, industry, specialty, target_role, preferred_language').eq('id', userId).maybeSingle(),
@@ -493,7 +528,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
   if (!hasProvider) return jsonResponse({ error: 'ai_not_configured' }, 503);
   const { data: reservationId, error: reserveError } = await supabase.rpc('reserve_ai_generation_quota_v1');
   if (reserveError) { console.error('AI quota reservation failed'); return jsonResponse({ error: 'quota_check_failed' }, 503); }
-  if (typeof reservationId !== 'string' || !UUID_RE.test(reservationId)) return jsonResponse({ error: 'daily_ai_limit_reached', daily_limit: 8 }, 429);
+  if (typeof reservationId !== 'string' || !UUID_RE.test(reservationId)) return jsonResponse({ error: 'daily_ai_limit_reached', daily_limit: 4 }, 429);
   let finalized = false;
   const finalize = async (success: boolean): Promise<boolean> => {
     if (finalized) return false;
@@ -595,7 +630,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
                 required_schema: { question: 'string', framework: 'string', tip: 'string' }
               }) }
             ];
-            parsedSection = await generateInterviewSectionWithFallback(attemptMessages, 420);
+            parsedSection = await generateInterviewSectionWithFallback(attemptMessages, 600);
           } catch (error) {
             lastSectionError = error instanceof Error ? error.message : 'unknown_error';
             console.error('Interview competency attempt failed:', task.category, attempt + 1, lastSectionError);
@@ -633,7 +668,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
             }) }
           ];
           try {
-            const retry = await generateWithFallback(retryMessages, 420);
+            const retry = await generateWithFallback(retryMessages, 600);
             sections[index] = { category: task.category, ...parseInterviewSection(retry.text) };
           } catch (error) {
             console.error('Interview targeted rewrite failed:', task.category, error instanceof Error ? error.message : 'unknown_error');
@@ -659,7 +694,7 @@ const authenticatedHandler = withSupabase({ auth: 'user' }, async (req, { supaba
     if (!completed) return jsonResponse({ error: 'quota_finalization_failed', message: 'Please contact support before retrying.' }, 503);
     const { data: historyRecord, error: historyError } = await supabase.from('ai_generation_history').insert({ user_id: userId, action, job_id: requiresJob ? body.job_id : null, result_text: generated.text, provider: generated.provider, model: generated.model }).select('id').single();
     if (historyError) console.error('AI history save failed:', historyError.message);
-    return jsonResponse({ action, text: generated.text, daily_limit: 8, review_required: true, history_saved: !historyError, history_id: historyRecord?.id ?? null, provider: generated.provider, model: generated.model });
+    return jsonResponse({ action, text: generated.text, daily_limit: 4, review_required: true, history_saved: !historyError, history_id: historyRecord?.id ?? null, provider: generated.provider, model: generated.model });
   } catch (error) {
     console.error('AI generation failed:', error instanceof Error ? error.message : 'unknown_error'); await finalize(false);
     if (error instanceof Error && error.message === 'no_ai_provider_configured') return jsonResponse({ error: 'ai_not_configured' }, 503);

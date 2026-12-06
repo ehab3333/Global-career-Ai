@@ -2237,10 +2237,7 @@ async function searchJobs(page=1){
    return bd-ad;
   });
   renderJobsPage(1);
-  const remaining=data.remaining_free===-1?"Unlimited (subscription)":data.remaining_free;
-  msg("searchMessage",data.access==="guest_preview"
-   ? `Found ${allSearchJobs.length} matching opportunities. Limited visitor preview is active. Register or sign in to unlock full details and original application links.`
-   : `Found ${allSearchJobs.length} available opportunities. Free opportunities remaining: ${remaining}.`,"good");
+  msg("searchMessage",`Found ${allSearchJobs.length} matching opportunities. Job browsing is free and open; saving and tracking have a separate account allowance.`,"good");
  }catch(e){
   const reason=searchController.signal.aborted?"Search timed out after 30 seconds. Please try again; a source may be responding slowly.":(e.message||"Please try again.");
   if(e?.context&&typeof e.context.json==="function"){try{const detail=await e.context.json();if(detail?.code==="search_rate_limited")msg("searchMessage",detail.message||"Too many searches. Please wait before trying again.","error");else msg("searchMessage","Search error: "+reason,"error");}catch{msg("searchMessage","Search error: "+reason,"error");}}

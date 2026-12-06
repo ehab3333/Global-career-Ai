@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 144 |
+| smooth-endpoint | 145 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -83,3 +83,5 @@ These findings require individual authorization and policy review; they are not 
 - Applied the website's `date_range_days` filter to public source results as well as verified employer listings; undated source records are retained rather than silently discarded.
 - Updated the website status message to distinguish free job browsing from the separate save/tracking allowance.
 - Deployed `smooth-endpoint` as production version 144. GitHub and deployed Edge Function source were checked for exact equality after deployment.
+
+- Returned the underlying UUID for indexed database jobs instead of a prefixed string, so Save, Track, Cover Letter, and Interview Prep can validate their job identifiers. Save/Track/AI controls are disabled for unindexed live-feed records rather than submitting invalid IDs.

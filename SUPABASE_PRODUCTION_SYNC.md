@@ -6,7 +6,7 @@ API: https://wnmyermxwujdgfqmlngx.supabase.co
 
 ## Active production Edge Functions
 
-The matching `index.ts` files in `supabase/functions` are copied from the deployed production Edge Function source on 2026-12-06.
+The matching `index.ts` files in `supabase/functions` are copied from the deployed production Edge Function source on 2026-12-06. All 13 active production functions were re-fetched and compared byte-for-byte with their corresponding GitHub `main` files on 2026-12-06; all 13 matched.
 
 | Function | Production version |
 |---|---:|

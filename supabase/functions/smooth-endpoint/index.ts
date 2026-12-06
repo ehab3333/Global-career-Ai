@@ -970,7 +970,7 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
     .eq("status", "active")
     .eq("moderation_status", "clear")
     .order("source_published_at", { ascending: false, nullsFirst: false })
-    .limit(120);
+    .limit(600);
 
   if (country && !["remote", "worldwide", "anywhere", "global", "all countries"].includes(normalizeSearchText(country))) {
     const canonical = normalizeCountry(country) || clean(country, 100);

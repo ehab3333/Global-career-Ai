@@ -6,8 +6,8 @@ Reviewed the current GitHub `main` files, live Supabase production schema/migrat
 ## Current deployment alignment
 - Repository: `ehab3333/Global-career-Ai`, branch `main`.
 - Supabase project: `wnmyermxwujdgfqmlngx`.
-- `smooth-endpoint` is ACTIVE at version 150.
-- The version-150 Edge Function source matches the GitHub `main` file byte-for-byte at the time of this audit.
+- `smooth-endpoint` is ACTIVE at version 151.
+- The version-151 Edge Function source matches the GitHub `main` file byte-for-byte at the time of this audit.
 - The Vercel production deployment is READY and points to commit `bc9c833d7e0eaaad97f098f2885512d5227265db`.
 
 ## Search pipeline findings
@@ -53,3 +53,16 @@ Reviewed the current GitHub `main` files, live Supabase production schema/migrat
 
 ## Explicitly not changed in this audit
 No production data, RLS policies, function grants, subscription rules, quota counters, indexes, or migration history were modified by this audit.
+
+
+## Unified search and repository cleanup — 2026-12-06
+- Version 151 now uses general token coverage and title/tag ranking for job relevance, with normalized prefixes and plural handling; it retains targeted alias groups only as a supplementary aid for common equivalents.
+- The frontend employer-job feed now uses the same general matching model and applies experience-level filtering. The backend exposes per-stage result counts to identify exactly where results are filtered out.
+- Database regression sample: Spa Therapist 25, Product Manager 25, Software Engineer 25, Registered Nurse 25, Accountant 25, Data Analyst 25, Hotel Manager 6, Teacher 4 in the first 25-row page cap. Electrician and Housekeeping Supervisor returned no records in that sample.
+- Removed two confirmed unreferenced files: root `test` and `docs/career-core.js`. Kept `hyper-handler` as a disabled 410 tombstone and retained the separate `ai-job-match` semantic-search service.
+- Supabase Edge Function source parity was checked for all 13 active functions; all 13 GitHub sources matched their deployed sources, including `smooth-endpoint` v151.
+- Vercel production deployment READY at commit `3366a56ad150cc52eae04a984bddc0b8a1fd080d`. No runtime warnings/errors appeared in the latest 30-minute Vercel log query.
+- Remaining validation: execute a live browser search against production and verify the new stage diagnostics, remote/country/experience filters, and employer feed. The available integration did not provide a browser session for this end-to-end action.
+
+## Canonical source map
+See [PROJECT_SOURCE_OF_TRUTH.md](PROJECT_SOURCE_OF_TRUTH.md) for the current frontend/backend entry points, active function responsibilities, and files intentionally retained.

@@ -2185,7 +2185,7 @@ async function searchJobs(page=1){
     if(value.length>4&&value.endsWith("s")&&!value.endsWith("ss"))return value.slice(0,-1);
     return value;
    };
-   const queryTokens=[...new Set(query.split(/\\s+/).map(normalizeToken).filter(x=>x.length>1))];
+   const queryTokens=[...new Set(query.split(/\s+/).map(normalizeToken).filter(x=>x.length>1))];
    const scoreEmployerJob=j=>{
     const title=normalizeTerm(j.title),skills=normalizeTerm((j.skills||[]).join(" ")),description=normalizeTerm(j.description||"");
     const fields=[title,skills,description];

@@ -11,7 +11,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | Function | Production version |
 |---|---:|
 | create-billing-portal | 14 |
-| smooth-endpoint | 152 |
+| smooth-endpoint | 154 |
 | ai-career-tools | 55 |
 | ai-job-match | 13 |
 | job-report-review | 16 |
@@ -139,3 +139,14 @@ The database RPC test validates the underlying rows and version 150 is active. A
 - All connected sources in these calls reported successful fetches. Source counts and stage counts are now available to diagnose future empty-result searches.
 - The scheduled link-check job was returning HTTP 401 because the Vault cron token did not match the active database token hash. Rotated the token securely in-place (generated inside PostgreSQL; never exposed), updated both Vault and the stored hash atomically, and verified `verify_job_link_cron_token` returns true. A manual scheduled `check_links` request then returned HTTP 200; it checked zero rows in that one-item test batch.
 - No job records, user quotas, subscriptions, RLS policies, billing state, or migration history were changed by these tests/fixes.
+
+## Global search recall repair — production version 154
+
+- Added Arabic country aliases for Egypt and common MENA/global country labels so Arabic-language country selections are normalized to the English country values stored in the jobs table before RPC filtering.
+- Fixed a search-pipeline gap: the Edge Function's relevance matcher already knew role synonyms, but the database RPC was queried only with the literal search phrase. Because SQL full-text filtering happens first, synonym matches were discarded before the relevance matcher could see them.
+- The stored-job reader now searches the exact phrase across its existing three pages and additionally queries up to three known role aliases on their first page, then deduplicates and applies the existing relevance scoring.
+- Deployed smooth-endpoint version 154. Re-fetched deployed source and confirmed byte-for-byte equality with GitHub main.
+- Database checks: Hotel Manager returned 6 rows; Hospitality Manager returned 4; Hotel Operations Manager returned 4. These are separate query counts and may overlap; the deployed reader merges and deduplicates them.
+- Current database snapshot: 2,593 active searchable job records, of which only 2 have country='Egypt'. This confirms a major Egypt source-coverage gap, not just a search UI issue.
+- Cron audit: production currently has only the daily stale-job expiry and 10-minute application-link checker. There is no scheduled source-ingestion job. job_sources contains 5 active and 6 connected source records, but registry status alone does not fetch or refresh jobs.
+- No job rows, user quotas, subscriptions, or billing records were changed by this patch. Full production HTTP/browser search remains to be exercised through the website; SQL and deployment-source checks are complete.

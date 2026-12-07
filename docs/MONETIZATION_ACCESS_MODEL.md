@@ -92,3 +92,10 @@ Only remove a file, function, table, index, policy or scheduled task after check
 - This document records the requested commercial model and verified architecture findings.
 - One confirmed frontend redundancy is being removed: the duplicate Supabase JS CDN script include. The jsDelivr include remains the single browser client library source.
 - Database entitlements, employer job-posting rules, candidate disclosure, employer CV access, ad rendering and Paymob integration still require coordinated server/frontend changes and end-to-end verification; they are not considered complete merely because the policy is documented.
+
+
+## Additional production hardening
+
+- Application RLS policies were consolidated by table/action, and authenticated application updates were restricted to status fields only.
+- Direct access to the full application CV snapshot remains blocked; full access is only through the paid, consent-aware RPCs described above.
+- Paymob checkout and webhook are still pending account confirmation and secure credentials.

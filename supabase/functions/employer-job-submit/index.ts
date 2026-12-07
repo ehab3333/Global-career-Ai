@@ -64,7 +64,6 @@ Deno.serve(async (req: Request) => {
 
   if (error) {
     const message = error.message ?? "";
-    if (/subscription required/i.test(message)) return reply(req, { error: "employer_subscription_required" }, 403);
     if (/verified employer|declaration acceptance|membership required/i.test(message)) {
       return reply(req, { error: "employer_requirements_not_met" }, 403);
     }

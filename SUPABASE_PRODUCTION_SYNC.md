@@ -128,6 +128,7 @@ The database RPC test validates the underlying rows and version 150 is active. A
 - Removed the unreferenced root `test` legacy standalone page.
 - Removed unreferenced `docs/career-core.js`; the active `index.html` uses its current direct Supabase client calls and did not load this helper. Its duplicate API wrapper could drift from the live implementation.
 - Removed the duplicate Supabase JS CDN include from `index.html`; the active page now loads the same SDK only once from jsDelivr.
+- Removed two frontend helper functions, `escapeHTML` and `profileHasData`, after confirming each had only its declaration and no call sites. A static scan now finds 122 function declarations, no duplicate function names, no declaration-only functions, no duplicate HTML IDs, and one Supabase SDK include.
 - Retained the disabled `hyper-handler` as an explicit HTTP 410 tombstone to avoid converting any legacy caller into a misleading missing-endpoint error. Retained `ai-job-match` because it is a distinct, subscription-gated semantic/embedding search path backed by `search_jobs_ai`, not a duplicate of `ai-career-tools`.
 - No production database schema, RLS policy, function grants, quota counters, subscriptions, or migration history were changed.
 
@@ -164,7 +165,7 @@ The database RPC test validates the underlying rows and version 150 is active. A
 - Candidate-request CV/contact disclosure requires accepted candidate consent plus active employer entitlement, and only returns fields the candidate approved.
 - Verified SQL checks: free employer job submission, candidate preview and contact requests no longer call the employer-entitlement helper; authenticated role has no table-wide SELECT or `profile_snapshot` column SELECT on `employer_job_applications`, while safe status-column SELECT remains available.
 - `employer-job-submit` was redeployed as version 5 and its deployed source was compared exactly with GitHub.
-- Vercel production is READY at commit `5a5929e0a1d81c279ac3cdd9ca25e3d95f4d8785`; latest frontend changes include on-demand CV preview loading and the new candidate/employer access flow.
+- Vercel production is READY at commit `81808418fc8092e75537457a7812bc0b7933ea1e`; latest frontend changes include on-demand CV preview loading and the new candidate/employer access flow.
 - Paymob account confirmation and credentials are still pending. No Paymob secret, webhook key or integration ID has been guessed or stored. Existing Stripe functions/webhook are retained until Paymob is configured and tested.
 - AdSense remains non-obstructive-only and is not enabled by this change. No database records, job data, quotas or existing subscription records were deleted.
 

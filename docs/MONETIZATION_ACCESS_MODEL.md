@@ -18,8 +18,8 @@ Free:
 - Receive a notification that a verified employer is interested.
 
 Subscription-gated:
-- Reveal the identity of the employer behind a candidate-interest/contact invitation and its detailed invitation context.
-- Accept/open the protected employer contact channel and related details.
+- See the verified company name and vacancy title in the interest inbox for free.
+- Use an active candidate subscription to view the detailed invitation message and accept/open the protected contact request.
 - AI career tools remain subscription-gated and retain explicit per-service consent plus confirmed-profile requirements.
 
 The candidate must be able to decline an invitation without paying. A paid entitlement must never force a candidate to share contact details or a CV; disclosure still requires the candidate's explicit action/consent.
@@ -37,7 +37,7 @@ Subscription-gated:
 - Open a candidate's full CV/profile and contact details, including details beyond the anonymized preview.
 - Access protected candidate contact details only where the candidate has separately consented and platform privacy rules permit it.
 
-An employer subscription must not be required merely to register, publish/manage vacancies, receive applications, or perform ordinary company administration. Company verification, anti-fraud rules, moderation and tenant isolation remain mandatory regardless of payment.
+An employer subscription must not be required merely to register, publish/manage vacancies, receive applications, search for opted-in candidates, send consent requests, or perform ordinary company administration. Company verification, anti-fraud rules, moderation and tenant isolation remain mandatory regardless of payment.
 
 ## Ads
 
@@ -74,7 +74,7 @@ Do not create a second job-search endpoint or parallel entitlement implementatio
 
 ## Audit findings recorded before implementation
 
-- Candidate checkout Edge Function exists, but the current frontend has no clear candidate subscription checkout/management entry point.
+- Candidate checkout Edge Function exists, but the current frontend does not yet expose a candidate subscription checkout/management entry point; this remains pending Paymob account confirmation.
 - Employer checkout and portal Edge Functions exist.
 - `employer-job-submit` and `public.submit_employer_job_for_review` currently enforce an active employer subscription before job submission; this conflicts with the new free employer job-posting rule.
 - `public.search_employer_candidates` currently requires an active employer subscription; it must be changed to return a safe anonymized preview for verified employers without payment, with a separate paid full-profile disclosure path.

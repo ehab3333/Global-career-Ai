@@ -1419,7 +1419,6 @@ function msg(id,text,kind=""){const el=$(id);el.textContent=text;el.className="n
 function requireUser(){if(!currentUser){msg("authMessage","Please sign in first.","error");return false;}return true;}
 function uuidOK(v){return typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);}
 function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}
-function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 let authWorkspaceLoad=null;
 async function loadAuthenticatedWorkspace(){
@@ -1869,13 +1868,6 @@ function parseEducation(text){
  return parseParagraphs(text).map(block=>{const p=block.split("|").map(x=>x.trim());return {qualification:p[0]||"",institution:p[1]||"",year:p[2]||"",details:p.slice(3).join(" | ")};}).filter(x=>Object.values(x).some(v=>String(v).trim()));
 }
 function splitSkills(text){return [...new Set(String(text||"").split(/[,\n;]/).map(s=>s.trim()).filter(Boolean))];}
-function profileHasData(p){
- if(!p)return false;
- const skills=Array.isArray(p.skills)?p.skills.filter(x=>String(x||"").trim()):[];
- const exp=Array.isArray(p.experience)?p.experience.filter(x=>x&&Object.values(x).some(v=>String(v||"").trim())):[];
- const edu=Array.isArray(p.education)?p.education.filter(x=>x&&Object.values(x).some(v=>String(v||"").trim())):[];
- return !!(String(p.summary||"").trim()||skills.length||exp.length||edu.length);
-}
 function profileSufficientForAI(p){
  if(!p||!p.data_confirmed_at)return false;
  const skills=Array.isArray(p.skills)?p.skills.filter(x=>typeof x==="string"&&x.trim().length>1):[];

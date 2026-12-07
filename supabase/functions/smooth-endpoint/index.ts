@@ -116,6 +116,37 @@ const countryAliases: Record<string, string> = {
   "greece": "Greece",
   "new zealand": "New Zealand",
   "south africa": "South Africa",
+  "مصر": "Egypt",
+  "السعودية": "Saudi Arabia",
+  "الإمارات": "United Arab Emirates",
+  "الإمارات العربية المتحدة": "United Arab Emirates",
+  "الكويت": "Kuwait",
+  "قطر": "Qatar",
+  "البحرين": "Bahrain",
+  "عمان": "Oman",
+  "الأردن": "Jordan",
+  "لبنان": "Lebanon",
+  "العراق": "Iraq",
+  "سوريا": "Syria",
+  "اليمن": "Yemen",
+  "فلسطين": "Palestine",
+  "المغرب": "Morocco",
+  "تونس": "Tunisia",
+  "الجزائر": "Algeria",
+  "ليبيا": "Libya",
+  "السودان": "Sudan",
+  "نيجيريا": "Nigeria",
+  "كينيا": "Kenya",
+  "جنوب أفريقيا": "South Africa",
+  "الهند": "India",
+  "الصين": "China",
+  "اليابان": "Japan",
+  "ألمانيا": "Germany",
+  "فرنسا": "France",
+  "إسبانيا": "Spain",
+  "إيطاليا": "Italy",
+  "المملكة المتحدة": "UK",
+  "الولايات المتحدة": "USA",
   "egypt": "Egypt",
   "india": "India",
   "indonesia": "Indonesia",
@@ -989,10 +1020,22 @@ async function fetchStoredJobs(keyword: string, country: string): Promise<any[]>
     ? [null]
     : [...new Set([clean(country, 100), normalizeCountry(country)].filter(Boolean))];
 
+  // Keep three pages for the exact query, then fetch the first page for a
+  // small set of known role synonyms. The database full-text filter runs
+  // before keywordRelevance, so without these calls valid synonyms never
+  // reach the relevance matcher.
   const offsets = [0, 50, 100];
+  const roleAliases = keyword ? keywordRoleAliases(keyword) : [];
+  const alternateQueries = roleAliases
+    .filter((alias) => normalizeSearchText(alias) !== normalizeSearchText(keyword))
+    .slice(0, 3);
+  const searchRequests = [
+    ...offsets.map((offset) => ({ query: keyword, offset })),
+    ...alternateQueries.map((query) => ({ query, offset: 0 })),
+  ];
   const requests = countryCandidates.flatMap((candidateCountry) =>
-    offsets.map((offset) => admin.rpc("search_jobs_unified", {
-      p_query_text: keyword,
+    searchRequests.map(({ query, offset }) => admin.rpc("search_jobs_unified", {
+      p_query_text: query,
       p_query_embedding: null,
       p_country: candidateCountry,
       p_remote: remoteOnly ? true : null,

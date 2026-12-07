@@ -46,11 +46,14 @@ This is the current status based on received provider emails and a live read-onl
 - Keep disabled; do not attempt restricted access. Recheck only if API availability and eligibility change.
 
 ### JSearch — OpenWeb Ninja
-- API pricing: https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch/pricing
-- Terms: https://www.openwebninja.com/terms
+- Product: JSearch by **OpenWeb Ninja**. Direct API docs: https://www.openwebninja.com/api/jsearch ; Terms: https://www.openwebninja.com/terms ; Pricing: https://rapidapi.com/letscrape-6bRBa3Qguo5/api/jsearch/pricing
 - Provider email confirms a free Basic plan of 200 requests/month without a card, and permits commercial display, storage, and caching in the product under its standard terms. Resale as a standalone dataset/API is prohibited. Rights in underlying postings remain with their publishers, so original publisher links, terms, and expiry handling remain our responsibility.
-- No JSearch adapter or API key is currently confirmed in the project. Source registry remains disabled / `approval_required`.
-- Do not activate until a user-owned API key is securely configured in Supabase secrets, the original publisher rights are reviewed, and a bounded ingestion test succeeds. The 200-request tier is evaluation-only, not a scalable global production source.
+- The project owner confirmed `JSEARCH_API_KEY` is configured in Supabase Edge Function Secrets on 2026-12-07.
+- A country-scoped adapter is deployed in `smooth-endpoint` version **157** and enabled in the source registry. It uses the documented direct endpoint `https://api.openwebninja.com/jsearch/search-v2` with the `x-api-key` header.
+- It runs only for a selected country mapped to a supported ISO country code and a non-empty keyword. Global searches and remote-only searches without a selected country do not call JSearch. Country-specific remote searches pass `work_from_home=true`.
+- Budget safeguards: one page (up to 10 jobs) per cache miss; 12-hour cache by country, keyword and work mode; atomic cap of **180 requests/month**, preserving 20 requests of the 200-request allowance as reserve. The quota is enforced in Supabase, not in the browser.
+- Results retain the publisher name and original `job_apply_link`; records with a conflicting country or an unverifiable country when the country field is missing are rejected. Cached results expire after 12 hours.
+- **Validation status:** code and quota/cache schema are deployed, but a live end-to-end response has not yet been confirmed. Run one controlled country-specific search and inspect the JSearch source count, publisher attribution, application links and monthly usage row. Disable the source if response validation fails. This is an evaluation integration, not a scalable global source.
 
 ### Fantastic.jobs
 - Provider confirms public display in an end-user job board is allowed, but the lowest plan is USD 45/month for 5,000 new jobs.

@@ -6,7 +6,7 @@ API: https://wnmyermxwujdgfqmlngx.supabase.co
 
 ## Active production Edge Functions
 
-The matching `index.ts` files in `supabase/functions` are copied from the deployed production Edge Function source on 2026-12-06. All 13 active production functions were re-fetched and compared byte-for-byte with their corresponding GitHub `main` files on 2026-12-06; all 13 matched.
+The matching `index.ts` files in `supabase/functions` are the tracked source for deployed production Edge Functions. All 13 active production functions were compared byte-for-byte with GitHub `main` on 2026-12-06; on 2026-12-07 `employer-job-submit` was redeployed as version 5 and its deployed source again matched GitHub exactly. `smooth-endpoint` remains active at version 154.
 
 | Function | Production version |
 |---|---:|

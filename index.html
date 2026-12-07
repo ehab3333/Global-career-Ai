@@ -319,7 +319,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
  <div id="employerPortalMessage" class="notice">Loading your employer workspace...</div>
  <div id="employerOnboarding">
   <h3>Register your company</h3>
-  <div class="notice"><strong>Company subscription and services</strong><p class="small">A company subscription unlocks the Global Career AI employer workspace: publish and manage vacancies, receive and review applications, manage recruitment activity, and access candidate discovery features subject to candidate privacy settings and consent. Complete registration first; subscription activation is required before using paid employer services. Registration does not mean the company is verified.</p></div>
+  <div class="notice"><strong>Company subscription and services</strong><p class="small">Company registration, verification, job posting, vacancy management, receiving and reviewing applications, and anonymized candidate previews are free. A paid company subscription unlocks full candidate CVs and contact details only after the candidate has explicitly accepted a contact request. Registration does not mean the company is verified.</p></div>
   <p class="small">Use the company’s real legal identity and official website. Registration does not mean the company is verified.</p>
   <div class="employer-grid">
    <div><label for="employerLegalName">Legal company name</label><input id="employerLegalName" maxlength="200" placeholder="Registered legal name" required></div>
@@ -372,7 +372,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
   <div id="employerVerificationNote" class="notice">Company verification is required before job publication.</div>
   <div id="employerBillingPanel" class="notice hidden">
    <strong>Company subscription / اشتراك الشركة</strong>
-   <p class="small">Company registration and verification are separate from payment. An active company subscription is required before submitting vacancies for review or using paid recruitment services. The first eligible monthly subscription receives a 30-day introductory trial; annual plans do not include this trial.</p>
+   <p class="small">Company registration and verification are separate from payment. Company registration, posting and editing vacancies, receiving and reviewing applications, and anonymized candidate search are free. A paid company subscription unlocks full candidate CVs and contact details after candidate consent. The first eligible monthly subscription receives a 30-day introductory trial; annual plans do not include this trial.</p>
    <div class="actions">
     <button type="button" onclick="startEmployerCheckout('monthly')">Monthly plan · 30-day trial if eligible</button>
     <button type="button" class="secondary" onclick="startEmployerCheckout('annual')">Annual plan</button>
@@ -552,12 +552,12 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 
 <section class="panel requires-auth" id="talentMarketplace">
  <div class="section-head"><div><h2>Global Talent Marketplace</h2><p class="muted">Control whether verified employers may discover an anonymized version of your professional profile.</p></div><span class="pill">Your privacy controls</span></div>
- <div class="notice"><strong>Your identity stays private.</strong> Opting in does not reveal your name, email, phone number, CV file or direct contact details. Employer discovery will remain unavailable until employer verification, paid-access checks and anonymous-profile safeguards are fully enabled.</div>
+ <div class="notice"><strong>Your identity stays private.</strong> If you opt in, verified employers can discover only an anonymized preview. Your inbox shows the company name and vacancy title for free; detailed invitation information and accepting/opening communication require an active candidate subscription. Your CV and contact details are never disclosed without your explicit consent.</div>
  <label class="checkline"><input id="candidateVisibilityToggle" type="checkbox"><span><strong>Allow my anonymized professional profile to appear in employer searches</strong><br><span class="small">This is optional. You can turn it off at any time. Your profile will not be shared with employers unless you explicitly opt in.</span></span></label>
  <div class="actions"><button type="button" onclick="saveCandidateVisibility()">Save privacy setting</button><button type="button" class="secondary" onclick="loadCandidateMarketplace()">Refresh requests</button></div>
  <div id="candidateVisibilityStatus" class="notice" aria-live="polite">Loading your privacy setting...</div>
  <h3>Interview invitations</h3>
- <p class="small">Company identity is masked in this inbox. Company details will only be unlocked after the candidate subscription flow is connected and your access is active. Accepting an invitation will still not share your contact details or full CV; that requires a separate, explicit approval from you.</p>
+ <p class="small">The company name and vacancy title are visible for free. An active candidate subscription is required to accept and open the contact request. Your approved CV/contact details are disclosed to the employer only if the employer also has paid access; you can revoke your consent.</p><div id="candidateBillingNotice" class="notice small">Candidate subscription checkout will be connected to Paymob after the account is confirmed. Free job search, local CV extraction, manual CV editing and CV export remain available.</div>
  <div id="candidateInterviewRequests" class="muted">Loading interview invitations...</div>
 </section>
 
@@ -1725,7 +1725,7 @@ async function loadEmployerJobs(){
 async function viewEmployerJobApplicants(jobId,jobTitle){
  if(!requireUser())return;
  const panel=$("employerApplicantsPanel");panel.classList.remove("hidden");panel.textContent="Loading applications for "+jobTitle+"…";
- const result=await client.from("employer_job_applications").select("id,candidate_user_id,status,cover_letter,profile_shared,profile_snapshot,created_at").eq("employer_job_id",jobId).order("created_at",{ascending:false}).limit(100);
+ const result=await client.from("employer_job_applications").select("id,candidate_user_id,status,cover_letter,profile_shared,created_at").eq("employer_job_id",jobId).order("created_at",{ascending:false}).limit(100);
  if(result.error){panel.textContent="Could not load applications: "+result.error.message;return;}
  panel.innerHTML="";
  const heading=document.createElement("h3");heading.textContent="Applications · "+jobTitle;panel.append(heading);
@@ -1736,14 +1736,20 @@ async function viewEmployerJobApplicants(jobId,jobTitle){
   const meta=document.createElement("p");meta.className="small";meta.textContent=(app.status||"submitted")+" · "+new Date(app.created_at).toLocaleString();
   card.append(h,meta);
   if(app.cover_letter){const letter=document.createElement("p");letter.textContent=app.cover_letter;card.append(letter);}
-  if(app.profile_shared&&app.profile_snapshot){
-   const p=app.profile_snapshot;
+  if(app.profile_shared){
+   const preview=await client.rpc("get_employer_application_preview",{p_application_id:app.id});
    const profile=document.createElement("div");profile.className="notice";
-   const headline=document.createElement("strong");headline.textContent=p.headline||"Shared professional profile";profile.append(headline);
-   if(p.summary){const summary=document.createElement("p");summary.textContent=p.summary;profile.append(summary);}
-   if(Array.isArray(p.skills)&&p.skills.length){const skills=document.createElement("p");skills.className="small";skills.textContent="Skills: "+p.skills.join(", ");profile.append(skills);}
+   if(preview.error){profile.textContent="An anonymized CV preview is temporarily unavailable.";}
+   else if(preview.data){
+    const p=preview.data,headline=document.createElement("strong");headline.textContent=p.headline||"Shared professional profile";profile.append(headline);
+    if(p.summary){const summary=document.createElement("p");summary.textContent=p.summary;profile.append(summary);}
+    if(Array.isArray(p.skills)&&p.skills.length){const skills=document.createElement("p");skills.className="small";skills.textContent="Preview skills: "+p.skills.join(", ");profile.append(skills);}
+   }else profile.textContent="Candidate did not share a professional profile.";
    card.append(profile);
-  }else{const privacy=document.createElement("p");privacy.className="small";privacy.textContent="Candidate chose not to share their full professional profile with this application.";card.append(privacy);}
+   const unlock=document.createElement("button");unlock.type="button";unlock.className="secondary";unlock.textContent="Open full CV (company subscription)";
+   unlock.onclick=async()=>{unlock.disabled=true;const full=await client.rpc("get_employer_application_full_profile",{p_application_id:app.id});unlock.disabled=false;if(full.error){msg("employerPortalMessage",/subscription required/i.test(full.error.message)?"An active company subscription is required to open the full CV.":full.error.message,"error");return;}const output=document.createElement("pre");output.className="notice";output.style.whiteSpace="pre-wrap";output.textContent=JSON.stringify(full.data,null,2);card.append(output);unlock.remove();};
+   card.append(unlock);
+  }else{const privacy=document.createElement("p");privacy.className="small";privacy.textContent="Candidate chose not to share a professional profile with this application.";card.append(privacy);}
   const controls=document.createElement("div");controls.className="actions";
   const select=document.createElement("select");
   for(const [v,label] of [["submitted","Submitted"],["reviewing","Under review"],["shortlisted","Shortlisted"],["interview","Interview"],["rejected","Rejected"],["hired","Hired"]]){const o=document.createElement("option");o.value=v;o.textContent=label;select.append(o);}
@@ -1759,10 +1765,10 @@ async function searchEmployerCandidates(){
  const box=$("employerCandidateResults");if(!org)return msg("employerPortalMessage","Select a company first.","error");
  const keyword=$("employerCandidateKeyword").value.trim();
  if(keyword.length<2)return msg("employerPortalMessage","Enter at least two characters for candidate search.","error");
- box.textContent="Searching anonymized, opt-in professional profiles…";
+ box.textContent="Searching anonymized, opt-in professional previews…";
  const experienceRaw=$("employerCandidateExperience").value;
  const result=await client.rpc("search_employer_candidates",{p_organization_id:org.id,p_keyword:keyword,p_country:$("employerCandidateCountry").value.trim()||null,p_industry:$("employerCandidateIndustry").value.trim()||null,p_min_experience:experienceRaw===""?null:Number(experienceRaw),p_page:1,p_page_size:20});
- if(result.error){box.textContent=/subscription/i.test(result.error.message)?"Candidate search requires an active employer subscription. Use the company subscription panel above to activate the 30-day trial or a paid plan.":"Candidate search is unavailable: "+result.error.message;return;}
+ if(result.error){box.textContent="Candidate search is unavailable: "+result.error.message;return;}
  box.innerHTML="";
  if(!result.data?.length){box.textContent="No matching candidates have opted in yet. Search by a broader role, skill, industry or country.";return;}
  for(const person of result.data){
@@ -1773,8 +1779,24 @@ async function searchEmployerCandidates(){
   const summary=document.createElement("p");summary.textContent=person.summary||"";
   const score=document.createElement("span");score.className="tag";score.textContent="Match score "+person.match_score;
   const request=document.createElement("button");request.type="button";request.className="secondary";request.textContent="Request candidate contact";
-  request.onclick=async()=>{request.disabled=true;const inserted=await client.from("candidate_contact_requests").insert({organization_id:org.id,candidate_user_id:person.candidate_ref,requested_by:currentUser.id,requested_fields:["email","phone"],message:"We found your anonymized professional profile relevant to a role. Please review this request and decide whether to share contact details."});request.disabled=false;if(inserted.error){msg("employerPortalMessage","Could not send consent request: "+inserted.error.message,"error");return;}request.textContent="Consent request sent";request.disabled=true;};
-  card.append(title,meta,skills,summary,score,request);box.append(card);
+  const details=document.createElement("button");details.type="button";details.className="secondary";details.textContent="Open CV & contact (paid + consent)";details.hidden=true;
+  let requestId=null;
+  request.onclick=async()=>{
+   request.disabled=true;
+   const inserted=await client.from("candidate_contact_requests").insert({organization_id:org.id,candidate_user_id:person.candidate_ref,requested_by:currentUser.id,requested_fields:["full_name","email","phone","cv","profile_links"],message:"We found your anonymized professional profile relevant to a role. Please review this request and choose whether to share the requested CV and contact details."}).select("id,status").single();
+   request.disabled=false;
+   if(inserted.error){msg("employerPortalMessage","Could not send consent request: "+inserted.error.message,"error");return;}
+   requestId=inserted.data.id;request.textContent="Consent request sent";request.disabled=true;details.hidden=false;
+  };
+  details.onclick=async()=>{
+   if(!requestId)return;
+   details.disabled=true;
+   const opened=await client.rpc("get_employer_candidate_contact_details",{p_request_id:requestId});
+   details.disabled=false;
+   if(opened.error){msg("employerPortalMessage",/subscription required/i.test(opened.error.message)?"A paid company subscription is required, and the candidate must accept the request, before CV/contact details can be opened.":opened.error.message,"error");return;}
+   const output=document.createElement("pre");output.className="notice";output.style.whiteSpace="pre-wrap";output.textContent=JSON.stringify(opened.data,null,2);card.append(output);details.remove();
+  };
+  card.append(title,meta,skills,summary,score,request,details);box.append(card);
  }
 }
 function clearEmployerCandidateSearch(){["employerCandidateKeyword","employerCandidateCountry","employerCandidateIndustry","employerCandidateExperience"].forEach(id=>$(id).value="");$("employerCandidateResults").textContent="Enter a role or skill to discover opted-in candidates.";}
@@ -1896,28 +1918,49 @@ async function loadCandidateMarketplace(){
  if(visibility.error){$("candidateVisibilityStatus").textContent="Could not load privacy settings: "+visibility.error.message;return;}
  $("candidateVisibilityToggle").checked=!!visibility.data?.searchable_by_verified_employers;
  $("candidateVisibilityStatus").textContent=visibility.data?.searchable_by_verified_employers
-  ?"Your anonymized profile is marked as discoverable. Employer discovery is still locked until paid employer access and privacy safeguards are enabled."
+  ?"Your anonymized profile is discoverable by verified employers. Only a limited preview is shown."
   :"Your profile is currently hidden from employer discovery. Nothing is shared with employers.";
- const result=await client.from("candidate_contact_requests").select("id,status,created_at,expires_at").order("created_at",{ascending:false}).limit(50);
+ const result=await client.rpc("get_candidate_contact_invitations");
  const box=$("candidateInterviewRequests");
- if(result.error){box.textContent="Could not load interview invitations: "+result.error.message;return;}
+ if(result.error){box.textContent="Could not load employer interest: "+result.error.message;return;}
  const rows=result.data||[];
- if(!rows.length){box.textContent="No interview invitations yet. Your identity and contact details remain private.";return;}
- const labels={pending:"Awaiting your review",accepted:"Accepted by you",rejected:"Declined by you",withdrawn:"Withdrawn",expired:"Expired"};
- box.innerHTML=rows.map(r=>{
-  const date=r.created_at?new Date(r.created_at).toLocaleString():"Date unavailable";
-  const expiry=r.expires_at?("<p class=\"small\">Invitation expires: "+escapeHTML(new Date(r.expires_at).toLocaleString())+"</p>"):"";
-  const actions=r.status==="pending" && (!r.expires_at || new Date(r.expires_at).getTime()>Date.now()) ? "<div class=\\\"actions\\\"><button type=\\\"button\\\" onclick=\\\"respondCandidateRequest('"+escapeHTML(r.id)+"','accepted')\\\">Accept interview</button><button type=\\\"button\\\" class=\\\"secondary\\\" onclick=\\\"respondCandidateRequest('"+escapeHTML(r.id)+"','rejected')\\\">Decline</button></div>" : "";
-  return "<article class=\\\"admin-report-card\\\"><strong>Interview invitation from a verified employer</strong><p class=\\\"admin-report-meta\\\">"+escapeHTML(date)+" · "+escapeHTML(labels[r.status]||"Status unavailable")+"</p><p>Company identity is hidden until paid candidate access is active. Your contact details and full CV have not been shared.</p>"+expiry+actions+"</article>";
- }).join("");
+ if(!rows.length){box.textContent="No verified employer interest yet. Your CV and contact details remain private.";return;}
+ const labels={pending:"Awaiting your review",accepted:"Accepted by you",rejected:"Declined by you",withdrawn:"Consent withdrawn",expired:"Expired"};
+ box.innerHTML="";
+ for(const r of rows){
+  const card=document.createElement("article");card.className="admin-report-card";
+  const title=document.createElement("strong");title.textContent=r.company_name||"Verified employer";
+  const job=document.createElement("p");job.className="admin-report-meta";job.textContent=(r.job_title||"Candidate interest")+" · "+(r.created_at?new Date(r.created_at).toLocaleString():"Date unavailable");
+  const status=document.createElement("p");status.textContent=labels[r.status]||"Status unavailable";
+  card.append(title,job,status);
+  if(r.invitation_message){const message=document.createElement("p");message.textContent=r.invitation_message;card.append(message);}
+  if(r.expires_at){const expiry=document.createElement("p");expiry.className="small";expiry.textContent="Invitation expires: "+new Date(r.expires_at).toLocaleString();card.append(expiry);}
+  if(r.status==="pending"&&(!r.expires_at||new Date(r.expires_at).getTime()>Date.now())){
+   const actions=document.createElement("div");actions.className="actions";
+   const accept=document.createElement("button");accept.type="button";accept.textContent=r.can_accept?"Accept and open contact":"Subscription required to accept";accept.disabled=!r.can_accept;accept.onclick=()=>respondCandidateRequest(r.request_id,"accepted");
+   const decline=document.createElement("button");decline.type="button";decline.className="secondary";decline.textContent="Decline";decline.onclick=()=>respondCandidateRequest(r.request_id,"rejected");
+   actions.append(accept,decline);card.append(actions);
+  }
+  if(r.status==="accepted"){
+   const note=document.createElement("p");note.className="small";note.textContent="You accepted and consented to the requested fields. The employer must also have paid access before opening them.";card.append(note);
+   const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoke sharing consent";revoke.onclick=()=>revokeCandidateConsent(r.request_id);card.append(revoke);
+  }
+  box.append(card);
+ }
 }
 async function respondCandidateRequest(requestId,decision){
  if(!requireUser())return;
  if(!["accepted","rejected"].includes(decision))return;
- const result=await client.from("candidate_contact_requests").update({status:decision}).eq("id",requestId).eq("status","pending").select("id,status").maybeSingle();
- if(result.error)return msg("candidateVisibilityStatus","Could not update invitation: "+result.error.message,"error");
- if(!result.data)return msg("candidateVisibilityStatus","This invitation is no longer available or has expired. Refresh your invitations.","error");
- msg("candidateVisibilityStatus",decision==="accepted"?"You accepted the interview invitation. No personal details or CV have been shared. A separate approval will be required before any disclosure.":"You declined the interview invitation.","good");
+ const result=await client.rpc("respond_candidate_contact_request",{p_request_id:requestId,p_decision:decision});
+ if(result.error)return msg("candidateVisibilityStatus",/subscription required/i.test(result.error.message)?"An active candidate subscription is required to accept and open employer contact. You can decline for free.":"Could not update invitation: "+result.error.message,"error");
+ msg("candidateVisibilityStatus",decision==="accepted"?"You accepted the request. The employer can open the approved CV/contact fields only with its own active subscription. You can revoke consent at any time.":"You declined the employer request.","good");
+ await loadCandidateMarketplace();
+}
+async function revokeCandidateConsent(requestId){
+ if(!requireUser())return;
+ const result=await client.rpc("revoke_candidate_contact_consent",{p_request_id:requestId});
+ if(result.error)return msg("candidateVisibilityStatus","Could not revoke sharing consent: "+result.error.message,"error");
+ msg("candidateVisibilityStatus","Your sharing consent has been revoked. The employer can no longer retrieve the approved details.","good");
  await loadCandidateMarketplace();
 }
 async function saveCandidateVisibility(){
@@ -1933,7 +1976,7 @@ async function saveCandidateVisibility(){
  const saved=await client.from("candidate_visibility_settings").upsert({user_id:currentUser.id,searchable_by_verified_employers:enabled,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  if(saved.error){$("candidateVisibilityToggle").checked=!enabled;return msg("candidateVisibilityStatus","Could not save your privacy setting: "+saved.error.message,"error");}
  await loadCandidateMarketplace();
- msg("candidateVisibilityStatus",enabled?"Your opt-in is saved. Your identity remains hidden; employer discovery is not active until the paid employer and privacy checks are implemented.":"Your profile is hidden from employer discovery.","good");
+ msg("candidateVisibilityStatus",enabled?"Your opt-in is saved. Verified employers can now discover only an anonymized preview.":"Your profile is hidden from employer discovery.","good");
 }
 function normalizeOptionalProfileUrl(id){
  const raw=$(id).value.trim();if(!raw)return null;

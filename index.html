@@ -1737,18 +1737,12 @@ async function viewEmployerJobApplicants(jobId,jobTitle){
   card.append(h,meta);
   if(app.cover_letter){const letter=document.createElement("p");letter.textContent=app.cover_letter;card.append(letter);}
   if(app.profile_shared){
-   const preview=await client.rpc("get_employer_application_preview",{p_application_id:app.id});
-   const profile=document.createElement("div");profile.className="notice";
-   if(preview.error){profile.textContent="An anonymized CV preview is temporarily unavailable.";}
-   else if(preview.data){
-    const p=preview.data,headline=document.createElement("strong");headline.textContent=p.headline||"Shared professional profile";profile.append(headline);
-    if(p.summary){const summary=document.createElement("p");summary.textContent=p.summary;profile.append(summary);}
-    if(Array.isArray(p.skills)&&p.skills.length){const skills=document.createElement("p");skills.className="small";skills.textContent="Preview skills: "+p.skills.join(", ");profile.append(skills);}
-   }else profile.textContent="Candidate did not share a professional profile.";
-   card.append(profile);
+   const previewBox=document.createElement("div");previewBox.className="notice";previewBox.textContent="Candidate shared a professional profile. A limited anonymized preview is available for free.";
+   const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="secondary";previewButton.textContent="View free CV preview";
+   previewButton.onclick=async()=>{previewButton.disabled=true;const preview=await client.rpc("get_employer_application_preview",{p_application_id:app.id});previewButton.disabled=false;if(preview.error){msg("employerPortalMessage",preview.error.message,"error");return;}previewBox.textContent=preview.data?JSON.stringify(preview.data,null,2):"No preview was shared.";};
    const unlock=document.createElement("button");unlock.type="button";unlock.className="secondary";unlock.textContent="Open full CV (company subscription)";
    unlock.onclick=async()=>{unlock.disabled=true;const full=await client.rpc("get_employer_application_full_profile",{p_application_id:app.id});unlock.disabled=false;if(full.error){msg("employerPortalMessage",/subscription required/i.test(full.error.message)?"An active company subscription is required to open the full CV.":full.error.message,"error");return;}const output=document.createElement("pre");output.className="notice";output.style.whiteSpace="pre-wrap";output.textContent=JSON.stringify(full.data,null,2);card.append(output);unlock.remove();};
-   card.append(unlock);
+   card.append(previewBox,previewButton,unlock);
   }else{const privacy=document.createElement("p");privacy.className="small";privacy.textContent="Candidate chose not to share a professional profile with this application.";card.append(privacy);}
   const controls=document.createElement("div");controls.className="actions";
   const select=document.createElement("select");

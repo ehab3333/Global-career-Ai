@@ -78,7 +78,7 @@ Production has 34 applied migrations, while the repository migration directory c
 - All 13 active Edge Function sources: exact GitHub/production parity verified.
 - SQL regression sample: first-page matches found for Spa Therapist, Product Manager, Software Engineer, Registered Nurse, Accountant, Data Analyst, Hotel Manager and Teacher. Electrician and Housekeeping Supervisor returned no rows in the tested database sample.
 - Filter-path SQL checks returned 50 Germany Product Manager matches, 1 Egypt Hotel Manager match, 50 Remote Software Engineer matches, and 2 Full-time Accountant matches (bounded by the RPC page size).
-- Vercel production deployment: READY at commit `f24c04e3803b9e2a996edd3279532c3b936a1b71` when inspected.
+- Vercel production deployment: READY at commit `5a5929e0a1d81c279ac3cdd9ca25e3d95f4d8785` when inspected.
 - Browser end-to-end verification of the new deployed search pipeline remains outstanding; database SQL tests and deployment readiness do not substitute for a real browser test.
 
 

@@ -960,6 +960,132 @@ function normalizeJobicy(data: any, geoFiltered: boolean): any[] {
   }).filter((job) => job.title && isValidHttpUrl(job.apply_url));
 }
 
+const jsearchCountryCodes: Record<string, string> = {
+  "algeria":"dz","angola":"ao","argentina":"ar","australia":"au","austria":"at","bahrain":"bh",
+  "belgium":"be","brazil":"br","canada":"ca","chile":"cl","colombia":"co","czechia":"cz",
+  "denmark":"dk","egypt":"eg","finland":"fi","france":"fr","germany":"de","ghana":"gh",
+  "greece":"gr","hong kong":"hk","hungary":"hu","india":"in","indonesia":"id","iraq":"iq",
+  "ireland":"ie","israel":"il","italy":"it","japan":"jp","jordan":"jo","kenya":"ke",
+  "kuwait":"kw","lebanon":"lb","malaysia":"my","mexico":"mx","morocco":"ma","netherlands":"nl",
+  "new zealand":"nz","nigeria":"ng","norway":"no","oman":"om","pakistan":"pk","panama":"pa",
+  "philippines":"ph","poland":"pl","portugal":"pt","qatar":"qa","romania":"ro","russia":"ru",
+  "saudi arabia":"sa","singapore":"sg","somalia":"so","south africa":"za","south korea":"kr",
+  "spain":"es","sri lanka":"lk","sweden":"se","switzerland":"ch","taiwan":"tw","thailand":"th",
+  "tunisia":"tn","turkey":"tr","uae":"ae","united arab emirates":"ae","uk":"gb",
+  "united kingdom":"gb","united states":"us","usa":"us","vietnam":"vn",
+};
+const jsearchCountryNames: Record<string, string> = Object.fromEntries(
+  Object.entries(jsearchCountryCodes).map(([name, code]) => [code, name]),
+);
+
+function getJSearchCountryCode(country: string): string {
+  const normalized = normalizeSearchText(country);
+  if (/^[a-z]{2}$/.test(normalized)) return normalized;
+  return jsearchCountryCodes[normalized] ?? "";
+}
+
+function normalizeJSearch(data: any, selectedCountry: string, selectedCode: string): any[] {
+  const items = data?.data;
+  if (!Array.isArray(items)) return [];
+  return items.map((item: any) => {
+    const itemCountry = clean(item.job_country, 8).toLowerCase();
+    if (itemCountry && itemCountry !== selectedCode) return null;
+    const countryName = jsearchCountryNames[itemCountry] ?? selectedCountry;
+    const location = clean(item.job_location || [item.job_city, item.job_state, countryName].filter(Boolean).join(", "), 220);
+    const title = clean(item.job_title, 250);
+    const applyUrl = clean(item.job_apply_link, 1200);
+    const min = Number(item.job_min_salary);
+    const max = Number(item.job_max_salary);
+    const currency = clean(item.job_salary_currency || "", 8);
+    const period = clean(item.job_salary_period || "", 20);
+    const salary = clean(item.job_salary || (
+      Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > 0
+        ? `${currency} ${min.toLocaleString()} - ${max.toLocaleString()} ${period}`.trim()
+        : ""
+    ), 120);
+    const highlights = item.job_highlights && typeof item.job_highlights === "object"
+      ? Object.values(item.job_highlights).flatMap((value: any) => Array.isArray(value) ? value : [])
+      : [];
+    const posted = item.job_posted_at_datetime_utc
+      ? dateOrNull(item.job_posted_at_datetime_utc)
+      : Number(item.job_posted_at_timestamp) > 0
+      ? new Date(Number(item.job_posted_at_timestamp) * 1000).toISOString()
+      : null;
+    return {
+      id: `jsearch:${clean(item.job_id ?? applyUrl, 180)}`,
+      title,
+      company: clean(item.employer_name, 200),
+      location: location || countryName,
+      country: countryName,
+      geo_eligible: true,
+      salary,
+      type: arr(item.job_employment_types ?? item.job_employment_type),
+      tags: arr(highlights),
+      description: stripHtml(item.job_description, 3500),
+      apply_url: applyUrl,
+      source: "JSearch — OpenWeb Ninja",
+      publisher: clean(item.job_publisher, 120),
+      source_class: "external_job_aggregator",
+      posted_at: posted,
+      is_remote: item.job_is_remote === true,
+    };
+  }).filter((job: any) => job && job.title && isValidHttpUrl(job.apply_url));
+}
+
+async function fetchJSearch(keyword: string, country: string, remoteOnly: boolean): Promise<any[]> {
+  const apiKey = Deno.env.get("JSEARCH_API_KEY") ?? "";
+  const countryCode = getJSearchCountryCode(country);
+  if (!apiKey || !keyword || !countryCode) return [];
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!supabaseUrl || !serviceKey) throw new Error("JSearch cache is not configured");
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const normalizedKeyword = normalizeSearchText(keyword).slice(0, 140);
+  const cacheKey = `${countryCode}:${normalizedKeyword}`;
+  const { data: cached, error: cacheReadError } = await admin
+    .from("jsearch_search_cache")
+    .select("jobs,expires_at")
+    .eq("cache_key", cacheKey)
+    .maybeSingle();
+  if (cacheReadError) console.error("JSearch cache read failed:", cacheReadError.message);
+
+  const cachedJobs = Array.isArray(cached?.jobs) ? cached.jobs : [];
+  if (cached?.expires_at && Date.parse(cached.expires_at) > Date.now()) return cachedJobs;
+
+  const { data: quotaData, error: quotaError } = await admin.rpc("reserve_jsearch_request");
+  if (quotaError) throw new Error("JSearch monthly quota reservation failed: " + quotaError.message);
+  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData;
+  if (!quota?.allowed) {
+    console.warn("JSearch monthly evaluation budget reached; serving stale cache if available.");
+    return cachedJobs;
+  }
+
+  const query = `${keyword} jobs in ${country}`;
+  const params = new URLSearchParams({ query, country: countryCode, num_pages: "1" });
+  if (remoteOnly) params.set("work_from_home", "true");
+  const response = await fetchJson(
+    `https://api.openwebninja.com/jsearch/search-v2?${params.toString()}`,
+    { headers: { "x-api-key": apiKey } },
+  );
+  const jobs = normalizeJSearch(response, country, countryCode);
+  const fetchedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+  const { error: cacheWriteError } = await admin.from("jsearch_search_cache").upsert({
+    cache_key: cacheKey,
+    country_code: countryCode,
+    query_text: query,
+    jobs,
+    fetched_at: fetchedAt,
+    expires_at: expiresAt,
+  }, { onConflict: "cache_key" });
+  if (cacheWriteError) console.error("JSearch cache write failed:", cacheWriteError.message);
+  return jobs;
+}
+
 async function fetchUSAJobs(keyword: string): Promise<any[]> {
   const apiKey = Deno.env.get("USAJOBS_API_KEY") ?? "";
   const userAgent = Deno.env.get("USAJOBS_USER_AGENT") ?? "";
@@ -1151,6 +1277,11 @@ Deno.serve(async (req: Request) => {
   ];
 
   const normalizedCountry = normalizeSearchText(country);
+  const jsearchCode = getJSearchCountryCode(country);
+  const globalOrRemoteCountry = !normalizedCountry || ["remote", "remote work", "work from anywhere", "worldwide", "anywhere", "all countries", "global"].includes(normalizedCountry);
+  if (!globalOrRemoteCountry && jsearchCode && keyword) {
+    tasks.push({ name: "jsearch", promise: fetchJSearch(keyword, country, remoteOnly) });
+  }
   if (!normalizedCountry || ["usa", "united states", "united states of america", "us", "worldwide", "anywhere", "global"].includes(normalizedCountry)) {
     tasks.push({ name: "usajobs", promise: fetchUSAJobs(keyword) });
   }

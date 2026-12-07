@@ -981,7 +981,8 @@ const jsearchCountryNames: Record<string, string> = Object.fromEntries(
 function getJSearchCountryCode(country: string): string {
   const normalized = normalizeSearchText(country);
   if (/^[a-z]{2}$/.test(normalized)) return normalized;
-  return jsearchCountryCodes[normalized] ?? "";
+  const canonical = normalizeSearchText(normalizeCountry(country) || country);
+  return jsearchCountryCodes[normalized] ?? jsearchCountryCodes[canonical] ?? "";
 }
 
 function normalizeJSearch(data: any, selectedCountry: string, selectedCode: string): any[] {
@@ -1023,11 +1024,13 @@ function normalizeJSearch(data: any, selectedCountry: string, selectedCode: stri
       tags: arr(highlights),
       description: stripHtml(item.job_description, 3500),
       apply_url: applyUrl,
-      source: "JSearch — OpenWeb Ninja",
+      source: item.job_publisher
+        ? `${clean(item.job_publisher, 100)} · JSearch (OpenWeb Ninja)`
+        : "JSearch — OpenWeb Ninja",
       publisher: clean(item.job_publisher, 120),
       source_class: "external_job_aggregator",
       posted_at: posted,
-      is_remote: item.job_is_remote === true,
+      is_remote: item.job_is_remote === true || isRemoteJob({ title, location, remote: item.job_is_remote === true }),
     };
   }).filter((job: any) => job && job.title && isValidHttpUrl(job.apply_url));
 }

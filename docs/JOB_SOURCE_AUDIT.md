@@ -1,3 +1,121 @@
+# Current audit update — 2026-12-07 15:41 Africa/Cairo
+
+## Current production and repository verification
+
+- Supabase Edge Function `smooth-endpoint`: **version 157, ACTIVE**.
+- `verify_jwt=false` (current deployment metadata).
+- Deployed `index.ts`: **54,983 characters**; GitHub default-branch `supabase/functions/smooth-endpoint/index.ts`: **54,983 characters**; exact string comparison: **MATCH**.
+- GitHub blob SHA: `1d51f8ed7c06754fca458299af6b4686865244a7`.
+- No Edge Function code or deployment setting was changed in this audit.
+- Important: the old version-77/78/149 notes below are historical snapshots, not current production truth. Use this section for the 2026-12-07 state.
+
+## Current source registry snapshot
+
+Read-only query of `public.job_sources` returned **110 records**:
+
+| sync_status | source_class | enabled | records |
+|---|---|---:|---:|
+| active | official_government_portal | yes | 5 |
+| active | third_party_aggregator | yes | 1 |
+| connected | public_job_api | yes | 6 |
+| approval_required | employer_career_site | no | 11 |
+| approval_required | public_job_api | no | 1 |
+| approval_required | third_party_aggregator | no | 1 |
+| approval_required | unknown | no | 18 |
+| discovery | third_party_aggregator | no | 1 |
+| discovery | unknown | no | 66 |
+| **Total** | | | **110** |
+
+Therefore there are **12 enabled records**, **6 connected records**, **31 approval_required records**, and **67 discovery records**. Administrative status is not proof of live endpoint health or republication permission. The detailed registry rows remain below and must be individually resolved; do not treat unknown/discovery rows as approved integrations.
+
+## Current stored job/link health snapshot
+
+Read-only grouping of `public.jobs` by `source_name`, restricted to active rows, returned **2,593 active rows across 18 source names**. Of these, **2,521** are marked `reachable`, **38** are marked `not_found`, and **34** have another/unverified link state. **537** active rows have no country value. These are stored database states, not a live recheck of every URL.
+
+| Source | Active jobs | Reachable | Not found | Missing country |
+|---|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 1,220 | 13 | 163 |
+| Jobicy | 452 | 429 | 23 | 151 |
+| Himalayas | 375 | 371 | 0 | 161 |
+| Sweden JobAd Links | 116 | 116 | 0 | 0 |
+| YubHub | 78 | 71 | 1 | 30 |
+| Sweden Platsbanken | 77 | 63 | 1 | 0 |
+| USAJOBS | 63 | 63 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 0 | 2 |
+| Remote OK | 40 | 40 | 0 | 6 |
+| Hilton Careers | 29 | 29 | 0 | 1 |
+| Lever - Spotify | 25 | 24 | 0 | 1 |
+| Accor Careers | 25 | 25 | 0 | 25 |
+| Germany Karriere.NRW Open Data | 9 | 6 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 0 | 0 |
+| Ashby - Vetcove | 2 | 2 | 0 | 0 |
+| Ashby - Goodie AI | 1 | 1 | 0 | 0 |
+
+The above table is a point-in-time grouping, not proof that every source has a direct adapter in the current search function. Job records may have been imported by separate sync/ingestion paths. Do not infer live source invocation from a nonzero database count.
+
+## Current Edge Function integration-path review
+
+The current v157 source code was read in full. Its direct external search adapters include:
+- Supabase RPC `search_jobs_unified` for stored jobs;
+- Remotive;
+- Arbeitnow;
+- Jobicy;
+- USAJOBS (when its search condition is met).
+
+The current search handler also uses `Promise.allSettled` for source failure isolation. The implementation defines a per-instance concurrency cap of 4 external source fetches, an 8 MiB response cap, and a 10-second fetch timeout. The concurrency cap is per running Edge Function instance, not a globally coordinated distributed limit.
+
+The registry contains additional providers (for example Platsbanken, JobAd Links, Marriott, Hilton, Accor, Ashby, Greenhouse, and ECYL) but their presence does not mean they are all called directly by this search handler. Trace each separate sync/ingestion function before claiming its production path.
+
+## Fresh endpoint check performed in this run
+
+**Arbeitnow** — direct public endpoint `https://www.arbeitnow.com/api/job-board-api` opened successfully on 2026-12-07 and returned HTTP-success JSON (`application/json`) with a non-empty `data` array. Inspected records contained `slug`, `company_name`, `title`, `description`, `location`, `created_at`, `remote`, and canonical listing `url` values under `www.arbeitnow.com/jobs/...`. This is a fresh endpoint/schema/listing/link pass for the source. Preserve the returned canonical Arbeitnow URL as the apply/source destination; do not replace it with an inferred employer URL. Commercial terms/attribution and freshness requirements still govern use.
+
+**U.S. DOL SeasonalJobs** — official feeds landing page opened successfully and explicitly states that third-party job-search websites/intermediaries may extract/index its feeds for advertising to U.S. workers; feeds update daily. The three linked JSON resources are ZIP downloads for H-2A job orders, H-2A applications and H-2B applications. The landing page was last updated 2026-12-06 7 PM. Attempts to open the ZIP resources from this inspection environment failed, so no feed payload/schema/job/apply-link validation was completed. Classification: **documented feed/reuse route, technical test NOT PASSED**; keep disabled until ZIP content is validated through an approved runtime.
+
+**Jobicy** — official public API fair-use rules allow use in the platform's own product without individual permission, require Jobicy attribution and preservation of its canonical listing URL, require no more than one request/second/IP, and say not to poll more often than hourly. An API key can expose original employer application URLs; free responses should retain Jobicy listing URLs. Official documentation reviewed this run, but direct API request was not accessible via this web inspection channel. Current live HTTP test: **not repeated / not passed in this run**. Existing code uses the public endpoint; ensure the request cadence and source-link semantics comply.
+
+**Himalayas** — official API terms reviewed 2026-12-07. Public API is available without a key; own-site/job-board display is allowed without prior approval, but every Apply action must use the API's `applicationLink` unchanged, the page must visibly credit/link Himalayas, and listings must not be passed to other job boards/aggregators (including feeds or JobPosting structured data). Expired jobs must be removed. Direct API endpoint was inaccessible via this inspection channel; current live HTTP test: **not repeated / not passed in this run**. The 375 stored records and their link-health states do not establish current API validity or compliance with the mandatory `applicationLink` field.
+
+**Remotive** — official API terms allow sharing listings onward only subject to the stated restrictions: retain the Remotive listing URL and visible source credit, and do not submit the jobs to third-party job websites/aggregators. Its API results are delayed by 24 hours. Direct API endpoint was inaccessible via this inspection channel; current live HTTP test: **not repeated / not passed in this run**. Confirm the platform's display flow links to Remotive and does not syndicate Remotive listings to third-party job boards/Google Jobs/LinkedIn Jobs.
+
+**Spain ECYL and DOL ZIP feeds** — official documentation/landing page is evidence of a machine-readable distribution method, not a completed live payload test in this run. ECYL endpoint returned an access error in the inspection channel; no successful payload test is claimed. The DB currently contains 4 ECYL active rows, but those records do not substitute for endpoint validation.
+
+## New/clarified official-source legal classification
+
+- **France Travail (France): approval/access required.** The official data.gouv service page currently says its job-offer API is no longer exposed on france-travail.io while distribution/reuse arrangements are reviewed, following automated use that did not respect reuse terms. Organizations needing access must request it through France Travail's official contact channel. Do not use unofficial mirrors or scrape as a workaround.
+- **Germany Bundesagentur für Arbeit / HR-BA XML:** not a general anonymous public feed. Official terms explain that employers may opt to publish their vacancies to third-party platforms with which BA has an HR-BA XML interface agreement, and the employer selects/consents to participating partners. Classify as **approval/partner agreement required**, not open API.
+- **Sweden Arbetsförmedlingen:** its official open-data portal says open data/APIs are free for anyone, while Partner APIs have separate eligibility/terms and require a request. JobStream is the relevant public open-data transport for current/historical Platsbanken ads; treat it as an alternative bulk/incremental transport for the existing Platsbanken source, not a separate duplicate source. The separate employer posting API is not a read feed and requires supplier registration/client credentials and employer consent.
+- **Karriere.NRW (Germany, North Rhine-Westphalia):** the official developer page distinguishes the authenticated internal ATS API from the freely accessible Open.NRW data interface. Open data is under Datenlizenz Deutschland – Namensnennung 2.0; attribution and licence/source note are required. The DB has 9 active rows under this source, but the current run did not repeat a fresh endpoint payload test.
+- **Himalayas:** own-site commercial display is permitted under its API terms, but not redistribution to third-party job boards. Use `applicationLink` unchanged and visible source attribution.
+- **Remotive:** API sharing is permitted under its stated attribution/link-back and no-third-party-job-board restrictions; delayed 24 hours. Do not treat it as unrestricted feed redistribution.
+- **Jobicy:** own-product integration is permitted under published fair-use rules; retain canonical Jobicy URL/attribution for public API, obey 1 request/second/IP and hourly polling maximum.
+- **Ashby/Lever/Greenhouse public board endpoints:** endpoint visibility is not blanket republication permission. Each board remains employer-specific; preserve original employer apply links, honor listing visibility, and obtain permission or documented terms before enabling a bulk third-party feed.
+
+References reviewed:
+- Sweden official APIs/open data: https://arbetsformedlingen.se/other-languages/english-engelska/about-the-website/apis-and-open-data
+- Sweden Platsbanken API docs: https://platsbanken-api.arbetsformedlingen.se/swagger-ui/index.html
+- France Travail API status: https://www.data.gouv.fr/dataservices/api-offres-demploi
+- Germany BA terms: https://www.arbeitsagentur.de/en/terms-of-use
+- Karriere.NRW Open.NRW/API and licence: https://developer.karriere.nrw/
+- DOL SeasonalJobs feeds: https://seasonaljobs.dol.gov/feeds
+- Himalayas API terms: https://himalayas.app/terms
+- Remotive API: https://remotive.com/remote-jobs/api
+- Jobicy fair use: https://jobicy.com/jobs-rss-feed
+
+## Security and completion blockers
+
+- Production currently reports `verify_jwt=false`. The deployed function source uses a Supabase service-role client internally. This is not by itself proof of an exploitable vulnerability, but the public entry point requires a documented security review (caller authorization model, server-side validation, abuse/rate limiting, and safe exposure of privileged RPC results) before changing auth settings or adding sources.
+- No authorized end-to-end authenticated website invocation/JWT was available in this run.
+- No deployment was performed; the exact v157 GitHub/production match was preserved.
+- No job-source registry rows, job records, user accounts, quotas, or subscriptions were modified.
+- Remaining inventory: inspect all **67 discovery** rows individually, reconcile **31 approval_required** rows with written permissions, validate each new/legacy endpoint through an approved runtime, audit duplicate identity/freshness/country/language/remote/apply links, and trace separate sync functions before claiming every DB source is part of production search.
+
+**Change log 2026-12-07:** documentation-only update. No source was enabled/disabled, no job was inserted/deleted, and no production code or database data was changed.
+
+---
+
 > **Historical snapshot notice (2026-12-06):** This audit's detailed registry counts and Edge Function versions describe the 2026-12-03 state and are not current production values. The current production function/version inventory and the 2026-12-06 search root-cause repair are recorded in `../SUPABASE_PRODUCTION_SYNC.md`. Do not use the historical version numbers below as deployment truth.
 
 # Global Career AI — Job Source Audit & Integration Register

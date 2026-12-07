@@ -991,8 +991,14 @@ function normalizeJSearch(data: any, selectedCountry: string, selectedCode: stri
   return items.map((item: any) => {
     const itemCountry = clean(item.job_country, 8).toLowerCase();
     if (itemCountry && itemCountry !== selectedCode) return null;
-    const countryName = jsearchCountryNames[itemCountry] ?? selectedCountry;
-    const location = clean(item.job_location || [item.job_city, item.job_state, countryName].filter(Boolean).join(", "), 220);
+    const expectedCountry = normalizeCountry(jsearchCountryNames[selectedCode] ?? selectedCountry) || selectedCountry;
+    const location = clean(item.job_location || [item.job_city, item.job_state].filter(Boolean).join(", "), 220);
+    const inferredJobCountry = inferCountry(location);
+    if (!itemCountry && (
+      !inferredJobCountry ||
+      normalizeSearchText(normalizeCountry(inferredJobCountry) || inferredJobCountry) !== normalizeSearchText(expectedCountry)
+    )) return null;
+    const countryName = itemCountry ? (jsearchCountryNames[itemCountry] ?? selectedCountry) : (inferredJobCountry ?? selectedCountry);
     const title = clean(item.job_title, 250);
     const applyUrl = clean(item.job_apply_link, 1200);
     const min = Number(item.job_min_salary);
@@ -1048,7 +1054,7 @@ async function fetchJSearch(keyword: string, country: string, remoteOnly: boolea
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const normalizedKeyword = normalizeSearchText(keyword).slice(0, 140);
-  const cacheKey = `${countryCode}:${normalizedKeyword}`;
+  const cacheKey = `${countryCode}:${remoteOnly ? "remote" : "all"}:${normalizedKeyword}`;
   const { data: cached, error: cacheReadError } = await admin
     .from("jsearch_search_cache")
     .select("jobs,expires_at")

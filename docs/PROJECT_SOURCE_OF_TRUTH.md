@@ -69,7 +69,7 @@ Historical audit documents remain as dated records; they are not runtime code an
 
 ## Known unresolved infrastructure issue
 
-Production has 33 applied migrations, while the repository migration directory contains two SQL migration files. This migration-history gap is not safe to fix by running `db push`, resetting production, or fabricating baseline migrations. Recover the missing migration SQL or create and review a complete schema baseline before changing migration history.
+Production has 34 applied migrations, while the repository migration directory contains three SQL migration files. This migration-history gap is not safe to fix by running `db push`, resetting production, or fabricating baseline migrations. Recover the missing migration SQL or create and review a complete schema baseline before changing migration history.
 
 ## Validation status
 
@@ -103,3 +103,11 @@ See [Monetization Access Model](MONETIZATION_ACCESS_MODEL.md) for the full appro
 - Full application snapshots are protected by column-level privileges and entitlement-checked RPCs; candidate contact details are returned only through a separate consent- and entitlement-checked RPC.
 - Paymob confirmation is pending; existing Stripe integration is retained and must not be replaced until Paymob credentials and webhook signatures are verified.
 - Candidate checkout UI is not yet enabled for Paymob. Do not describe the payment migration as complete.
+
+
+## Employer RLS and write-scope cleanup — 2026-12-07
+
+- Applied migration `20261207081542_consolidate_employer_access_policies`.
+- Employer application SELECT/UPDATE policies and employer vacancy SELECT policies are consolidated to one policy per table/action.
+- Authenticated application writes are limited to `status` and `updated_at`; `profile_snapshot` remains unavailable through direct client access.
+- The Supabase linter no longer reports multiple permissive policies for `employer_job_applications` or `employer_jobs`.

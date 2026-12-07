@@ -43,7 +43,7 @@ Supabase project: `wnmyermxwujdgfqmlngx`
 | `admin-management` | Admin-only management operations |
 | `hyper-handler` | Disabled legacy tombstone; responds HTTP 410 and is intentionally retained to fail safely for old callers |
 
-All 13 deployed function sources were compared against GitHub `main` on 2026-12-06; they matched byte-for-byte after `smooth-endpoint` v152 was deployed.
+All 13 deployed function sources were compared against GitHub `main` on 2026-12-06. On 2026-12-07, `smooth-endpoint` was confirmed at v154 and `employer-job-submit` was redeployed as v5 with exact GitHub/deployed source parity; other function sources remain at the previously audited versions.
 
 ## Removed confirmed dead files
 
@@ -54,15 +54,16 @@ Historical audit documents remain as dated records; they are not runtime code an
 
 ## Known unresolved infrastructure issue
 
-Production has 32 applied migrations, while the repository migration directory contains only one SQL migration. This migration-history gap is not safe to fix by running `db push`, resetting production, or fabricating baseline migrations. Recover the missing migration SQL or create and review a complete schema baseline before changing migration history.
+Production has 33 applied migrations, while the repository migration directory contains two SQL migration files. This migration-history gap is not safe to fix by running `db push`, resetting production, or fabricating baseline migrations. Recover the missing migration SQL or create and review a complete schema baseline before changing migration history.
 
 ## Validation status
 
-- `smooth-endpoint`: ACTIVE v152; GitHub source matches production byte-for-byte.
+- `smooth-endpoint`: ACTIVE v154; GitHub source matches production byte-for-byte.
+- `employer-job-submit`: ACTIVE v5; GitHub source matches production byte-for-byte.
 - All 13 active Edge Function sources: exact GitHub/production parity verified.
 - SQL regression sample: first-page matches found for Spa Therapist, Product Manager, Software Engineer, Registered Nurse, Accountant, Data Analyst, Hotel Manager and Teacher. Electrician and Housekeeping Supervisor returned no rows in the tested database sample.
 - Filter-path SQL checks returned 50 Germany Product Manager matches, 1 Egypt Hotel Manager match, 50 Remote Software Engineer matches, and 2 Full-time Accountant matches (bounded by the RPC page size).
-- Vercel production deployment: READY at commit `3366a56ad150cc52eae04a984bddc0b8a1fd080d` when inspected.
+- Vercel production deployment: READY at commit `f24c04e3803b9e2a996edd3279532c3b936a1b71` when inspected.
 - Browser end-to-end verification of the new deployed search pipeline remains outstanding; database SQL tests and deployment readiness do not substitute for a real browser test.
 
 
@@ -75,3 +76,15 @@ Production has 32 applied migrations, while the repository migration directory c
 - All connected sources in these calls reported successful fetches. Source counts and stage counts are now available to diagnose future empty-result searches.
 - The scheduled link-check job was returning HTTP 401 because the Vault cron token did not match the active database token hash. Rotated the token securely in-place (generated inside PostgreSQL; never exposed), updated both Vault and the stored hash atomically, and verified `verify_job_link_cron_token` returns true. A manual scheduled `check_links` request then returned HTTP 200; it checked zero rows in that one-item test batch.
 - No job records, user quotas, subscriptions, RLS policies, billing state, or migration history were changed by these tests/fixes.
+
+
+## Monetization access model — 2026-12-07
+
+See [Monetization Access Model](MONETIZATION_ACCESS_MODEL.md) for the full approved product rules and Paymob handoff.
+
+- Employer job submission and anonymized candidate discovery are free after company verification and current declaration acceptance.
+- Full CV/application snapshot access and candidate contact disclosure require an active employer subscription. Candidate-initiated contact disclosure also requires the candidate to accept while their candidate subscription is active.
+- Candidate sees the company name and vacancy title in the interest inbox for free, may decline for free, and may revoke a previously granted disclosure consent.
+- Full application snapshots are protected by column-level privileges and entitlement-checked RPCs; candidate contact details are returned only through a separate consent- and entitlement-checked RPC.
+- Paymob confirmation is pending; existing Stripe integration is retained and must not be replaced until Paymob credentials and webhook signatures are verified.
+- Candidate checkout UI is not yet enabled for Paymob. Do not describe the payment migration as complete.

@@ -73,7 +73,7 @@ The GitHub migration directory currently contains two SQL migration files, while
 Supabase checks reported warnings for:
 - Public execution of `public.search_jobs_unified(...)` as a SECURITY DEFINER function.
 - Leaked-password protection disabled in Auth.
-- Multiple permissive RLS policies on employer job/application tables.
+- Multiple permissive RLS policies on employer job/application tables were present in the initial audit; the employer application/job SELECT and UPDATE policy duplication was consolidated on 2026-12-07.
 
 These findings require individual authorization and policy review; they are not silently changed by this sync.
 

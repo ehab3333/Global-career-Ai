@@ -1,6 +1,6 @@
 # Global Career AI — Project Source of Truth
 
-Snapshot: 2026-12-06
+Snapshot: 2026-12-07
 Repository: `ehab3333/Global-career-Ai` (`main`)
 Production website: https://global-career-ai.vercel.app/
 Supabase project: `wnmyermxwujdgfqmlngx`
@@ -8,7 +8,7 @@ Supabase project: `wnmyermxwujdgfqmlngx`
 ## Canonical runtime paths
 
 - **Website UI and client orchestration:** root `index.html`. This is the deployed static frontend and the only canonical browser application entry point.
-- **Public jobs endpoint:** `supabase/functions/smooth-endpoint/index.ts` (ACTIVE, production v152). The frontend invokes this function for public job search. It aggregates the stored-job RPC and external feeds, applies relevance/filtering, and returns stage diagnostics.
+- **Public jobs endpoint:** `supabase/functions/smooth-endpoint/index.ts` (ACTIVE, production v154). The frontend invokes this function for public job search. It aggregates the stored-job RPC and external feeds, applies relevance/filtering, and returns stage diagnostics.
 - **Stored public-job query:** `public.search_jobs_unified(...)`. The Edge Function calls this RPC; do not add another table projection or parallel stored-job reader.
 - **AI career tools:** `supabase/functions/ai-career-tools/index.ts`. Subscription, consent, confirmed-profile and usage enforcement stay server-side.
 - **Advanced semantic job matching:** `supabase/functions/ai-job-match/index.ts` plus `public.search_jobs_ai` and private job embeddings. This is a separate subscription-gated semantic search path, not a replacement for free public browsing.
@@ -44,6 +44,21 @@ Supabase project: `wnmyermxwujdgfqmlngx`
 | `hyper-handler` | Disabled legacy tombstone; responds HTTP 410 and is intentionally retained to fail safely for old callers |
 
 All 13 deployed function sources were compared against GitHub `main` on 2026-12-06. On 2026-12-07, `smooth-endpoint` was confirmed at v154 and `employer-job-submit` was redeployed as v5 with exact GitHub/deployed source parity; other function sources remain at the previously audited versions.
+
+## Monetization and privacy RPCs
+
+| RPC | Access rule |
+|---|---|
+| `search_employer_candidates` | Free limited anonymized preview for verified employer members; summary capped and skills limited |
+| `get_candidate_contact_invitations` | Candidate-only inbox; company name and vacancy title visible; detailed message and accept permission depend on candidate entitlement |
+| `respond_candidate_contact_request` | Candidate may decline free; acceptance requires active candidate subscription and records consent |
+| `revoke_candidate_contact_consent` | Candidate can revoke previously accepted disclosure |
+| `get_employer_application_preview` | Verified employer member receives limited preview only |
+| `get_employer_application_full_profile` | Full shared application CV requires active employer entitlement |
+| `get_employer_candidate_contact_details` | Requires verified employer membership, active employer entitlement, accepted candidate request and unrevoked field-specific consent |
+
+The `employer_job_applications.profile_snapshot` column is not selectable by authenticated clients. Only safe columns are granted; protected full snapshots are returned through the entitlement-checked RPC. Employer job submission no longer requires subscription, but still requires verified organization, active owner/admin membership and current company declaration acceptance.
+
 
 ## Removed confirmed dead files
 

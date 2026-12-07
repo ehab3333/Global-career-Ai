@@ -1,6 +1,6 @@
 # Supabase Production Sync Inventory
 
-Snapshot: 2026-12-06
+Snapshot: 2026-12-07
 Project ref: wnmyermxwujdgfqmlngx
 API: https://wnmyermxwujdgfqmlngx.supabase.co
 
@@ -17,7 +17,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 | job-report-review | 16 |
 | create-checkout-session | 14 |
 | create-employer-billing-portal | 4 |
-| employer-job-submit | 4 |
+| employer-job-submit | 5 |
 | create-employer-checkout-session | 4 |
 | hyper-handler | 13 |
 | admin-management | 4 |
@@ -26,7 +26,7 @@ The matching `index.ts` files in `supabase/functions` are copied from the deploy
 
 ## Applied production migration history
 
-Production reports 32 applied migrations:
+Production reports 33 applied migrations:
 
 | Version | Name |
 |---|---|
@@ -62,10 +62,11 @@ Production reports 32 applied migrations:
 | 20261206074234 | secure_candidate_contact_request_insert_policy |
 | 20261206074550 | restrict_admin_review_functions_to_service_role |
 | 20261206074853 | create_unified_job_search |
+| 20261207081022 | 20261207090000_realign_candidate_employer_access |
 
 ## Migration history gap
 
-The GitHub migration directory contained only `20261203173942_add_guest_search_rate_limits.sql` at the time of inspection, although production reports 32 applied migrations. This file is an inventory, not SQL and not a replayable migration. Do not run production `db push` until the missing migration SQL files are recovered or a reviewed baseline is created.
+The GitHub migration directory currently contains two SQL migration files, while production reports 33 applied migrations. Thirty-one historical migration files remain missing. The current migration source is committed, but this inventory is not a replayable baseline. Do not run production `db push` until the missing migration SQL files are recovered or a reviewed baseline is created.
 
 ## Security review items
 
@@ -150,3 +151,25 @@ The database RPC test validates the underlying rows and version 150 is active. A
 - Current database snapshot: 2,593 active searchable job records, of which only 2 have country='Egypt'. This confirms a major Egypt source-coverage gap, not just a search UI issue.
 - Cron audit: production currently has only the daily stale-job expiry and 10-minute application-link checker. There is no scheduled source-ingestion job. job_sources contains 5 active and 6 connected source records, but registry status alone does not fetch or refresh jobs.
 - No job rows, user quotas, subscriptions, or billing records were changed by this patch. Full production HTTP/browser search remains to be exercised through the website; SQL and deployment-source checks are complete.
+
+
+## Monetization access realignment — 2026-12-07
+
+- Applied and tracked Supabase migration version `20261207081022`, source: `supabase/migrations/20261207081022_realign_candidate_employer_access.sql`.
+- Employer registration, verified job submission, vacancy management, application receipt/review and anonymized candidate previews no longer require an employer subscription. Company verification, current company declaration, role membership, moderation and tenant checks remain required.
+- Employer candidate previews are capped to a short summary and five skills. Sending a contact request is free and requires candidate opt-in.
+- Candidate inbox returns the verified company name and vacancy title. Declining is free; accepting requires an active candidate subscription. Acceptance creates a consent record; candidates can revoke it.
+- Full application CV snapshots are no longer readable directly through the authenticated table API. Only safe application columns are granted; preview and full-profile RPCs enforce verified employer membership, and full CV retrieval additionally requires active employer entitlement.
+- Candidate-request CV/contact disclosure requires accepted candidate consent plus active employer entitlement, and only returns fields the candidate approved.
+- Verified SQL checks: free employer job submission, candidate preview and contact requests no longer call the employer-entitlement helper; authenticated role has no table-wide SELECT or `profile_snapshot` column SELECT on `employer_job_applications`, while safe status-column SELECT remains available.
+- `employer-job-submit` was redeployed as version 5 and its deployed source was compared exactly with GitHub.
+- Vercel production is READY at commit `f24c04e3803b9e2a996edd3279532c3b936a1b71`; latest frontend changes include on-demand CV preview loading and the new candidate/employer access flow.
+- Paymob account confirmation and credentials are still pending. No Paymob secret, webhook key or integration ID has been guessed or stored. Existing Stripe functions/webhook are retained until Paymob is configured and tested.
+- AdSense remains non-obstructive-only and is not enabled by this change. No database records, job data, quotas or existing subscription records were deleted.
+
+### Remaining verification and handoff
+
+- A real authenticated candidate/employer end-to-end browser test is still required. The public site could not be fetched by the available external page reader; Vercel deployment status is READY but this is not a substitute for interactive browser verification.
+- Candidate checkout UI and Paymob checkout/webhook are intentionally pending Paymob account confirmation. The entitlement checks are provider-neutral at the database boundary; the payment webhook must reconcile verified Paymob events into the candidate and employer entitlement records.
+- Supabase linter still reports SECURITY DEFINER advisories, the intentional authenticated RPCs added here, multiple permissive RLS policies on employer applications/jobs, and leaked-password protection disabled. Review these as a separate security-hardening pass; do not blindly revoke authenticated access from protected RPCs.
+- Migration history now has 33 applied migrations while the repository contains two migration SQL files. The existing migration-history gap remains; do not run `db push`, reset production, or fabricate old migrations.

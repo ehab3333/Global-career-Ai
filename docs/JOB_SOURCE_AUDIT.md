@@ -743,3 +743,47 @@ The current handler includes per-invocation source concurrency control, bounded 
 8. Continue direct endpoint tests for DOL and ECYL only from an approved network path that can retrieve the documented feeds. Their current test state remains pending.
 
 **Change scope:** documentation-only. No source registry rows, job rows, users, quotas, subscriptions, SQL functions, Edge Function code, or deployment settings were modified.
+
+
+### Discovery-register triage — official-source verification on 2026-12-08
+
+The 67 `discovery` records were read individually from the live `job_sources` registry. They span government portals in AE, AT, AU, BE, BG, BR, CH, CL, CO, CZ, DE, DK, EE, EG, GB, GR, HR, ID, IE, IN, IS, IT, KR, LT, LU, LV, MX, MY, NL, NZ, PE, PH, PK, PL, PT, RO, RW, SA, SG, SI, SK, TR, VN, ZA, plus ATS/aggregator candidates. Registry presence alone does not mean a feed is authorized or technically usable.
+
+New findings from official publisher/catalogue documentation:
+
+**Spain — Catalonia Feina Activa / SOC**
+- Official national open-data catalogue identifies an XML distribution at https://feinaactiva.gencat.cat/api/offers/offers-xml.
+- Coverage: Catalonia; language: Catalan; refresh: daily; publisher: Generalitat de Catalunya / Servei Públic d'Ocupació de Catalunya.
+- Official catalogue dataset: https://datos.gob.es/en/catalogo/a09002970-portal-feina-activa-ofertas-de-empleo
+- Classification: **documented XML distribution; legal licence details and direct technical test pending**. The catalogue points to the Generalitat open-data licence policy but the applicable licence must be checked on the actual dataset record before production ingestion.
+- Direct XML retrieval attempted 2026-12-08; the available retrieval channel returned an internal/unavailable result. No HTTP status, XML structure, job count or application-link field was verified. Do not activate.
+- Evidence: official catalogue and publisher records (web refs turn184781search1, turn184781search2, turn184781search6, turn184781search15).
+
+**United Kingdom — NHS Jobs Self-Serve XML/RSS**
+- NHSBSA officially documents a Self-Serve API with XML/RSS feeds and an employer-code-based results URL. It is intended for an organisation to display its own NHS Jobs listings on its website/intranet.
+- Official integration guidance: https://www.nhsbsa.nhs.uk/about-nhs-jobs/nhs-jobs-integration-and-benefits
+- Official FAQ says an employer code is required and can be requested from NHSBSA: https://faq.nhsbsa.nhs.uk/knowledgebase/article/KA-28358/en-us
+- Classification: **employer-specific feed; employer code/permission required**, not a global public NHS vacancy feed for arbitrary commercial aggregation.
+- Do not ingest all NHS vacancies by guessing employer codes. A participating employer must provide/authorize its code and confirm display scope.
+- Evidence: turn184781search0, turn184781search3, turn184781search4.
+
+**Czechia — MPSV Open Data**
+- The ministry's official open-data page says that, from January 2025, new data is available through https://data.mpsv.cz/portal.
+- The older direct JSON URL recorded in the registry should not be assumed current until its replacement portal metadata identifies the current vacancy dataset, schema, licence and download/API route.
+- Classification: **official open-data portal; current job feed endpoint and licence verification pending**. The portal was reachable as HTML in the current check, but did not expose a readable vacancy schema or sample job records. No integration pass.
+- Evidence: turn184781search13, turn866679view1.
+
+**Let's Employ / SourceTracker / oJobPub**
+- Publisher's official site describes an open draft schema and a daily export/API of employer-published feeds; listings link back to each employer. The oJobPub schema being CC0 does not itself place every employer's job description under CC0.
+- Official overview: https://www.letsemploy.org/en/
+- Classification: **candidate feed requiring account/token and content-rights review**. Before use, confirm SourceTracker API access, token scope, export format, terms for third-party job content, canonical employer URLs, removals and application deadlines. No live token or feed test was performed.
+- Evidence: turn184781search8, turn184781search5.
+
+**Other discovery candidates requiring caution**
+- Jobiba Public Jobs API: registry notes say returned records link to Jobiba and do not provide employer apply URLs. This fails the platform's current requirement for original employer application destinations unless a separately licensed feed supplies them; keep out of ingestion pending written terms and direct-link capability.
+- Freehire Commercial Jobs API: registry describes a paid plan and storage/display licence, but commercial credentials and exact rights have not been verified in this run. Classify as **approval/account/paid-plan required**, not a free public feed.
+- Findwork API and The Muse API: keep in discovery until current docs, key requirements, service availability, commercial display terms, record freshness and original application URLs are verified.
+- Ashby and Lever public posting APIs are employer-board-specific. Use only published jobs on identified boards, retain hosted/application URLs and obey each provider/employer terms; one successful board test does not validate all employer boards.
+- Government career pages without documented feed/API or explicit reuse terms remain **official application links only / integration unverified**, not permission to scrape.
+
+No new discovery source was activated. No new API was inserted into production. No source registry, job, user, quota, subscription, or deployment setting was modified.

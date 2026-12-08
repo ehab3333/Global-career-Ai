@@ -630,3 +630,116 @@ The 18 displayed source groups total **2,593 active rows**, all with an HTTPS-sh
 8. Add an explicit source-class/approval gate to any future ingestion path only after reviewing all current ingestion functions and proving backward compatibility. Do not deploy a partial patch to the currently matching v149 source.
 
 **Change log:** documentation-only update. Production Edge Function, SQL functions, registry rows, job records, accounts, quotas, and subscriptions were not modified.
+
+
+---
+
+## Automation audit — 2026-12-08 (run 5)
+
+### Production/GitHub reconciliation
+
+- Supabase function: `smooth-endpoint`, ACTIVE, version **157**.
+- Deployment setting: `verify_jwt=false`.
+- GitHub `supabase/functions/smooth-endpoint/index.ts`: **54,983 characters**.
+- Supabase deployed `index.ts`: **54,983 characters**.
+- Exact full-text comparison: **MATCH**.
+- GitHub blob SHA: `1d51f8ed7c06754fca458299af6b4686865244a7`.
+- Deployed function digest reported by Supabase: `a3a0024497065a9108fcc03ce11805cf573b8a8f71fa07a1505c349e1354b85c`.
+- No code deployment or production setting change was made.
+
+Security note: the function is intentionally configured with JWT verification disabled. The handler uses Supabase service credentials for privileged database operations, so this remains a high-priority security review item. This audit did not establish that all privileged actions are adequately constrained by application-level authorization or rate limiting. Do not enable new privileged operations or change JWT configuration without a complete access-control review and authenticated regression test.
+
+### Current source registry snapshot
+
+Read-only query of `job_sources` on 2026-12-08:
+
+| Registry sync_status | Records |
+|---|---:|
+| active | 6 |
+| connected | 6 |
+| approval_required | 31 |
+| discovery | 67 |
+| **Total** | **110** |
+
+These are registry workflow states, not a legal clearance or proof that each source is actively fetched by the current search handler. A source record may be populated by a separate sync process, an older ingestion path, or manual/imported data.
+
+### Current active-job data quality snapshot
+
+Read-only aggregation of `jobs` where `status='active'`, 2026-12-08:
+
+| Measure | Count |
+|---|---:|
+| Active job rows | 2,593 |
+| HTTPS-shaped `apply_url` values | 2,593 |
+| `apply_link_status='reachable'` | 2,521 |
+| `apply_link_status='not_found'` | 38 |
+| Missing/blank country | 540 |
+| `is_remote=true` | 891 |
+| Published more than 30 days ago | 53 |
+
+An HTTPS-shaped URL is not proof that it is the employer's own application page. Preserve source listing URL and employer application URL as distinct fields. `reachable` is a stored prior check, not a live check performed for every row in this run.
+
+Largest non-zero source groups (active rows; HTTPS apply URLs; reachable; not_found; missing country; remote):
+
+| Source | Active | HTTPS | Reachable | Not found | Missing country | Remote |
+|---|---:|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 1,233 | 1,220 | 13 | 163 | 137 |
+| Jobicy | 452 | 452 | 429 | 23 | 0? | 322 |
+| Himalayas | 375 | 375 | 371 | 0 | 161 | 375 |
+| Sweden JobAd Links | 116 | 116 | 116 | 0 | 0 | 0 |
+| YubHub | 78 | 78 | 71 | 1 | 30 | 29 |
+| Sweden Platsbanken | 77 | 77 | 63 | 1 | 0 | 0 |
+| USAJOBS | 63 | 63 | 63 | 0 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 54 | 0 | 2 | 0 |
+| Remote OK | 40 | 40 | 40 | 0 | 6 | 19 |
+| Hilton Careers | 29 | 29 | 29 | 0 | 1 | 0 |
+| Lever - Spotify | 25 | 25 | 24 | 0 | 1 | 6 |
+| Accor Careers | 25 | 25 | 25 | 0 | 25 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 9 | 6 | 0 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 4 | 0 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 3 | 0 | 0 | 1 |
+| Ashby - Vetcove | 2 | 2 | 2 | 0 | 0 | 2 |
+| Ashby - Goodie AI | 1 | 1 | 1 | 0 | 0 | 0 |
+
+Correction: the per-source query reports Jobicy missing-country count as **151**, not zero. The total missing-country count across the full active table is **540**; per-source aggregates above are limited to the displayed top 18 sources and can be affected by source-name grouping.
+
+Freshness caution: 53 active rows have `source_published_at` older than 30 days. The oldest examples in the leading groups include Ashby - Goodie AI (2026-10-02), Ashby - Deepgram (2026-11-04), and Greenhouse - Stripe (latest row 2026-11-27). Do not automatically delete these rows; validate source expiry/closure semantics first.
+
+### Limited endpoint check on 2026-12-08
+
+**Arbeitnow public API**
+
+- Endpoint: https://www.arbeitnow.com/api/job-board-api
+- Retrieval result: page returned machine-readable JSON with content type `application/json`.
+- Payload structure inspected: top-level `data` array; records include `slug`, `company_name`, `title`, `description`, `remote`, `url`, `location`, and `created_at`.
+- Non-empty records and canonical HTTPS Arbeitnow listing URLs were visible. Example listing URLs used the `www.arbeitnow.com/jobs/companies/...` path.
+- One returned example was a Berlin customer-service role explicitly marked remote; another Berlin student-editor role was non-remote. This confirms that the API's remote flag should be preserved rather than inferred for every listing.
+- The retrieval tool did not expose an independently verifiable numeric HTTP status in its output. Therefore record this as **JSON/schema/job/link retrieval verified; numeric HTTP status not independently captured**, not as a fully instrumented HTTP-status test.
+- This is a fresh read test, not a full refresh/sync and not a check of every stored application link.
+
+**DOL SeasonalJobs ZIP feeds and Spain ECYL JSON**
+
+- Attempted the official DOL dated ZIP endpoint and the official ECYL JSON distribution on 2026-12-08.
+- Both retrieval attempts returned an internal/unavailable result through the available retrieval channel.
+- HTTP status, archive/JSON payload, job records, and original recruitment/application URLs remain unverified.
+- Both remain **documented candidates, not passed integrations**. No activation or ingestion was performed.
+
+### Current handler scope and technical safeguards
+
+The full deployed handler was compared with GitHub. The direct external fetch paths in the current search handler include the unified database search and the explicitly implemented Remotive, Arbeitnow, Jobicy, and conditional USAJOBS paths. The presence of other provider names in `job_sources` does not establish that the current handler fetches them directly; investigate their separate sync/edge-function workflows before describing them as live search integrations.
+
+The current handler includes per-invocation source concurrency control, bounded response reading, request timeouts, and isolated source failures. The concurrency ceiling is local to an invocation/runtime instance, not a globally distributed cap across all Edge Function instances. A global cap would require a shared coordination mechanism and should not be claimed from the in-memory limiter.
+
+### Remaining blockers
+
+1. Review the complete public-function security model because `verify_jwt=false` and service-role database access coexist. No JWT or user session was supplied for an authenticated end-to-end search test.
+2. Audit all 67 Discovery records individually for country, official endpoint/feed, licence/terms, credentials, application-link semantics, and a real bounded test.
+3. Reconcile all 31 Approval Required records against written permission or provider-issued credentials. Keep these integrations inactive until approval is recorded.
+4. Re-test the 38 stored `not_found` links and verify the final destination domain for all application URLs before treating them as safe.
+5. Investigate the 540 missing-country rows, especially Arbeitnow, Jobicy, Himalayas, YubHub, and Accor. Do not invent country values for global/remote/multi-country listings.
+6. Validate duplicates using provider job IDs first, then normalized employer/title/location and canonical source/application URLs; no destructive deduplication was run in this audit.
+7. Validate the 53 older-than-30-day active rows against each provider's expiry and removal policy; no records were deleted or deactivated.
+8. Continue direct endpoint tests for DOL and ECYL only from an approved network path that can retrieve the documented feeds. Their current test state remains pending.
+
+**Change scope:** documentation-only. No source registry rows, job rows, users, quotas, subscriptions, SQL functions, Edge Function code, or deployment settings were modified.

@@ -684,7 +684,7 @@ Largest non-zero source groups (active rows; HTTPS apply URLs; reachable; not_fo
 | Source | Active | HTTPS | Reachable | Not found | Missing country | Remote |
 |---|---:|---:|---:|---:|---:|---:|
 | Arbeitnow | 1,233 | 1,233 | 1,220 | 13 | 163 | 137 |
-| Jobicy | 452 | 452 | 429 | 23 | 0? | 322 |
+| Jobicy | 452 | 452 | 429 | 23 | 151 | 322 |
 | Himalayas | 375 | 375 | 371 | 0 | 161 | 375 |
 | Sweden JobAd Links | 116 | 116 | 116 | 0 | 0 | 0 |
 | YubHub | 78 | 78 | 71 | 1 | 30 | 29 |
@@ -702,7 +702,7 @@ Largest non-zero source groups (active rows; HTTPS apply URLs; reachable; not_fo
 | Ashby - Vetcove | 2 | 2 | 2 | 0 | 0 | 2 |
 | Ashby - Goodie AI | 1 | 1 | 1 | 0 | 0 | 0 |
 
-Correction: the per-source query reports Jobicy missing-country count as **151**, not zero. The total missing-country count across the full active table is **540**; per-source aggregates above are limited to the displayed top 18 sources and can be affected by source-name grouping.
+The per-source counts above sum to the full-table missing-country total of **540**.
 
 Freshness caution: 53 active rows have `source_published_at` older than 30 days. The oldest examples in the leading groups include Ashby - Goodie AI (2026-10-02), Ashby - Deepgram (2026-11-04), and Greenhouse - Stripe (latest row 2026-11-27). Do not automatically delete these rows; validate source expiry/closure semantics first.
 

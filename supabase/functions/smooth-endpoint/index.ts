@@ -986,10 +986,29 @@ function getJSearchCountryCode(country: string): string {
 }
 
 function normalizeJSearch(data: any, selectedCountry: string, selectedCode: string): any[] {
-  const items = data?.data;
-  if (!Array.isArray(items)) return [];
+  // OpenWeb Ninja wraps JSearch listings as data.jobs. Keep the legacy
+  // array shapes too, so provider response changes do not silently zero results.
+  const items = Array.isArray(data?.data?.jobs)
+    ? data.data.jobs
+    : Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data?.jobs)
+    ? data.jobs
+    : [];
+  if (!items.length) {
+    console.warn("JSearch returned no recognizable job array", {
+      topLevelKeys: data && typeof data === "object" ? Object.keys(data) : [],
+      dataKeys: data?.data && typeof data.data === "object" && !Array.isArray(data.data)
+        ? Object.keys(data.data)
+        : [],
+    });
+    return [];
+  }
   return items.map((item: any) => {
-    const itemCountry = clean(item.job_country, 8).toLowerCase();
+    const itemCountryRaw = clean(item.job_country, 100);
+    const itemCountry = itemCountryRaw
+      ? (getJSearchCountryCode(itemCountryRaw) || normalizeSearchText(itemCountryRaw))
+      : "";
     if (itemCountry && itemCountry !== selectedCode) return null;
     const expectedCountry = normalizeCountry(jsearchCountryNames[selectedCode] ?? selectedCountry) || selectedCountry;
     const location = clean(item.job_location || [item.job_city, item.job_state].filter(Boolean).join(", "), 220);
@@ -998,7 +1017,7 @@ function normalizeJSearch(data: any, selectedCountry: string, selectedCode: stri
       !inferredJobCountry ||
       normalizeSearchText(normalizeCountry(inferredJobCountry) || inferredJobCountry) !== normalizeSearchText(expectedCountry)
     )) return null;
-    const countryName = itemCountry ? (jsearchCountryNames[itemCountry] ?? selectedCountry) : (inferredJobCountry ?? selectedCountry);
+    const countryName = itemCountry ? (jsearchCountryNames[selectedCode] ?? inferredJobCountry ?? selectedCountry) : (inferredJobCountry ?? selectedCountry);
     const title = clean(item.job_title, 250);
     const applyUrl = clean(item.job_apply_link, 1200);
     const min = Number(item.job_min_salary);

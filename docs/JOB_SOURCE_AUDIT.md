@@ -787,3 +787,112 @@ New findings from official publisher/catalogue documentation:
 - Government career pages without documented feed/API or explicit reuse terms remain **official application links only / integration unverified**, not permission to scrape.
 
 No new discovery source was activated. No new API was inserted into production. No source registry, job, user, quota, subscription, or deployment setting was modified.
+
+
+---
+
+## Scheduled audit — 2026-12-09 (turn 6)
+
+### Production/code reconciliation
+
+- Repository: `ehab3333/Global-career-Ai`, file `supabase/functions/smooth-endpoint/index.ts`.
+- Supabase project: `wnmyermxwujdgfqmlngx`, function `smooth-endpoint`.
+- Current deployed version observed: **158**, status ACTIVE, `verify_jwt=false`.
+- Full GitHub file and deployed Edge Function `index.ts` were retrieved and compared byte-for-byte after decoding the Supabase tool response: **exact match**, 55,726 characters. GitHub blob SHA at this check: `720cdcd786515f7a83b083291e28eff78bb95ad8`.
+- No code or function deployment was made. The function inventory shows multiple other active Edge Functions, but no authenticated source-sync invocation was attempted.
+- Security remains a blocker for public expansion: `verify_jwt=false` must be assessed together with the service-role database client and the handler's own request authorization/rate limiting. No JWT or user session was supplied, so no authenticated end-to-end search was run.
+
+### Live source registry snapshot
+
+Read-only query of `public.job_sources` on 2026-12-09:
+
+| Registry status | Rows |
+|---|---:|
+| active | 6 |
+| connected | 6 |
+| approval_required | 31 |
+| discovery | 67 |
+| **Total** | **110** |
+
+The 12 enabled rows are Arbeitnow, Germany Karriere.NRW Open Data, Himalayas, Jobicy, JSearch/OpenWeb Ninja, Lever/Spotify, Remote OK, Spain ECYL, Sweden JobAd Links, Sweden Platsbanken, USAJOBS, and YubHub.
+
+Important metadata issue: 11 of these 12 enabled rows currently show `last_sync_at=null` and `last_sync_count=0`; only Sweden Platsbanken has a populated sync timestamp/count (2026-12-03, 49). This does **not** prove those providers have no jobs—the jobs table contains stored records—but it means the registry's sync-health fields are not a reliable live success indicator at this time. Do not report all 12 as recently synced or verified.
+
+### Read-only stored-job snapshot
+
+Grouped by `source_name` in `public.jobs` on 2026-12-09; counts below are stored rows, not a new provider fetch:
+
+| Source | Active rows | Apply reachable | Apply not_found | Missing country | Remote |
+|---|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 1,220 | 13 | 163 | 137 |
+| Jobicy | 452 | 429 | 23 | 151 | 322 |
+| Himalayas | 375 | 371 | 0 | 161 | 375 |
+| Sweden JobAd Links | 116 | 116 | 0 | 0 | 0 |
+| YubHub | 78 | 71 | 1 | 30 | 29 |
+| Sweden Platsbanken | 77 | 63 | 1 | 0 | 0 |
+| USAJOBS | 63 | 63 | 0 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 0 | 2 | 0 |
+| Remote OK | 40 | 40 | 0 | 6 | 19 |
+| Hilton Careers | 29 | 29 | 0 | 1 | 0 |
+| Lever - Spotify | 25 | 24 | 0 | 1 | 6 |
+| Accor Careers | 25 | 25 | 0 | 25 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 6 | 0 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 0 | 0 | 1 |
+| Ashby - Vetcove | 2 | 2 | 0 | 0 | 2 |
+| Ashby - Goodie AI | 1 | 1 | 0 | 0 | 0 |
+
+Counts are based on `status='active'` and stored link-status fields. Reachable is a previous link-check outcome, not a guarantee the vacancy is still open. Missing-country fields must not be filled by guesswork; remote flags should preserve provider semantics and geographic eligibility.
+
+### Bounded public endpoint checks
+
+**Ashby — Linear public posting endpoint**
+- URL: `https://api.ashbyhq.com/posting-api/job-board/linear`
+- Retrieved as JSON from the public endpoint on 2026-12-09.
+- Response contained a non-empty `jobs` array; records included `id`, `title`, `publishedAt`, `isListed`, `isRemote`, `workplaceType`, `jobUrl`, and `applyUrl`.
+- Current examples included 2026 postings (including 2026-12-08) and original Ashby job/application URLs. Some historical rows were also present, so consumers must apply an explicit freshness/expiry policy and must not assume every `isListed=true` record is newly open.
+- Keep `isListed=true` as a necessary public-display filter. Ashby's current API reference explicitly says unlisted postings should not be publicly displayed and documents the `listedOnly=true` parameter for its jobPosting.list API. That documented API requires `jobsRead`; do not confuse it with the public posting endpoint.
+- Classification: **public board API endpoint technically verified for Linear; employer-board-specific.** This test does not grant blanket republication rights for all Ashby customers. Preserve original links and review employer/provider terms before broad commercial ingestion.
+- Evidence: direct response https://api.ashbyhq.com/posting-api/job-board/linear; official API reference https://developers.ashbyhq.com/reference/jobpostinglist.
+
+**Lever — Spotify**
+- URL: `https://api.lever.co/v0/postings/spotify?mode=json`
+- The current retrieval returned a valid JSON empty array `[]`, with JSON content type. The retrieval interface did not expose a separate numeric HTTP status.
+- Result: **no current postings were returned in this check**. Do not call the provider a current live-job success based on this run. The database still contains 25 stored Spotify rows, of which 24 have a prior reachable apply-link status; those stored records are not evidence that the current API still publishes them.
+- Classification: **public company-board endpoint; zero jobs in this check**. Reconcile stored rows against the next authorized sync/expiry process; no records were deleted or changed.
+- Evidence: https://api.lever.co/v0/postings/spotify?mode=json.
+
+**U.S. Department of Labor — SeasonalJobs**
+- Official feed documentation was reachable and updated 2026-12-08. It explicitly invites third-party job-search websites/intermediaries to extract and index data for advertising to U.S. workers.
+- Three daily JSON feed families are documented: 790/790A H-2A job orders, 9142A H-2A applications, and 9142B H-2B applications. Each feed covers relevant records from the previous 20 days; updates are daily at midnight Eastern.
+- Attempted the dated 2026-12-09 ZIP URLs linked from the official page. The retrieval service returned an internal/unavailable error for all three downloads; archive payload, HTTP status, schema, job count and recruitment/application fields were therefore not verified.
+- Classification: **documented official feed with explicit third-party dissemination purpose; technical payload test pending**. Do not activate until an approved network path verifies the ZIP and actual records. Preserve the DOL recruitment information and accurately label H-2A/H-2B eligibility and terms.
+- Evidence: https://seasonaljobs.dol.gov/feeds and https://seasonaljobs.dol.gov/about.
+
+**Karriere.NRW, ECYL, Feina Activa XML**
+- Public retrieval attempts for the registered Karriere.NRW endpoint, ECYL Explore API endpoint, and Catalonia Feina Activa XML feed could not be completed through the available retrieval route. No HTTP code, machine payload, job records or original application links were validated in this run.
+- Classification remains **documented/discovery candidates; technical test pending**. Registry enablement for Karriere.NRW and ECYL must not be mistaken for a verified current endpoint test. No activation changes were made.
+- The container network also failed DNS resolution during a limited retry; this is an environment limitation, not evidence that provider endpoints are down.
+
+### Legal and integration classification refinements
+
+1. **Documented API/Feed, with public-board scope:** Ashby public posting endpoint for a specific employer board; Sweden Platsbanken JobSearch/JobStream; USAJOBS API (credential and terms must be followed); Jobicy, Remotive, Himalayas and Arbeitnow subject to each provider's display, attribution, freshness and outbound-link rules. A technically public endpoint is not by itself a universal commercial republication licence.
+2. **Official application links only / no ingestion permission established:** employer career pages such as Marriott, Hilton and Accor unless an authorized public feed/API and reuse terms are independently verified. Do not scrape solely because a page is public.
+3. **Approval/credentials/contract required:** Adzuna beyond evaluation, Careerjet stored job-data product, Jobnet consumer onboarding, Finland Job Market/KEHA, France Travail access, NHS Jobs employer-code feed, Japan Hello Work approved-service API, publisher/affiliate feeds, and any employer-specific private ATS credentials.
+4. **Unavailable/not verified:** candidates with no current official machine interface or no retrievable/verified schema, and any source whose endpoint cannot be tested through an authorized channel. Tool-level network errors are recorded as inconclusive, not as provider bans.
+
+### Outstanding work and safe next steps
+
+- Resolve why 11 enabled source registry rows have null/zero sync metadata; identify the actual scheduled sync functions/cron jobs and source-level execution logs before claiming freshness.
+- Verify current feed payloads for DOL, Karriere.NRW, ECYL and Feina Activa from an authorized network path; do not bypass network controls.
+- Reconcile the 25 stored Lever/Spotify rows against the empty current API result through the normal sync/expiry workflow, after confirming the correct production connector path.
+- Review Stripe's seven stored rows: all seven currently have no apply-link status marked reachable. Keep the source blocked pending the existing written approval decision; do not infer that the job URLs are safe.
+- Recheck 38 `not_found` links and confirm final redirect hosts for every application URL; do not bulk-delete based on old status alone.
+- Improve country completeness for the 163 Arbeitnow, 151 Jobicy, 161 Himalayas, 30 YubHub and 25 Accor rows without inferring country for genuinely worldwide/region-limited remote roles.
+- Run duplicate analysis using provider IDs, then normalized employer/title/location and canonical URLs; do not deduplicate destructively in this audit.
+- Validate stale/closed jobs against provider expiry and removal signals, including Sweden JobStream tombstones.
+- Complete security review of `verify_jwt=false` and service-role access before adding public sources or increasing request volume.
+- An authenticated end-to-end search remains blocked until an authorized test JWT/session is available. No credentials were requested or exposed.
+
+**Change scope for this run:** documentation-only. No job_sources rows, jobs, user records, quotas, subscriptions, database functions, Edge Function code, or deployment settings were modified.

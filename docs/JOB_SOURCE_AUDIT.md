@@ -896,3 +896,87 @@ Counts are based on `status='active'` and stored link-status fields. Reachable i
 - An authenticated end-to-end search remains blocked until an authorized test JWT/session is available. No credentials were requested or exposed.
 
 **Change scope for this run:** documentation-only. No job_sources rows, jobs, user records, quotas, subscriptions, database functions, Edge Function code, or deployment settings were modified.
+
+
+---
+
+# Scheduled audit update — 2026-12-10 15:35 Africa/Cairo
+
+## Production/repository integrity
+
+- Supabase `smooth-endpoint`: **version 158, ACTIVE**; deployment metadata reports `verify_jwt=false`.
+- Retrieved the complete deployed `index.ts` and the complete GitHub default-branch `supabase/functions/smooth-endpoint/index.ts`.
+- Both files contain **55,726 characters** and compare **exactly equal**.
+- GitHub blob SHA at this check: `720cdcd786515f7a83b083291e28eff78bb95ad8`.
+- No code or deployment setting changed.
+
+## Corrected current source-registry/sync telemetry
+
+A read-only grouped query against `public.job_sources` returned 110 rows:
+
+| sync_status | enabled | records | last_sync_at is null | sum(last_sync_count) |
+|---|---:|---:|---:|---:|
+| active | yes | 6 | 4 | 70 |
+| connected | yes | 6 | 6 | 0 |
+| approval_required | no | 31 | 31 | 0 |
+| discovery | no | 67 | 67 | 0 |
+| **Total** | | **110** | **108** | **70** |
+
+This corrects the previous shorthand that described 11 enabled sources as never synced. The precise result is: **10 of 12 enabled rows have no recorded last_sync_at** (4 active + 6 connected); 2 active government rows have recorded timestamps and counts. The six connected rows all have null sync telemetry, despite job rows existing under some corresponding source names. Registry telemetry and stored job counts are separate signals.
+
+### All 12 enabled rows at this check
+
+| Source | Country | Registry class / method | Status | Last sync | Recorded count |
+|---|---|---|---|---|---:|
+| Arbeitnow | Global/unspecified | Public API | connected | none | 0 |
+| Germany Karriere.NRW Open Data | DE | Official Open.NRW JSON search API; DL-DE BY 2.0 attribution | active | none | 0 |
+| Himalayas | Global/unspecified | Public remote-jobs API; preserve unchanged applicationLink and attribution; no third-party job-board redistribution | connected | none | 0 |
+| Jobicy | Global/unspecified | Public API; canonical listing URL/attribution; obey 1 req/sec/IP and hourly polling rule | connected | none | 0 |
+| JSearch - OpenWeb Ninja | Global/unspecified | Commercial REST API; x-api-key; original publisher/apply URL required | active | none | 0 |
+| Lever - Spotify | Employer-specific | Public Lever postings endpoint; preserve hostedUrl/applyUrl | connected | none | 0 |
+| Remote OK | Global/unspecified | Public JSON feed; attribution/link to original; freshness limit in source terms | connected | none | 0 |
+| Spain ECYL Open Vacancies | ES | Regional open-data API; CC BY 4.0 ES attribution | active | none | 0 |
+| Sweden JobAd Links | SE | JobTech public CC0 API | active | none | 0 |
+| Sweden Platsbanken | SE | Official JobSearch API; JobStream for bulk/incremental sync | active | 2026-12-03 | 49 |
+| United States USAJOBS | US | Official federal vacancies API; API credentials required | active | 2026-12-03 | 21 |
+| YubHub | Global/unspecified | Public read-only API; employer application URL, attribution, 30 req/min/IP and 60-day freshness rule | connected | none | 0 |
+
+Important interpretation:
+- The registry's `last_sync_count` is not a reliable count of current jobs; e.g. Arbeitnow, Jobicy and Himalayas have stored job records but null registry sync telemetry.
+- The two recorded government sync counts (49 Platsbanken and 21 USAJOBS) are historical recorded sync counts, not necessarily current active job totals.
+- `JSearch - OpenWeb Ninja` is enabled/active in the registry but has no active job rows in the current source grouping. Its paid API key/plan and actual response must be verified before calling it a working source.
+- ECYL and Karriere.NRW are enabled/active administratively but have no recorded sync timestamps/counts. Do not infer that the live feeds have been validated in this run.
+- Connected sources with null telemetry should be treated as **telemetry/integration status unresolved**, not silently promoted to successful live sync.
+
+## Source-level stored job state
+
+The earlier point-in-time grouping in this file remains a database snapshot and not a fresh link crawl. In particular:
+- Arbeitnow: 1,233 active stored jobs; 1,220 reachable; 13 not_found; 163 missing country.
+- Jobicy: 452 active; 429 reachable; 23 not_found; 151 missing country.
+- Himalayas: 375 active; 371 reachable; 161 missing country.
+- Lever - Spotify: 25 active stored; 24 previously reachable. The previously observed empty public response means those stored rows must not be assumed open/current.
+- Greenhouse - Stripe: 7 active stored rows but zero reachable links in that snapshot; registry is approval_required and disabled. Keep excluded until permission and link status are resolved.
+- Accor Careers: 25 active stored rows with country missing; registry approval_required and disabled.
+- These are stored link/status fields, not live HTTP checks at this timestamp.
+
+## Code-path and safety status
+
+- Previous full-code review documented direct search adapters for stored jobs via `search_jobs_unified`, Remotive, Arbeitnow, Jobicy, and USAJOBS under its search condition. Re-confirm this against any future code change before asserting other registry entries are called by the user search route.
+- Existing bounded per-source response handling and `Promise.allSettled` failure isolation were preserved in the unchanged deployed/repository file.
+- Per-instance concurrency is not a distributed global limit.
+- `verify_jwt=false` remains a security review blocker because the function uses a privileged service-role client internally. No auth configuration was changed.
+- No authenticated end-to-end search was invoked: no authorized JWT/session was available.
+- No endpoint test was performed in this scheduled run; therefore no new source is marked as technically passed here.
+
+## Required next steps
+
+1. Trace the actual sync/ingestion functions for each enabled registry row, then make telemetry reflect real completed syncs only (do not fabricate counts or timestamps).
+2. Investigate why all six connected sources have null sync telemetry while stored jobs exist for several.
+3. Validate the active-but-unverified ECYL, Karriere.NRW, and JSearch adapters with authorized, low-rate requests; record HTTP status, schema, non-empty jobs, canonical apply links, freshness and exact test time.
+4. Reconcile Lever/Spotify stored rows against its currently empty API response through the normal sync lifecycle; do not mass-delete records.
+5. Obtain written permission/credentials for approval_required providers before use.
+6. Continue individual review of 67 discovery rows and 31 approval_required rows, retaining country, official URL, terms URL, integration method and evidence.
+7. Review public endpoint security, rate limits and abuse controls before changing `verify_jwt=false`.
+8. Recheck broken/unknown apply URLs and missing country without guessing or deleting records.
+
+**Change log 2026-12-10:** documentation-only update. No source registry rows, job records, user accounts, quotas, subscriptions, Edge Function code or deployment settings were changed.

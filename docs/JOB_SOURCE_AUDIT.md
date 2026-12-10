@@ -980,3 +980,35 @@ The earlier point-in-time grouping in this file remains a database snapshot and 
 8. Recheck broken/unknown apply URLs and missing country without guessing or deleting records.
 
 **Change log 2026-12-10:** documentation-only update. No source registry rows, job records, user accounts, quotas, subscriptions, Edge Function code or deployment settings were changed.
+
+
+## Official feed documentation refresh — 2026-12-10
+
+### U.S. Department of Labor SeasonalJobs (United States)
+
+- Official feed page: https://seasonaljobs.dol.gov/feeds
+- Page checked: 2026-12-10; page's own last-updated stamp: **2026-12-09 7 PM**.
+- The Department explicitly says third-party job-search websites/intermediaries may extract and index the feed data to advertise opportunities to U.S. workers.
+- Three daily JSON feed families are documented: 790/790A (H-2A job orders), 9142A (H-2A applications with NOA), and 9142B (H-2B applications with NOA). Each feed covers items submitted/updated in the prior 20 days; refresh is daily at midnight Eastern.
+- The official page exposes dated ZIP endpoints. On 2026-12-10 the three linked resources resolved to:
+  - `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/jo/2026-12-10`
+  - `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-10`
+  - `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-10`
+- The documentation page was accessible, but all three ZIP payloads were inaccessible through the current inspection channel. No HTTP success for the ZIP payload, archive integrity, schema, job count or application URL validation is claimed. Classification remains **documented public feed / reuse explicitly described; technical payload validation pending**. Keep disabled until a permitted runtime can inspect the actual archives and confirm employer contact/application instructions.
+- Official evidence: https://seasonaljobs.dol.gov/feeds and https://seasonaljobs.dol.gov/about.
+
+### Spain — ECYL / Castilla y León open vacancies
+
+- Official dataset: https://analisis.datosabiertos.jcyl.es/explore/dataset/ofertas-de-empleo/information/?flg=en
+- Publisher: Junta de Castilla y León; territory: Castilla y León; language: Spanish; dataset licence: CC BY 4.0 ES.
+- Official catalogue describes daily updates; the English dataset page currently reports a 2026-12-05 data modification and 1,219 records. Another localized catalogue view reports different counts/update metadata, so treat record totals as catalogue snapshots rather than live vacancies.
+- The registry has ECYL marked enabled/active but no recorded sync timestamp/count. The dataset documentation and licence are evidence for a reuse route, not proof that the currently configured endpoint returns valid job records with original application links.
+- Classification remains **documented open-data API / technical validation pending**. Do not count the existing four database rows as proof of a successful current feed.
+- Official evidence: https://analisis.datosabiertos.jcyl.es/explore/dataset/ofertas-de-empleo/information/?flg=en and https://creativecommons.org/licenses/by/4.0/deed.es.
+
+### USAJOBS clarification
+
+The official API request/terms page checked on 2026-12-10 states that public machine-readable federal job data may be copied, stored, adapted, published, redistributed and used commercially without prior OPM approval, while API credentials/registration are still required for API access. The service asks consumers to identify USAJOBS, link to the current official announcement, include retrieval date, and avoid implying federal sponsorship/endorsement. Existing credentials must remain server-side and protected.
+Official evidence: https://developer.usajobs.gov/apirequest/.
+
+**No source was enabled and no endpoint was promoted to passed based solely on documentation.**

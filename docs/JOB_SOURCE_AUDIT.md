@@ -1012,3 +1012,105 @@ The official API request/terms page checked on 2026-12-10 states that public mac
 Official evidence: https://developer.usajobs.gov/apirequest/.
 
 **No source was enabled and no endpoint was promoted to passed based solely on documentation.**
+
+
+## Scheduled audit — 2026-12-11 (run 8)
+
+### Production/source-code verification
+
+- Repository: `ehab3333/Global-career-Ai`, file `supabase/functions/smooth-endpoint/index.ts`.
+- GitHub blob SHA: `720cdcd786515f7a83b083291e28eff78bb95ad8`; UTF-8 length: 55,726 characters.
+- Supabase `smooth-endpoint`: ACTIVE, version 158, `verify_jwt=false`; deployed `index.ts` length: 55,726 characters.
+- Parsed the Supabase function metadata and file payload, then compared the complete deployed `index.ts` string with the complete GitHub file: **exact byte-for-byte text match**.
+- No Edge Function code was changed or deployed in this audit.
+- Security follow-up remains open: the public function has `verify_jwt=false` while it creates a privileged Supabase client internally. Review every callable operation, authorization checks, abuse/rate controls and service-role exposure before changing JWT settings or expanding public traffic. No auth configuration was changed.
+
+### Database inventory — read-only snapshot at 2026-12-11
+
+The `job_sources` inventory contains 110 records:
+
+| sync_status | is_enabled | records | missing last_sync_at | sum last_sync_count |
+|---|---:|---:|---:|---:|
+| active | true | 6 | 4 | 70 |
+| connected | true | 6 | 6 | 0 |
+| approval_required | false | 31 | 31 | 0 |
+| discovery | false | 67 | 67 | 0 |
+| **Total** | | **110** | **108** | **70** |
+
+All 12 enabled source records were inspected individually. The enabled records are Arbeitnow, Germany Karriere.NRW Open Data, Himalayas, Jobicy, JSearch - OpenWeb Ninja, Lever - Spotify, Remote OK, Spain ECYL Open Vacancies, Sweden JobAd Links, Sweden Platsbanken, United States USAJOBS, and YubHub. Their registry metadata, official URLs, licence/terms URLs, integration notes, country codes and identity flags are in the live `job_sources` rows. A source being enabled/connected or having stored jobs is not proof of a successful recent sync.
+
+Only Sweden Platsbanken and USAJOBS have a non-null sync timestamp in the enabled set (both dated 2026-12-03); their recorded sync counts are 49 and 21. The other ten enabled records have no recorded sync timestamp. The six Connected records all have null sync timestamp and zero recorded sync count. This is a telemetry/registry gap, not proof that the associated jobs were never imported.
+
+### Active jobs and application-link snapshot
+
+Read-only aggregation of `jobs` by `source_name` returned 2,593 active rows across the 18 source labels below. Counts are database rows, not fresh endpoint results. `reachable` and `not_found` are stored link-check statuses, not a live recheck performed in this run.
+
+| Source label | Active rows | Missing country | Stored reachable | Stored not_found | Newest source_published_at |
+|---|---:|---:|---:|---:|---|
+| Arbeitnow | 1,233 | 163 | 1,119 | 114 | 2026-12-04 18:40 UTC |
+| Jobicy | 452 | 151 | 391 | 61 | 2026-12-05 03:09 UTC |
+| Himalayas | 375 | 161 | 362 | 0 | 2026-12-05 09:25 UTC |
+| Sweden JobAd Links | 116 | 0 | 116 | 0 | 2026-12-03 00:00 UTC |
+| YubHub | 78 | 30 | 70 | 1 | null |
+| Sweden Platsbanken | 77 | 0 | 59 | 5 | 2026-12-04 15:20 UTC |
+| USAJOBS | 63 | 0 | 63 | 0 | 2026-12-04 09:19 UTC |
+| Marriott Careers | 54 | 2 | 54 | 0 | 2026-12-04 00:00 UTC |
+| Remote OK | 40 | 6 | 40 | 0 | 2026-12-04 12:40 UTC |
+| Hilton Careers | 29 | 1 | 29 | 0 | 2026-12-03 00:00 UTC |
+| Lever - Spotify | 25 | 1 | 24 | 0 | 2026-12-03 15:45 UTC |
+| Accor Careers | 25 | 25 | 25 | 0 | null |
+| Germany Karriere.NRW Open Data | 9 | 0 | 6 | 0 | 2026-12-04 00:00 UTC |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 2026-11-27 20:56 UTC |
+| Spain ECYL Open Vacancies | 4 | 0 | 4 | 0 | 2026-12-02 00:00 UTC |
+| Ashby - Deepgram | 3 | 0 | 3 | 0 | 2026-11-04 23:05 UTC |
+| Ashby - Vetcove | 2 | 0 | 2 | 0 | 2026-12-01 01:59 UTC |
+| Ashby - Goodie AI | 1 | 0 | 1 | 0 | 2026-10-02 14:54 UTC |
+
+Totals across these 18 labels: 2,593 active rows; 540 missing country; 2,368 stored reachable statuses; 181 stored not_found statuses. No active row in this grouped result lacked an `apply_url`, but the presence of a URL is not the same as an employer-confirmed open vacancy. Several latest publication timestamps are older than one week; null timestamps must not be treated as fresh. Do not infer missing country from a generic remote/global label.
+
+### Direct endpoint inspection — 2026-12-11
+
+The inspection channel returned parseable JSON payloads with actual job records and original listing/application links for these public feeds:
+
+1. **Arbeitnow** — `https://www.arbeitnow.com/api/job-board-api`. JSON root contains `data` array; sampled records contain slug, company_name, title, description, remote flag, location, created_at and canonical `url` on `arbeitnow.com/jobs/...`. The current response included real listings. Keep provider attribution and canonical listing link. Endpoint inspection succeeded at content/schema level; this tool did not expose a numeric HTTP status, so do not record a numeric status code.
+2. **Remote OK** — `https://remoteok.com/api`. JSON array includes a legal/terms preamble followed by job objects with id, epoch/date, company, position, tags, description, location, apply_url and url. Current sample included jobs dated 2026-12-10 with original Remote OK job URLs. The preamble expressly requires a follow (not nofollow) link back to Remote OK and forbids logo use without written permission. API/terms sources: https://remoteok.com/legal and https://www.remoteok.com/faq. Endpoint inspection succeeded at content/schema level; numeric HTTP status was not exposed by the inspection channel.
+3. **Himalayas** — `https://himalayas.app/jobs/api`. JSON root contains `jobs`, `totalCount`, `nextCursor`; current response showed totalCount 121,097 and a non-empty page of 20 jobs. Sample records included title, companyName, locationRestrictions, pubDate, expiryDate, applicationLink and guid. **Important binding terms:** every Apply action must use the supplied `applicationLink` unchanged (Himalayas URL), visibly credit Himalayas, show the listings only on Global Career AI's own site/app, never syndicate them to other job boards/aggregators/search engines or via JobPosting structured data, cache responsibly and remove expired jobs. Official API and terms: https://himalayas.app/api and https://himalayas.app/terms. Endpoint inspection succeeded at content/schema level; numeric HTTP status was not exposed by the inspection channel.
+
+These content inspections are not a substitute for a runtime test that captures HTTP status, headers, latency, pagination, rate-limit headers and full apply-link validation. Do not write a numeric HTTP status not actually observed.
+
+### Endpoint attempts that remain unverified
+
+- **Jobicy**: current documented public API/fair-use pages were reachable in web search, but direct API URL inspection did not return a readable payload through this channel. Official docs now state public API use is allowed in commercial products; preserve canonical Jobicy listing URL and attribution for public use, do not represent listings as original, cache, and do not start sync passes more often than hourly; obey the published per-IP request limit and Retry-After on 429. A separate commercial API returns direct ATS URLs only under its own access terms. Sources: https://github.com/Jobicy/remote-jobs-api and https://jobicy.com/jobs-rss-feed. Technical endpoint test remains pending, not a source outage finding.
+- **Remotive**: endpoint inspection did not return a readable payload through this channel. Keep status as not verified in this run; do not infer outage.
+- **YubHub**: official docs now describe a public, no-key read-only search API at `https://api.yubhub.co/search`, with employer application URLs, CC BY 4.0 attribution ("Data by YubHub"), hourly refreshed public feeds, and a 30 requests/minute per-IP limit for `/search`. The endpoint request could not be inspected in this channel; therefore no new live test is claimed. Source docs: https://yubhub.co/api/ and https://yubhub.co/developers/api-reference/.
+- **Sweden JobAd Links**: official API documentation says the service is free/no-registration, updated daily, includes references/metadata to original job-board ads and asks consumers to link to the original source; the dataset is CC0. The service root displayed its API documentation, but the actual `/joblinks` query and Swagger JSON could not be inspected in this run. Keep endpoint-level test pending. Source: https://links.api.jobtechdev.se/ and https://data-develop.jobtechdev.se/dataservice.
+- **Karriere.NRW**: official developer documentation distinguishes its authenticated internal ATS API from the free Open.NRW public interface; Open.NRW data is under Datenlizenz Deutschland – Namensnennung 2.0. The configured endpoint did not return a readable payload through this channel. Verify the exact Open.NRW endpoint/schema, attribution metadata and application URL before treating the integration as passed. Source: https://developer.karriere.nrw/.
+- **Spain ECYL**: official dataset catalogue documents a regional open dataset and CC BY 4.0 ES, but the configured records endpoint did not return a readable payload through this channel. Technical schema, live open-job count and original application URLs remain unverified.
+- **DOL SeasonalJobs**: official feed documentation explicitly permits job-search websites/intermediaries to extract/index the documented feeds, but the dated ZIP payloads were not validated in this run. Keep disabled pending archive integrity, schema, job count and application/contact instructions.
+
+### Actual search-path scope in deployed code
+
+The deployed function's live-search source tasks are stored jobs via `search_jobs_unified`, Remotive, Arbeitnow and Jobicy, with USAJOBS conditionally added. The direct search handler does not directly call Himalayas, Remote OK, YubHub, Lever, Ashby, ECYL, Karriere.NRW or JobAd Links in that task list. Jobs with those source labels can be served from the stored-job registry or an independent import/sync path. Do not claim these are live external fetches on every user search without tracing the separate sync/import workers.
+
+The current code retains per-instance source-fetch concurrency gating, response-size handling and settled-source failure isolation. The concurrency gate is process/instance-local, not a distributed global limit. Jobicy/Remote OK/Himalayas provider-specific intervals and attribution/apply restrictions must be enforced by their own sync paths, not assumed from the generic fetch slot.
+
+### Classification corrections and action status
+
+- **Documented API/feed, technically inspected with jobs and original links in this run:** Arbeitnow, Remote OK, Himalayas. Numeric HTTP status remains unobserved by this inspection channel; record as content/schema inspection, not a numeric HTTP test.
+- **Documented API/feed, endpoint/schema test pending:** Jobicy, Remotive, YubHub, Sweden JobAd Links, Karriere.NRW Open.NRW, Spain ECYL, DOL SeasonalJobs.
+- **Credentials required for API access but public-data reuse terms are explicit:** USAJOBS. Keep API key server-side; current registry indicates an existing integration, but the last recorded sync is 2026-12-03.
+- **Official application links only / no public reuse feed verified:** Marriott Careers, Hilton Careers, Accor Careers and other employer portals unless a specific documented API/feed and reuse permission is separately established.
+- **Approval/contract required:** Adzuna beyond evaluation, publisher/affiliate APIs such as WhatJobs and ZipRecruiter, and ATS/employer feeds where board-specific third-party redistribution permission is not established. Stripe remains gated pending written permission.
+- **Unavailable/prohibited:** do not use undocumented scraping, bypass auth/CAPTCHA, evade rate limits, or redistribute data contrary to source-specific terms. A failed inspection-channel request alone is classified as unverified, not prohibited.
+
+### Outstanding work
+
+1. Obtain runtime-level HTTP status/header evidence and validate apply-link targets for each feed; the web inspection interface does not expose numeric status codes consistently.
+2. Reconcile the ten enabled source records with null sync telemetry and trace the independent sync/import workers. Do not update sync counters manually.
+3. Investigate the 181 stored `not_found` application-link statuses (Arbeitnow 114, Jobicy 61, Platsbanken 5, YubHub 1) with bounded, rate-limited rechecks; do not bulk-delete.
+4. Improve country completeness for 540 active rows (Arbeitnow 163, Himalayas 161, Jobicy 151, YubHub 30, Accor 25, plus the remaining rows) only from explicit source evidence.
+5. Apply freshness/expiry rules, especially null or old publication timestamps and source-specific expiry; do not mark a row fresh merely because it remains `status='active'`.
+6. Complete a per-record legal/technical decision for all 67 Discovery and 31 Approval Required records; the registry metadata is inventoried but not every candidate has an endpoint test or definitive legal ruling.
+7. Review public-function security and JWT/abuse protections before any code deployment.
+
+No job/source/user/subscription/quota rows were modified. No endpoint was added or enabled. No Edge Function deployment occurred. This update changes this audit document only.

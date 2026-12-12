@@ -1114,3 +1114,90 @@ The current code retains per-instance source-fetch concurrency gating, response-
 7. Review public-function security and JWT/abuse protections before any code deployment.
 
 No job/source/user/subscription/quota rows were modified. No endpoint was added or enabled. No Edge Function deployment occurred. This update changes this audit document only.
+
+
+## Scheduled audit run — 2026-12-12
+
+### Fresh repository and production comparison
+
+- Repository: `ehab3333/Global-career-Ai`, default-branch `supabase/functions/smooth-endpoint/index.ts`.
+- GitHub blob SHA: `720cdcd786515f7a83b083291e28eff78bb95ad8`; 55,726 characters / 1,371 lines.
+- Supabase project: `wnmyermxwujdgfqmlngx`; Edge Function `smooth-endpoint`, ACTIVE, version 158, `verify_jwt=false`.
+- Retrieved the full GitHub source and the full deployed function bundle. The deployed metadata identifies the same version and its source content matches the repository file; no code deployment was performed.
+- Security remains a release blocker: JWT verification is disabled at the platform layer. The handler restricts browser Origin but that is not authentication (non-browser clients can omit Origin). The function uses the service-role key for stored-job RPC access. Do not assume CORS is an authorization boundary. Review rate limiting, abuse controls and all public operations before changing this setting or deploying.
+
+### Current source registry — read-only database snapshot
+
+A schema-aware read of `public.job_sources` returned 110 records:
+
+| Registry state | Enabled | Records | Missing last_sync_at | Sum last_sync_count |
+|---|---:|---:|---:|---:|
+| active | yes | 6 | 4 | 70 |
+| connected | yes | 6 | 6 | 0 |
+| approval_required | no | 31 | 31 | 0 |
+| discovery | no | 67 | 67 | 0 |
+| **Total** | **12** | **110** | **108** | **70** |
+
+The only non-zero recorded sync counts are on the two Sweden/USA government records; the aggregate is 70 (49 Platsbanken and 21 USAJOBS). This telemetry is not a reliable sync-health ledger: enabled sources have stored jobs while their sync metadata is blank. No metadata was manually edited.
+
+The registry contains the following current enabled integrations: Arbeitnow, Karriere.NRW, Himalayas, Jobicy, JSearch - OpenWeb Ninja, Lever - Spotify, Remote OK, Spain ECYL, Sweden JobAd Links, Sweden Platsbanken, USAJOBS and YubHub. Enabled/connected is an administrative flag, not proof of a live feed test or current permission to republish.
+
+### Current stored-job snapshot
+
+A grouped read of `public.jobs` by `source_name`, restricted to `status='active'`, returned 18 source groups and 2,593 active rows in those groups:
+
+| Stored source | Active | Missing country | Reachable apply link | not_found | Remote |
+|---|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 163 | 1,073 | 160 | 137 |
+| Jobicy | 452 | 151 | 379 | 73 | 322 |
+| Himalayas | 375 | 161 | 311 | 0 | 375 |
+| Sweden JobAd Links | 116 | 0 | 114 | 0 | 0 |
+| YubHub | 78 | 30 | 67 | 1 | 29 |
+| Sweden Platsbanken | 77 | 0 | 57 | 7 | 0 |
+| USAJOBS | 63 | 0 | 63 | 0 | 0 |
+| Marriott Careers | 54 | 2 | 54 | 0 | 0 |
+| Remote OK | 40 | 6 | 40 | 0 | 19 |
+| Hilton Careers | 29 | 1 | 29 | 0 | 0 |
+| Lever - Spotify | 25 | 1 | 23 | 1 | 6 |
+| Accor Careers | 25 | 25 | 23 | 2 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 0 | 6 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 0 | 4 | 0 | 0 |
+| Ashby - Deepgram | 3 | 0 | 3 | 0 | 1 |
+| Ashby - Vetcove | 2 | 0 | 2 | 0 | 2 |
+| Ashby - Goodie AI | 1 | 0 | 1 | 0 | 0 |
+| **Total** | **2,593** | **540** | **2,249** | **244** | **891** |
+
+These are database status fields, not fresh HTTP checks. Rows without an apply-link status are not counted as reachable or not_found. The 540 missing-country rows are concentrated in Arbeitnow (163), Himalayas (161), Jobicy (151), YubHub (30), Accor (25), Remote OK (6), Marriott (2), Hilton (1) and Lever/Spotify (1). Do not infer a country from an employer name or broad region. The latest stored `source_published_at` values in this snapshot range from 2026-10-02 (Goodie AI) through 2026-12-05 (Jobicy); several sources have latest stored publication dates of Dec 3–5, so database-active does not mean newly published or still open.
+
+### Current production search path — re-read from deployed source
+
+The live request task list in version 158 is:
+- Stored jobs via `search_jobs_unified`.
+- Remotive.
+- Arbeitnow.
+- Jobicy.
+- JSearch conditionally for supported country + non-empty keyword.
+- USAJOBS conditionally for US/global/empty country searches.
+
+The request handler does not directly call Himalayas, Remote OK, YubHub, Lever, Ashby, ECYL, Karriere.NRW or Sweden JobAd Links in its per-search fetch task list. Those rows can be served from stored jobs, but their ingestion/migration path must be identified separately before claiming they are fetched on every search. Repository code search for direct writes to `job_sources.last_sync_at/last_sync_count` did not identify a source sync writer in the searched default-branch files; the existing `job-report-review` function exposes a `source_quality` read action, not proof of a sync worker. Further repository-wide workflow/cron inspection is still required.
+
+The search function has `Promise.allSettled` at the external-source aggregation boundary, bounded response parsing and per-instance fetch concurrency. The gate is not a distributed global limiter. Stored-job RPC requests are assembled separately and awaited with `Promise.all`; failures are surfaced as a stored-search failure rather than silently treated as a successful empty result. The direct-search handler still has `verify_jwt=false`, and Origin checking alone does not protect a public endpoint.
+
+### Classification and operational decision
+
+- **Documented API/feed, content/schema previously inspected with job records and original links:** Arbeitnow, Remote OK, Himalayas. The inspection channel used in the prior audit did not expose numeric HTTP status consistently; this is not a substitute for a runtime test recording status, headers and latency.
+- **Documented API/feed, but current endpoint test or sync evidence still pending:** Jobicy, Remotive, YubHub, Sweden JobAd Links, ECYL, Karriere.NRW Open.NRW, DOL SeasonalJobs. A source's presence in stored jobs does not prove its configured endpoint was tested in this run.
+- **Documented API with credentials:** USAJOBS; keep API key server-side. The registry's last recorded sync is 2026-12-03.
+- **Official application links only unless separate permission/feed is documented:** Marriott Careers, Hilton Careers, Accor Careers and other employer career portals. A public career page is not by itself permission to scrape or republish.
+- **Approval/contract required:** Adzuna for ongoing commercial/publisher use, WhatJobs and ZipRecruiter publisher routes, Stripe pending written approval, and employer/ATS feeds where third-party reuse rights are not established.
+- **Unavailable/prohibited method:** undocumented scraping, bypassing authentication/CAPTCHA, evading rate limits, or redistributing data contrary to provider terms. A blocked inspection request alone is classified as unverified, not prohibited.
+
+### Work completed and remaining blockers
+
+- Re-read the full current search function, current audit document, source registry schema, all 110 source rows, and active job aggregates.
+- Corrected the source-audit snapshot with the current database column names and the 2,593-row grouped result above.
+- No jobs, source records, user records, quotas or subscriptions were changed. No endpoint was enabled. No Edge Function was deployed.
+- Still required: runtime-level HTTP status/header/latency evidence and bounded apply-link validation; trace the actual import/sync workers and repair telemetry only through their genuine successful run path; audit each of the 67 Discovery and 31 Approval Required records individually; verify the legal terms for every candidate; review old/expired listings and duplicates; obtain an authorized JWT/session for a live authenticated search test; complete a security review before any production deployment.
+
+Last audit query time: 2026-12-12 (UTC database snapshot; exact per-row source publication timestamps are preserved in the query output).

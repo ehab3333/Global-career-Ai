@@ -1287,7 +1287,7 @@ async function fetchHimalayas(keyword: string, country: string): Promise<any[]> 
   const params = new URLSearchParams({ page: "1" });
   if (keyword) params.set("q", keyword);
   const countryCode = getJSearchCountryCode(country);
-  if (countryCode) params.set("country", countryCode);
+  if (countryCode) params.set("country", countryCode.toUpperCase());
   const data = await fetchJson(`https://himalayas.app/jobs/api/search?${params.toString()}`);
   return normalizeHimalayas(data, country);
 }

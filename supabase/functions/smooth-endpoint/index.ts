@@ -842,6 +842,9 @@ function normalizeRemoteOK(data: any): any[] {
     const company = clean(item.company, 200);
     const location = clean(item.location || "Remote", 200);
     const description = stripHtml(item.description, 3500);
+    const postedAt = dateOrNull(item.date);
+    const postedTimestamp = postedAt ? Date.parse(postedAt) : 0;
+    const olderThan60Days = postedTimestamp > 0 && postedTimestamp < Date.now() - 60 * 24 * 60 * 60 * 1000;
     const normalizedTitle = normalizeSearchText(title);
     const normalizedDescription = normalizeSearchText(description);
     const placeholderTitle = new Set(["jobs", "job", "job title", "how apply", "how to apply", "classic", "your job description here"]);
@@ -865,9 +868,9 @@ function normalizeRemoteOK(data: any): any[] {
       source_url: sourceUrl,
       source: "Remote OK",
       source_class: "curated_remote_board",
-      posted_at: dateOrNull(item.date),
+      posted_at: postedAt,
       is_remote: true,
-      _quality_ok: Boolean(company && title && !placeholderTitle.has(normalizedTitle) && !placeholderDescription),
+      _quality_ok: Boolean(company && title && !olderThan60Days && !placeholderTitle.has(normalizedTitle) && !placeholderDescription),
     };
   }).filter((job: any) => {
     if (!job._quality_ok || !isValidHttpUrl(job.apply_url)) return false;

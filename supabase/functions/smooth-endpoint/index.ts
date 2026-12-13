@@ -833,6 +833,129 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<any> {
   });
 }
 
+function normalizeRemoteOK(data: any): any[] {
+  const items = Array.isArray(data) ? data : [];
+  return items.filter((item: any) => item && item.position && (item.id || item.slug)).map((item: any) => {
+    const rawUrl = clean(item.url, 1000);
+    const sourceUrl = rawUrl.startsWith("/") ? `https://remoteok.com${rawUrl}` : rawUrl;
+    const title = clean(item.position, 250);
+    const company = clean(item.company, 200);
+    const location = clean(item.location || "Remote", 200);
+    const description = stripHtml(item.description, 3500);
+    const postedAt = dateOrNull(item.date);
+    const postedTimestamp = postedAt ? Date.parse(postedAt) : 0;
+    const olderThan60Days = postedTimestamp > 0 && postedTimestamp < Date.now() - 60 * 24 * 60 * 60 * 1000;
+    const normalizedTitle = normalizeSearchText(title);
+    const normalizedDescription = normalizeSearchText(description);
+    const placeholderTitle = new Set(["jobs", "job", "job title", "how apply", "how to apply", "classic", "your job description here"]);
+    const placeholderDescription = /sorry no results were found|your job description here|lorem ipsum|interested in pursuing and furthering their careers|please complete the following form if you have/i.test(normalizedDescription);
+    const salaryMin = item.salary_min != null && item.salary_min !== "" ? Number(item.salary_min) : null;
+    const salaryMax = item.salary_max != null && item.salary_max !== "" ? Number(item.salary_max) : null;
+    return {
+      id: `remoteok:${clean(item.id ?? item.slug ?? sourceUrl, 180)}`,
+      title,
+      company,
+      location,
+      country: inferCountry(location),
+      geo_eligible: /worldwide|anywhere|all countries|global/i.test(location),
+      salary_min: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : null,
+      salary_max: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : null,
+      salary_currency: clean(item.salary_currency || "USD", 12),
+      type: [],
+      tags: arr(item.tags),
+      description,
+      apply_url: sourceUrl,
+      source_url: sourceUrl,
+      source: "Remote OK",
+      source_class: "curated_remote_board",
+      posted_at: postedAt,
+      is_remote: true,
+      _quality_ok: Boolean(company && title && !olderThan60Days && !placeholderTitle.has(normalizedTitle) && !placeholderDescription),
+    };
+  }).filter((job: any) => {
+    if (!job._quality_ok || !isValidHttpUrl(job.apply_url)) return false;
+    try {
+      const host = new URL(job.apply_url).hostname.toLowerCase();
+      return host === "remoteok.com" || host === "www.remoteok.com";
+    } catch {
+      return false;
+    }
+  }).map(({ _quality_ok, ...job }: any) => job);
+}
+
+function normalizeHimalayas(data: any, country: string): any[] {
+  const items = data?.jobs;
+  if (!Array.isArray(items)) return [];
+  const countryCode = getJSearchCountryCode(country);
+  const hasCountryFilter = Boolean(countryCode);
+  const targetCountry = normalizeCountry(country) || country.trim();
+
+  return items.map((item: any) => {
+    const rawRestrictions = Array.isArray(item.locationRestrictions) ? item.locationRestrictions : [];
+    const restrictions = rawRestrictions.map((value: any) => {
+      if (typeof value === "string") return { name: value, code: "" };
+      return {
+        name: clean(value?.name ?? value?.label ?? value?.value, 100),
+        code: clean(value?.alpha2 ?? value?.code, 2).toUpperCase(),
+      };
+    }).filter((value: any) => value.name || value.code);
+    const unrestricted = restrictions.length === 0;
+    const normalizedTargetCountry = normalizeSearchText(normalizeCountry(targetCountry) || targetCountry);
+    const eligible = !hasCountryFilter || unrestricted || restrictions.some((value: any) => {
+      const normalizedRestriction = normalizeSearchText(normalizeCountry(value.name) || value.name);
+      return (value.code && value.code === countryCode.toUpperCase()) ||
+        (normalizedRestriction && normalizedRestriction === normalizedTargetCountry);
+    });
+    const expiry = Number(item.expiryDate ?? 0);
+    const expiryMs = expiry > 1e12 ? expiry : expiry * 1000;
+    if (expiryMs > 0 && expiryMs < Date.now()) return null;
+    if (hasCountryFilter && !eligible) return null;
+
+    const title = clean(item.title, 250);
+    const company = clean(item.companyName, 200);
+    const location = unrestricted
+      ? "Worldwide"
+      : clean(item.location || restrictions.join(", "), 200) || "Remote";
+    const applyUrl = clean(item.applicationLink, 1000);
+    const companySlug = clean(item.companySlug, 120);
+    const jobSlug = clean(item.slug, 180);
+    const guidUrl = clean(item.guid, 1000);
+    const sourceUrl = isValidHttpUrl(guidUrl)
+      ? guidUrl
+      : companySlug && jobSlug
+      ? `https://himalayas.app/companies/${encodeURIComponent(companySlug)}/jobs/${encodeURIComponent(jobSlug)}`
+      : "https://himalayas.app";
+    const published = Number(item.pubDate);
+    const publishedMs = published > 0 ? (published > 1e12 ? published : published * 1000) : 0;
+    const postedAt = publishedMs > 0 && Number.isFinite(publishedMs)
+      ? new Date(publishedMs).toISOString()
+      : dateOrNull(item.pubDate);
+
+    return {
+      id: `himalayas:${clean(item.guid ?? sourceUrl, 180)}`,
+      title,
+      company,
+      location,
+      country: hasCountryFilter && eligible ? targetCountry : inferCountry(location),
+      geo_eligible: hasCountryFilter && unrestricted,
+      salary_min: item.minSalary != null && Number.isFinite(Number(item.minSalary)) ? Number(item.minSalary) : null,
+      salary_max: item.maxSalary != null && Number.isFinite(Number(item.maxSalary)) ? Number(item.maxSalary) : null,
+      salary_currency: clean(item.currency, 12),
+      salary_period: clean(item.salaryPeriod || "annual", 20),
+      type: arr(item.employmentType),
+      tags: arr([...(Array.isArray(item.categories) ? item.categories : []), ...(Array.isArray(item.parentCategories) ? item.parentCategories : [])]),
+      seniority: clean(item.seniority, 80),
+      description: stripHtml(item.description, 3500),
+      apply_url: applyUrl,
+      source_url: sourceUrl,
+      source: "Himalayas",
+      source_class: "curated_remote_board",
+      posted_at: postedAt,
+      is_remote: true,
+    };
+  }).filter((job: any) => job && job.title && isValidHttpUrl(job.apply_url));
+}
+
 function normalizeUSAJobs(data: any): any[] {
   const items = data?.SearchResult?.SearchResultItems;
   if (!Array.isArray(items)) return [];
@@ -1156,6 +1279,22 @@ async function fetchJobicy(keyword: string, country: string): Promise<any[]> {
   return normalizeJobicy(data, useGeo);
 }
 
+async function fetchRemoteOK(): Promise<any[]> {
+  const data = await fetchJson("https://remoteok.com/api", {
+    headers: { "User-Agent": "GlobalCareerAI/1.0 (job search; https://global-career-ai.vercel.app)" },
+  });
+  return normalizeRemoteOK(data);
+}
+
+async function fetchHimalayas(keyword: string, country: string): Promise<any[]> {
+  const params = new URLSearchParams({ page: "1" });
+  if (keyword) params.set("q", keyword);
+  const countryCode = getJSearchCountryCode(country);
+  if (countryCode) params.set("country", countryCode.toUpperCase());
+  const data = await fetchJson(`https://himalayas.app/jobs/api/search?${params.toString()}`);
+  return normalizeHimalayas(data, country);
+}
+
 async function fetchStoredJobs(keyword: string, country: string): Promise<any[]> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -1302,6 +1441,8 @@ Deno.serve(async (req: Request) => {
     { name: "remotive", promise: fetchRemotive(keyword) },
     { name: "arbeitnow", promise: fetchArbeitnow() },
     { name: "jobicy", promise: fetchJobicy(keyword, country) },
+    { name: "remoteok", promise: fetchRemoteOK() },
+    { name: "himalayas", promise: fetchHimalayas(keyword, country) },
   ];
 
   const normalizedCountry = normalizeSearchText(country);

@@ -1300,3 +1300,10 @@ Classifications remain:
 No job, source, user, quota, subscription or account data was changed. No source was enabled, no production code was changed, and no Edge Function was deployed.
 
 Audit query date: 2026-12-13 (UTC database snapshot). Public DOL and Ashby inspection date: 2026-12-13.
+
+#### DOL linked-payload follow-up — 2026-12-13
+The three feed links exposed by the official landing page were followed once each. The inspection service returned “not accessible/internal error” for all three ZIP URLs, not an HTTP response:
+- 790/790A: https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/jo/2026-12-13
+- 9142A: https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-13
+- 9142B: https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-13
+No HTTP status, ZIP contents, JSON schema, job count or apply-link result is available from this attempt. Leave DOL at documented-feed / payload-validation-pending. Do not infer provider outage from the inspection tool error.

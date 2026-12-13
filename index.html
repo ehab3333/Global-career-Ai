@@ -2433,6 +2433,9 @@ function renderJobs(jobs){
   const typeValues=(Array.isArray(j.type)?j.type:[j.type]).map(displayValue).filter(Boolean);
   const tagValues=[...new Set([sourceName,...typeValues].filter(Boolean))];
   const tags=document.createElement("div");for(const t of tagValues){const s=document.createElement("span");s.className="tag";s.textContent=t;tags.append(s);}
+  const sourceLinkUrl=safeUrl(j.source_url);
+  const sourceCredit=sourceName&&sourceLinkUrl!=="#"?document.createElement("a"):null;
+  if(sourceCredit){sourceCredit.href=sourceLinkUrl;sourceCredit.target="_blank";sourceCredit.rel="noopener noreferrer";sourceCredit.textContent="Source listing: "+sourceName;sourceCredit.className="source-credit";}
   const sourceKey=sourceName.toLowerCase().replace(/[^a-z0-9]/g,"");
   const isOfficialEmploymentPortal=["swedenplatsbanken","usajobs"].includes(sourceKey);
   const trust=document.createElement("div");trust.className="job-trust";
@@ -2471,7 +2474,7 @@ function renderJobs(jobs){
    reportStatus.textContent="Thank you. Your report was submitted for review.";submit.disabled=true;reason.disabled=true;details.disabled=true;
   };
   report.append(reportTitle,reportForm);
-  card.append(heading,meta,desc,facts,tags,trust,actions,aiStatus,report);box.append(card);
+  card.append(heading,meta,desc,facts,tags);if(sourceCredit)card.append(sourceCredit);card.append(trust,actions,aiStatus,report);box.append(card);
  }
 }
 

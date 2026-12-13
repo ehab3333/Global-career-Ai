@@ -841,6 +841,11 @@ function normalizeRemoteOK(data: any): any[] {
     const title = clean(item.position, 250);
     const company = clean(item.company, 200);
     const location = clean(item.location || "Remote", 200);
+    const description = stripHtml(item.description, 3500);
+    const normalizedTitle = normalizeSearchText(title);
+    const normalizedDescription = normalizeSearchText(description);
+    const placeholderTitle = new Set(["jobs", "job", "job title", "how apply", "how to apply", "classic", "your job description here"]);
+    const placeholderDescription = /sorry no results were found|your job description here|lorem ipsum|interested in pursuing and furthering their careers|please complete the following form if you have/i.test(normalizedDescription);
     const salaryMin = item.salary_min != null && item.salary_min !== "" ? Number(item.salary_min) : null;
     const salaryMax = item.salary_max != null && item.salary_max !== "" ? Number(item.salary_max) : null;
     return {
@@ -850,20 +855,29 @@ function normalizeRemoteOK(data: any): any[] {
       location,
       country: inferCountry(location),
       geo_eligible: /worldwide|anywhere|all countries|global/i.test(location),
-      salary_min: Number.isFinite(salaryMin) ? salaryMin : null,
-      salary_max: Number.isFinite(salaryMax) ? salaryMax : null,
+      salary_min: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : null,
+      salary_max: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : null,
       salary_currency: clean(item.salary_currency || "USD", 12),
       type: [],
       tags: arr(item.tags),
-      description: stripHtml(item.description, 3500),
+      description,
       apply_url: sourceUrl,
       source_url: sourceUrl,
       source: "Remote OK",
       source_class: "curated_remote_board",
       posted_at: dateOrNull(item.date),
       is_remote: true,
+      _quality_ok: Boolean(company && title && !placeholderTitle.has(normalizedTitle) && !placeholderDescription),
     };
-  }).filter((job: any) => job.title && isValidHttpUrl(job.apply_url));
+  }).filter((job: any) => {
+    if (!job._quality_ok || !isValidHttpUrl(job.apply_url)) return false;
+    try {
+      const host = new URL(job.apply_url).hostname.toLowerCase();
+      return host === "remoteok.com" || host === "www.remoteok.com";
+    } catch {
+      return false;
+    }
+  }).map(({ _quality_ok, ...job }: any) => job);
 }
 
 function normalizeHimalayas(data: any, country: string): any[] {
@@ -876,9 +890,11 @@ function normalizeHimalayas(data: any, country: string): any[] {
   return items.map((item: any) => {
     const restrictions = arr(item.locationRestrictions);
     const unrestricted = restrictions.length === 0;
+    const normalizedTargetCountry = normalizeSearchText(normalizeCountry(targetCountry) || targetCountry);
     const eligible = !hasCountryFilter || unrestricted || restrictions.some((value: string) => {
-      const normalized = normalizeSearchText(value);
-      return normalized === countryCode || normalized === normalizeSearchText(targetCountry);
+      const normalizedRestriction = normalizeSearchText(normalizeCountry(value) || value);
+      return normalizedRestriction === normalizedTargetCountry ||
+        normalizeSearchText(value) === countryCode;
     });
     const expiry = Number(item.expiryDate ?? 0);
     if (expiry > 0 && expiry * 1000 < Date.now()) return null;
@@ -892,9 +908,8 @@ function normalizeHimalayas(data: any, country: string): any[] {
     const applyUrl = clean(item.applicationLink, 1000);
     const companySlug = clean(item.companySlug, 120);
     const jobSlug = clean(item.slug, 180);
-    const sourceUrl = companySlug && jobSlug
-      ? `https://himalayas.app/companies/${encodeURIComponent(companySlug)}/jobs/${encodeURIComponent(jobSlug)}`
-      : "https://himalayas.app";
+    // The API's applicationLink is the canonical Himalayas job page and must remain unchanged.
+    const sourceUrl = applyUrl;
     const published = Number(item.pubDate);
     const postedAt = Number.isFinite(published) && published > 0
       ? new Date(published * 1000).toISOString()

@@ -1211,3 +1211,92 @@ Last audit query time: 2026-12-12 (UTC database snapshot; exact per-row source p
 4. **SmartRecruiters** — A third-party technical survey describes a public postings endpoint, but this is not sufficient evidence of official permission for commercial redistribution. Keep it as discovery only until SmartRecruiters' own current developer documentation and applicable terms confirm both endpoint access and display/reuse rights. Do not integrate based only on third-party examples.
 
 These are documentation reviews, not new endpoint tests. No new source was enabled from this research.
+
+### Automation audit — 2026-12-13
+
+#### Repository / production comparison
+- Re-fetched the complete default-branch `supabase/functions/smooth-endpoint/index.ts` and the active Supabase Edge Function.
+- GitHub blob SHA: `720cdcd786515f7a83b083291e28eff78bb95ad8`.
+- Both files contain exactly 55,726 characters; direct decoded string comparison is an exact match.
+- Supabase reports function version 158, status ACTIVE, `verify_jwt=false`.
+- No Edge Function deployment was made. The full source was inspected; no safe production code change was justified in this run.
+
+#### Current registry snapshot
+Read-only query of `public.job_sources` returned 110 rows:
+| Registry state | Enabled | Disabled | Rows with no last_sync_at |
+|---|---:|---:|---:|
+| active | 6 | 0 | 4 |
+| connected | 6 | 0 | 6 |
+| approval_required | 0 | 31 | 31 |
+| discovery | 0 | 67 | 67 |
+| **Total** | **12** | **98** | **108** |
+
+The registry uses `is_enabled`, `sync_status`, `source_class` and `source_identity_status`; it has no generic `status` or `enabled` column. The 12 enabled records are not proof of current API health. Only Sweden Platsbanken (49) and USAJOBS (21) have non-zero recorded sync counts, both last recorded 2026-12-03. The remaining ten enabled records have null sync timestamps and zero recorded count.
+
+#### Current active-job snapshot by source
+The current read-only grouped query returned 2,593 active rows across 18 source names. Aggregate fields are:
+- 540 active rows have no country.
+- 891 active rows are marked remote.
+- 2,239 active rows have `apply_link_status='reachable'`.
+- 253 active rows have `apply_link_status='not_found'`.
+- 101 active rows have other/unset link states.
+- A deliberately approximate duplicate key (normalized title + company + country) found 2,478 distinct keys, leaving 115 duplicate candidates for manual/source-aware review. This is not a deletion instruction and is not a canonical duplicate count.
+
+Per-source active rows / missing country / reachable / not_found:
+| Source | Active | Missing country | Reachable | Not found |
+|---|---:|---:|---:|---:|
+| Accor Careers | 25 | 25 | 23 | 2 |
+| Arbeitnow | 1,233 | 163 | 1,069 | 164 |
+| Ashby - Deepgram | 3 | 0 | 3 | 0 |
+| Ashby - Goodie AI | 1 | 0 | 1 | 0 |
+| Ashby - Vetcove | 2 | 0 | 2 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 0 | 6 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 |
+| Hilton Careers | 29 | 1 | 29 | 0 |
+| Himalayas | 375 | 161 | 309 | 0 |
+| Jobicy | 452 | 151 | 378 | 74 |
+| Lever - Spotify | 25 | 1 | 20 | 5 |
+| Marriott Careers | 54 | 2 | 54 | 0 |
+| Remote OK | 40 | 6 | 40 | 0 |
+| Spain ECYL Open Vacancies | 4 | 0 | 4 | 0 |
+| Sweden JobAd Links | 116 | 0 | 114 | 0 |
+| Sweden Platsbanken | 77 | 0 | 57 | 7 |
+| USAJOBS | 63 | 0 | 63 | 0 |
+| YubHub | 78 | 30 | 67 | 1 |
+
+The grouped query's newest publication/last-seen timestamps show that some active records were last seen on 2026-12-03 through 2026-12-06; these should not be represented as live verified vacancies solely because `status='active'`. Accor's 25 active rows have no `source_published_at`; YubHub's 78 also have no publication timestamp. They need source-specific freshness policy and link rechecks.
+
+#### Search-code review findings
+- The current live-search task list directly calls the stored-job RPC, Remotive, Arbeitnow and Jobicy. It conditionally calls JSearch (country + keyword + configured key) and USAJOBS (eligible country scope + configured key).
+- Himalayas, Remote OK, YubHub, Lever, Ashby, ECYL, Karriere.NRW and Sweden JobAd Links are not fetched directly in that request task list; their availability depends on stored ingestion/other processes. A registry row alone does not make a source part of the live request.
+- The handler aggregates external sources with `Promise.allSettled`; failed external providers are isolated in source stats. Bounded response parsing and a per-instance fetch slot are present, but the concurrency gate is not distributed across Edge Function instances.
+- The stored RPC is called in a separate `Promise.all`; an RPC error currently fails the stored-search operation instead of being counted as a source-level empty result.
+- The RPC `search_jobs_unified` returns `created_at` but not `source_published_at`. The Edge Function maps stored rows' `posted_at` from `created_at`, so the date filter for stored jobs is based on ingestion/creation time rather than original publication time. This is a confirmed data-model limitation; do not claim that the selected 1/3/28-day filter precisely reflects original source publication dates for stored rows. Fix requires a carefully reviewed RPC return-schema change and caller compatibility test, not an ad hoc UI change.
+- The date filter keeps rows whose publication/creation timestamp is absent. This is why old or undated records require a separate freshness rule; changing this behavior needs source-by-source validation to avoid dropping legitimate current vacancies.
+- The remote classifier treats all Jobicy results as remote, consistent with Jobicy's remote-job API scope. Other sources should rely on explicit remote/workplace fields or reliable location/title evidence.
+- The search deduplication key uses normalized title, company and country/location. The database-level approximate duplicate check is broader and does not authorize deletion.
+
+#### Endpoint checks and classification update
+- **DOL SeasonalJobs:** official feed page was successfully opened on 2026-12-13. It explicitly invites third-party job-search sites/intermediaries to extract and index data, says feeds update daily, and documents three JSON feeds: 790/790A H-2A job orders, 9142A H-2A applications, 9142B H-2B applications. Page says the data window is the previous 20 days; page last updated 2026-12-12 7 PM. Official page: https://seasonaljobs.dol.gov/feeds. The actual linked JSON payloads were not retrieved/validated in this run, so the source remains documented-feed / payload-test-pending, not a successful integrated source.
+- **Ashby Linear:** public board endpoint was opened successfully again on 2026-12-13 and returned a non-empty JSON `jobs` array with IDs, titles, publication timestamps, `isListed`, `isRemote`, `workplaceType`, `jobUrl` and `applyUrl`. However, the response also contained old listings (including a 2021 publication date). It must filter `isListed=true`, validate original links, and apply a defensible freshness/expiry policy. This verifies a public board response and data shape, not employer-wide commercial redistribution permission. Endpoint: https://api.ashbyhq.com/posting-api/job-board/linear.
+- **Remotive, Jobicy and YubHub:** direct opens through the available inspection channel returned “not accessible/internal error” rather than a response body. This is an inspection-channel limitation, not proof the providers are down. No new HTTP success or payload test is claimed for these three in this run.
+- **DOL feed payloads:** the landing page is accessible, but actual JSON feed links were not retrieved in this run. No job count or application-link integrity result is claimed.
+
+Classifications remain:
+1. **Documented API/feed:** providers with official documented public/credentialed APIs or feeds, subject to each source's specific terms and tested endpoint state. Includes public board APIs (Greenhouse/Lever/Ashby) only per employer board; official public feeds such as DOL and Swedish JobStream; USAJOBS requires its API key. Do not infer commercial reuse permission solely from endpoint publicity.
+2. **Official application links only:** employer career portals such as Marriott, Hilton and Accor unless an authorized feed/ATS endpoint and reuse rights are separately documented.
+3. **Approval/contract/credentials required:** Canada Job Bank XML partnership, Adzuna commercial/publisher terms, WhatJobs and ZipRecruiter publisher programs, Careerjet paid data API, EURES access where official permission is not established, and employer-specific reuse cases with unclear rights.
+4. **Unavailable/ineligible or prohibited method:** VDAB API is currently unavailable and its stated Belgian-organization/branch eligibility is not met; keep disabled. Undocumented scraping, bypassing login/CAPTCHA, evading rate limits, and reuse contrary to terms are not acceptable. A blocked inspection request is unverified, not automatically prohibited.
+
+#### Outstanding blockers
+- Need an authorized runtime capable of recording numeric HTTP status, headers, latency and bounded response bytes for the public endpoints; web-page inspection alone cannot provide all those metrics.
+- Need to inspect the complete repository workflow/cron/Edge Function inventory to identify who imports stored jobs and who should update sync telemetry. The current `job_sources` snapshot does not prove a working scheduler.
+- Need per-record review of all 67 Discovery and 31 Approval Required entries, including official source URL, country, language, terms, credentials/approval and a test result. This is not complete merely because the registry was read.
+- Need bounded revalidation of the 253 `not_found` records and 101 other/unset link states; no mass deletion or deactivation performed.
+- Need a source-aware duplicate review of 115 approximate candidates.
+- Need authorized JWT/session to test a real authenticated user search. No credentials were requested or bypassed.
+- Security review of `verify_jwt=false` and privileged database operations is a deployment blocker.
+
+No job, source, user, quota, subscription or account data was changed. No source was enabled, no production code was changed, and no Edge Function was deployed.
+
+Audit query date: 2026-12-13 (UTC database snapshot). Public DOL and Ashby inspection date: 2026-12-13.

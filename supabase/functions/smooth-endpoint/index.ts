@@ -906,8 +906,6 @@ function normalizeHimalayas(data: any, country: string): any[] {
       ? "Worldwide"
       : clean(item.location || restrictions.join(", "), 200) || "Remote";
     const applyUrl = clean(item.applicationLink, 1000);
-    const companySlug = clean(item.companySlug, 120);
-    const jobSlug = clean(item.slug, 180);
     // The API's applicationLink is the canonical Himalayas job page and must remain unchanged.
     const sourceUrl = applyUrl;
     const published = Number(item.pubDate);
@@ -925,6 +923,7 @@ function normalizeHimalayas(data: any, country: string): any[] {
       salary_min: item.minSalary != null && Number.isFinite(Number(item.minSalary)) ? Number(item.minSalary) : null,
       salary_max: item.maxSalary != null && Number.isFinite(Number(item.maxSalary)) ? Number(item.maxSalary) : null,
       salary_currency: clean(item.currency, 12),
+      salary_period: clean(item.salaryPeriod || "annual", 20),
       type: arr(item.employmentType),
       tags: arr([...(Array.isArray(item.categories) ? item.categories : []), ...(Array.isArray(item.parentCategories) ? item.parentCategories : [])]),
       seniority: clean(item.seniority, 80),

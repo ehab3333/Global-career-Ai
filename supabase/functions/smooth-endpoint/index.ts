@@ -888,16 +888,24 @@ function normalizeHimalayas(data: any, country: string): any[] {
   const targetCountry = normalizeCountry(country) || country.trim();
 
   return items.map((item: any) => {
-    const restrictions = arr(item.locationRestrictions);
+    const rawRestrictions = Array.isArray(item.locationRestrictions) ? item.locationRestrictions : [];
+    const restrictions = rawRestrictions.map((value: any) => {
+      if (typeof value === "string") return { name: value, code: "" };
+      return {
+        name: clean(value?.name ?? value?.label ?? value?.value, 100),
+        code: clean(value?.alpha2 ?? value?.code, 2).toUpperCase(),
+      };
+    }).filter((value: any) => value.name || value.code);
     const unrestricted = restrictions.length === 0;
     const normalizedTargetCountry = normalizeSearchText(normalizeCountry(targetCountry) || targetCountry);
-    const eligible = !hasCountryFilter || unrestricted || restrictions.some((value: string) => {
-      const normalizedRestriction = normalizeSearchText(normalizeCountry(value) || value);
-      return normalizedRestriction === normalizedTargetCountry ||
-        normalizeSearchText(value) === countryCode;
+    const eligible = !hasCountryFilter || unrestricted || restrictions.some((value: any) => {
+      const normalizedRestriction = normalizeSearchText(normalizeCountry(value.name) || value.name);
+      return (value.code && value.code === countryCode.toUpperCase()) ||
+        (normalizedRestriction && normalizedRestriction === normalizedTargetCountry);
     });
     const expiry = Number(item.expiryDate ?? 0);
-    if (expiry > 0 && expiry * 1000 < Date.now()) return null;
+    const expiryMs = expiry > 1e12 ? expiry : expiry * 1000;
+    if (expiryMs > 0 && expiryMs < Date.now()) return null;
     if (hasCountryFilter && !eligible) return null;
 
     const title = clean(item.title, 250);
@@ -906,11 +914,18 @@ function normalizeHimalayas(data: any, country: string): any[] {
       ? "Worldwide"
       : clean(item.location || restrictions.join(", "), 200) || "Remote";
     const applyUrl = clean(item.applicationLink, 1000);
-    // The API's applicationLink is the canonical Himalayas job page and must remain unchanged.
-    const sourceUrl = applyUrl;
+    const companySlug = clean(item.companySlug, 120);
+    const jobSlug = clean(item.slug, 180);
+    const guidUrl = clean(item.guid, 1000);
+    const sourceUrl = isValidHttpUrl(guidUrl)
+      ? guidUrl
+      : companySlug && jobSlug
+      ? `https://himalayas.app/companies/${encodeURIComponent(companySlug)}/jobs/${encodeURIComponent(jobSlug)}`
+      : "https://himalayas.app";
     const published = Number(item.pubDate);
-    const postedAt = Number.isFinite(published) && published > 0
-      ? new Date(published * 1000).toISOString()
+    const publishedMs = published > 0 ? (published > 1e12 ? published : published * 1000) : 0;
+    const postedAt = publishedMs > 0 && Number.isFinite(publishedMs)
+      ? new Date(publishedMs).toISOString()
       : dateOrNull(item.pubDate);
 
     return {

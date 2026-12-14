@@ -1307,3 +1307,60 @@ The three feed links exposed by the official landing page were followed once eac
 - 9142A: https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-13
 - 9142B: https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-13
 No HTTP status, ZIP contents, JSON schema, job count or apply-link result is available from this attempt. Leave DOL at documented-feed / payload-validation-pending. Do not infer provider outage from the inspection tool error.
+
+
+### Automation audit — 2026-12-14 (15:18 Africa/Cairo)
+
+#### GitHub / production verification
+- Re-fetched the complete GitHub `supabase/functions/smooth-endpoint/index.ts` (55,726 characters; blob SHA `720cdcd786515f7a83b083291e28eff78bb95ad8`). Retrieved the complete active Supabase function source (version 158, 55,726 characters). Direct decoded string comparison: exact match = true.
+- Supabase metadata still reports `verify_jwt=false`. No deployment or auth-setting change was made.
+
+#### Schema and source registry
+- Confirmed `public.job_sources` and `public.jobs`. Important actual column names: registry uses `name, source_url, terms_url, country_code, integration_method, is_enabled, sync_status, last_sync_at, last_sync_count, source_class, source_identity_status`; jobs uses `source_name` (not `source`), `source_published_at`, `apply_link_status`, `apply_link_http_status`, `apply_link_checked_at`, `apply_url`, `job_url`, `is_remote`, `country`, `status`.
+- Registry grouped snapshot: active/enabled 6 (5 official-government records + 1 third-party aggregator); connected/enabled 6 public_job_api; approval_required/disabled 31 (11 employer career sites, 1 public job API, 1 third-party aggregator, 18 unknown); discovery/disabled 67 (1 third-party aggregator, 66 unknown). Total 110.
+- 108/110 records have null `last_sync_at`. The only non-zero recorded sync counts are Sweden Platsbanken 49 and USAJOBS 21, both dated 2026-12-03. Administrative state does not prove live health.
+- One exploratory query initially used the wrong jobs column `source` and failed with undefined-column; corrected query used `source_name`. No writes were made.
+
+#### Active jobs by source — read-only snapshot 2026-12-14
+| Source | Active | Missing country | Reachable | Not found | Missing published date | Remote |
+|---|---:|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 163 | 1,069 | 164 | 1,143 | 137 |
+| Jobicy | 452 | 151 | 378 | 74 | 0 | 452 |
+| Himalayas | 375 | 161 | 309 | 0 | 0 | 375 |
+| Sweden JobAd Links | 116 | 0 | 114 | 0 | 0 | 0 |
+| YubHub | 78 | 30 | 67 | 1 | 78 | 29 |
+| Sweden Platsbanken | 77 | 0 | 57 | 7 | 0 | 0 |
+| USAJOBS | 63 | 0 | 63 | 0 | 0 | 0 |
+| Marriott Careers | 54 | 2 | 54 | 0 | 0 | 0 |
+| Remote OK | 40 | 6 | 40 | 0 | 0 | 40 |
+| Hilton Careers | 29 | 1 | 29 | 0 | 0 | 0 |
+| Lever - Spotify | 25 | 1 | 20 | 5 | 0 | 6 |
+| Accor Careers | 25 | 25 | 23 | 2 | 25 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 0 | 6 | 0 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 0 | 4 | 0 | 0 | 0 |
+| Ashby - Deepgram | 3 | 0 | 3 | 0 | 0 | 1 |
+| Ashby - Vetcove | 2 | 0 | 2 | 0 | 0 | 2 |
+| Ashby - Goodie AI | 1 | 0 | 1 | 0 | 0 | 0 |
+| **Total** | **2,593** | **540** | **2,239** | **246** | **1,246** | **1,042** |
+
+These are database checker states, not live HTTP checks today. 1,246 active rows lack original publication dates (Arbeitnow 1,143, YubHub 78, Accor 25); do not treat ingestion/created timestamps as publication dates. 101? No: current aggregation has 2,239 reachable, 246 not_found, and 108 other/unset link states (2,593 total). The prior 2026-12-13 snapshot had different counts and is historical. No job was deleted or modified.
+
+#### Classification from registry evidence
+1. **Documented API/feed (technical test status must be tracked separately):** Arbeitnow, Jobicy, Himalayas, Remote OK, YubHub, Sweden JobAd Links, Sweden Platsbanken, USAJOBS (issued API credentials required), Karriere.NRW Open.NRW dataset/API, Spain ECYL open-data API, employer-specific Greenhouse/Lever/Ashby public board APIs, US DOL SeasonalJobs feeds (payload validation still pending), and credentialed JSearch/OpenWeb Ninja (key + publisher terms required). Public endpoint availability is not blanket commercial redistribution permission.
+2. **Official application links only:** Marriott Careers, Hilton Careers, Accor Careers and employer/government portals without a validated public feed. Preserve original official apply links; no scraping workaround.
+3. **Approval / contract / credentials required:** Canada Job Bank XML partnership; Adzuna commercial publisher licence; Careerjet paid Job Data API (free search API does not permit independent storage/indexing); Denmark Jobnet JobannonceService onboarding/technical agreement; EURES access where permission is not established; employer-specific board reuse where terms are unclear; USAJOBS/JSearch API credentials.
+4. **Unavailable / not verified / prohibited method:** unknown/discovery records remain unverified, not automatically prohibited. VDAB remains unavailable for this project's current eligibility. Login/CAPTCHA bypass, rate-limit evasion, undocumented private endpoints, and reuse contrary to terms are prohibited and will not be attempted.
+
+#### Code and quality findings
+- Search code still maps stored-job `posted_at` from `created_at`, while `jobs.source_published_at` exists in the database. The RPC reviewed earlier did not expose this field. Date filtering therefore does not reliably represent original publication age for stored jobs; correction requires full RPC/caller compatibility tests.
+- External source calls use `Promise.allSettled`; stored RPC failure is not equivalently isolated. Concurrency cap is per Edge Function instance, not distributed globally.
+- Country, language, remote and expiry must use source-provided fields. Missing values remain unknown, not inferred from employer HQ or generic remote labels.
+
+#### Tests and blockers
+- No fresh endpoint request in this run produced independently recorded numeric HTTP status, headers, bounded response bytes and latency. Historical Ashby/DOL findings are not relabelled as today's tests.
+- No valid JWT/session was available for authenticated user-search testing.
+- Individual review of 67 discovery and 31 approval-required records remains incomplete; each needs official URL, jurisdiction/language, terms, API/feed evidence, credentials/approval, and a test status. Revalidation of 246 not_found rows, 108 other/unset link states and potential duplicates remains pending.
+- No source was enabled, no job/source/user/quota/subscription data was changed, and no Edge Function was deployed.
+
+Audit snapshot: 2026-12-14 15:18 Africa/Cairo. All Supabase queries in this run were read-only.

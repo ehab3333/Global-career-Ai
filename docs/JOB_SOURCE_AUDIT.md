@@ -1374,3 +1374,68 @@ Audit snapshot: 2026-12-14 15:18 Africa/Cairo. All Supabase queries in this run 
 - **Sweden JobStream:** official API documentation currently describes snapshot, stream and Atom feed endpoints for all currently published Swedish Public Employment Service job ads, under CC0. This reinforces JobStream as a documented public bulk/incremental route that should complement the existing Platsbanken/JobAd Links integration rather than create duplicate independent job identities. Documentation: https://jobstream.api.jobtechdev.se/ . No endpoint was probed in this addendum.
 
 These findings are documentary research only; they do not claim a fresh HTTP status, payload, vacancy count, application-link check, or permission for Global Career AI to use a restricted integration. No source was enabled.
+
+
+### Automation audit — 2026-12-15 15:08 Africa/Cairo
+
+#### Live repository/production integrity check
+- Read the complete default-branch `supabase/functions/smooth-endpoint/index.ts` (55,726 characters; Git blob `720cdcd786515f7a83b08329128eff78bb95ad8`) and the complete deployed `smooth-endpoint` file.
+- Exact string comparison: **MATCH** (55,726 vs 55,726 characters).
+- Supabase reports `smooth-endpoint` **ACTIVE v158**, `verify_jwt=false`, deployed file SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- The live function's direct search task list is: stored RPC, Remotive, Arbeitnow, Jobicy, conditional JSearch, and conditional USAJOBS. The other registry sources are not direct live-search adapters in this function.
+- Fetch helper has a per-instance semaphore of 4 concurrent external requests, an 8 MiB response-body cap, and a 10-second timeout; HTTP non-2xx throws. `Promise.allSettled` isolates each top-level source task. The cap is not distributed across function instances. The stored-job adapter uses `Promise.all` for its RPC page/alias requests, so one RPC error can fail the stored adapter as a unit, although other external adapters remain isolated.
+- No code was deployed and no production configuration was changed.
+
+#### Read-only database snapshot — 2026-12-15
+- `public.job_sources`: **110** rows; **12 enabled**, **98 disabled**; **67 discovery**, **31 approval_required**; **108 rows have no last_sync_at**.
+- `public.jobs`: **2,593 active** rows; **540 missing country**; **1,246 missing source_published_at**; **1,042 remote**; **2,239 apply links marked reachable**, **253 not_found**, **101 other/unset link states**. Link states are database records, not a fresh HTTP recheck.
+- Active jobs by source and current stored link/date quality:
+
+| Source | Active | Missing country | Missing source date | Reachable | Not found |
+|---|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 163 | 1,143 | 1,069 | 164 |
+| Jobicy | 452 | 151 | 0 | 378 | 74 |
+| Himalayas | 375 | 161 | 0 | 309 | 0 |
+| Sweden JobAd Links | 116 | 0 | 0 | 114 | 0 |
+| YubHub | 78 | 30 | 78 | 67 | 1 |
+| Sweden Platsbanken | 77 | 0 | 0 | 57 | 7 |
+| USAJOBS | 63 | 0 | 0 | 63 | 0 |
+| Marriott Careers | 54 | 2 | 0 | 54 | 0 |
+| Remote OK | 40 | 6 | 0 | 40 | 0 |
+| Hilton Careers | 29 | 1 | 0 | 29 | 0 |
+| Lever - Spotify | 25 | 1 | 0 | 20 | 5 |
+| Accor Careers | 25 | 25 | 25 | 23 | 2 |
+| Germany Karriere.NRW Open Data | 9 | 0 | 0 | 6 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 0 | 0 | 4 | 0 |
+| Ashby - Deepgram | 3 | 0 | 0 | 3 | 0 |
+| Ashby - Vetcove | 2 | 0 | 0 | 2 | 0 |
+| Ashby - Goodie AI | 1 | 0 | 0 | 1 | 0 |
+
+#### Important correction: source publication date mapping
+- Direct inspection of `pg_get_functiondef(public.search_jobs_unified(...))` confirms the RPC explicitly selects `j.source_published_at AS created_at`; the deployed adapter maps `row.created_at` to `posted_at`. Therefore the earlier note that this mapping necessarily used ingestion time was **incorrect** and is superseded.
+- The remaining genuine data-quality issue is that 1,246 active rows have `source_published_at IS NULL`; for those rows the search handler cannot enforce a reliable publication-date cutoff and currently allows missing dates through. Do not substitute ingestion time as if it were the publisher's date.
+
+#### Bounded endpoint test in this run
+- **Remote OK public API**: opened `https://remoteok.com/api` successfully in the web inspection channel; response identified as `application/json` and contained a non-empty array. Inspected sample records included `id`, `date`, `company`, `position`, `location`, `description`, `apply_url`, `url`; sample posting dates were 2026-12-14 and apply/listing URLs were canonical `remoteOK.com/remote-jobs/...` links. The first record's legal notice requires a follow link to the Remote OK listing and visible source credit; do not use its logo without written permission. This is a **successful response/schema/sample-link check**, not a full-feed count or a revalidation of all stored Remote OK jobs. Endpoint: https://remoteok.com/api .
+- **Jobicy**: current official documentation now prefers `GET https://jobicy.com/api/jobs`, supports cursor pagination, and states public results are from the last 7 days with a 3-hour publication delay. The deployed v158 code still calls the documented legacy-compatible `/api/v2/remote-jobs` route with `count=30` and optional `tag`/`geo`; the official docs say that legacy route is retained. Public responses must retain the Jobicy listing URL and visible credit. Optional commercial API-key mode can expose direct ATS URLs and is separately metered ($0.01 per available direct application URL); no key or paid call was used. Official docs: https://jobicy.com/jobs-rss-feed and https://github.com/Jobicy/remote-jobs-api . Direct endpoint response could not be obtained in this run, so no fresh Jobicy HTTP test is claimed.
+- **We Work Remotely**: official public RSS feed is documented for reuse with attribution/link-back: https://weworkremotely.com/remote-jobs.rss . Its RSS landing page explicitly says anyone may use the feed if links are attributed to WWR. The feed URL could not be opened by the inspection channel in this run; therefore it is a **documented feed, technical test pending**, not a successful integration. Official page: https://weworkremotely.com/remote-job-rss-feed .
+- **SmartRecruiters**: official Posting API docs describe public company-specific postings endpoints and say the Posting API is available without authentication by design; the customer API also supports authenticated credentials. Endpoint pattern is per company identifier, not a global jobs feed. Use only public postings and preserve the company posting URL; do not use customer/internal credentials or assume global republication rights. Documentation: https://developers.smartrecruiters.com/docs/posting-api and https://developers.smartrecruiters.com/docs/endpoints . No specific employer endpoint was tested.
+- **Workable**: official documentation describes authenticated account-level `/spi/v3/jobs` access requiring an account-generated token with `r_jobs`; only `published` jobs should be displayed. It also documents public account career-page endpoints, but they are per-employer and are not a global feed. Treat individual company use as requiring employer authorization/token or confirmation of public endpoint terms; no Workable endpoint was tested. Docs: https://help.workable.com/hc/en-us/articles/115012771647-Using-the-Workable-API-to-create-a-careers-page and https://workable.readme.io/reference/jobs .
+
+#### Classification guidance
+- **Documented API/feed route (subject to endpoint test and source-specific terms):** Arbeitnow, Jobicy, Remotive, Remote OK, Himalayas (own-site display only; no onward syndication), Sweden Platsbanken/JobStream, Sweden JobAd Links, Germany Karriere.NRW Open.NRW, Spain ECYL, USAJOBS (registered API key), Greenhouse/Lever/Ashby employer-board APIs, We Work Remotely RSS (attribution required), SmartRecruiters public Posting API (per company).
+- **Official application/careers pages only until a permitted feed is established:** Accor, Marriott, Hilton and other employer pages without a validated public feed for this project. A public ATS page alone is not a global republication licence.
+- **Approval, credentials, contract or partner onboarding required:** Canada Job Bank, France Travail, Denmark STAR Jobnet, Finland Job Market Finland, Norway NAV private JWT feed, Adzuna commercial ongoing use, Careerjet paid Job Data API, Jooble publisher program, Reed API credentials, WhatJobs/ZipRecruiter publisher programs, Japan Hello Work approved service organizations, EURES access/redistribution route, Workable account tokens, employer-specific boards where reuse permission is not documented.
+- **Unavailable/restricted for current project absent a formal route:** any endpoint requiring bypass of CAPTCHA, login, bot controls, rate limits, or terms; do not use unofficial mirrors. Belgium VDAB remains unapproved for this project pending written access/terms clarification, not a claim that the service itself is prohibited.
+
+#### Outstanding blockers
+- Inspect all 67 discovery rows and 31 approval_required rows individually; the registry's status is not proof of a legal or technical integration.
+- Recheck the 253 stored `not_found` apply links and 101 other/unset link states using low-rate checks; do not bulk delete.
+- Resolve missing country for 540 rows and missing publisher date for 1,246 rows using source data only; do not infer country or date from employer/name or ingestion time.
+- Review duplicate identity using stable source IDs and canonical URLs before changing records.
+- Run authorized authenticated end-to-end website search with a valid JWT; none was available in this run.
+- Security review of `verify_jwt=false` remains required before changing deployment/auth configuration. No JWT, user credentials, or service secrets were requested or exposed.
+- No source registry rows, jobs, users, quotas, subscriptions, or function code were modified in this run.
+
+Audit timestamp: **2026-12-15 15:08 Africa/Cairo**. This addendum contains a read-only Supabase audit, a complete GitHub/deployed-code equality check, one successful Remote OK public API payload check, and documented-only findings for endpoints that could not be fetched.

@@ -1439,3 +1439,43 @@ These findings are documentary research only; they do not claim a fresh HTTP sta
 - No source registry rows, jobs, users, quotas, subscriptions, or function code were modified in this run.
 
 Audit timestamp: **2026-12-15 15:08 Africa/Cairo**. This addendum contains a read-only Supabase audit, a complete GitHub/deployed-code equality check, one successful Remote OK public API payload check, and documented-only findings for endpoints that could not be fetched.
+
+### Automation audit — 2026-12-16 15:51 Africa/Cairo
+
+#### Repository / production verification
+- Read the complete GitHub default-branch `supabase/functions/smooth-endpoint/index.ts` (55,726 characters; blob SHA `720cdcd786515f7a83b083291e28eff78bb95ad8`) and retrieved the complete deployed Edge Function file.
+- Supabase reports `smooth-endpoint` ACTIVE v158, `verify_jwt=false`, deployed SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- Exact full-text comparison performed in this run: **MATCH** (55726 GitHub characters; 55726 deployed characters).
+- No code deployment or production setting change was performed.
+
+#### Read-only Supabase snapshot — 2026-12-16
+- Project status: `ACTIVE_HEALTHY` (region eu-west-1).
+- `public.job_sources`: 110 rows. Enabled: 12 (6 active government/aggregator records + 6 connected public API records); disabled: 98 (31 approval_required, 67 discovery). Only 2 records have `last_sync_at`; 108 have none. The two recorded sync counts remain Sweden Platsbanken 49 and USAJOBS 21, dated 2026-12-03. Registry status is not proof of a current successful sync.
+- Correct schema fields confirmed: `sync_status`, `source_class`, `is_enabled`, `last_sync_at`, `last_sync_count` (not `status`/`enabled`). An initial read-only aggregate used incorrect column names and returned PostgreSQL 42703; it made no changes and was immediately corrected.
+- `public.jobs` current aggregate: 2,593 active jobs across 18 source names; 540 missing country; 1,246 missing `source_published_at`; 1,042 marked remote; 2,239 apply links stored as reachable; 246 not_found; 108 other/unset link states. These are stored checker values, not a live audit of every link.
+- Source-level active counts and quality metrics are recorded in the preceding 2026-12-15 table; this run confirmed the aggregate totals independently.
+
+#### Endpoint test performed — Arbeitnow
+- Opened the official public endpoint `https://www.arbeitnow.com/api/job-board-api` in this run. The inspection service identified `application/json`, returned a non-empty top-level `data` array, and exposed real vacancy records with `slug`, `company_name`, `title`, `description`, `location`, `remote`, `tags`, `job_types`, `created_at`, and canonical listing `url` values on `www.arbeitnow.com/jobs/...`.
+- Sampled actual listing records including Germany-based roles and an explicitly remote Europe-based role. The listing URL is the original source destination and must be retained.
+- Limitation: the web inspection response did not expose the numeric HTTP status or response headers. Therefore this is a successful content/schema/sample-listing inspection, **not** a strict HTTP-status-verified pass under this audit's acceptance rule. No total feed count is claimed. Source page: https://www.arbeitnow.com/api/job-board-api .
+- Additional current endpoint attempts: Jobicy, Remotive, Karriere.NRW, ECYL and We Work Remotely feed were inaccessible through this inspection channel. This is a tooling/access limitation, not proof that those services are offline. No success is claimed for them in this run. Sweden JobAd Links root was readable as an empty documentation/root response only; no jobs payload was validated.
+
+#### Current implementation review
+- Production direct search tasks remain: stored-job RPC, Remotive, Arbeitnow, Jobicy, conditional JSearch, and conditional USAJOBS. Other registered sources are not direct adapters in this function; their presence in the registry or jobs table does not prove a live ingestion path.
+- Stored-job search uses `Promise.all` for its RPC page/alias requests and throws if any RPC request fails; the external source tasks are isolated with top-level `Promise.allSettled`. Thus a stored-RPC subrequest failure can fail the stored adapter as a whole, while external adapters remain independently settled.
+- Existing per-instance fetch controls remain 4 concurrent external requests, 8 MiB response cap and 10-second timeout. The concurrency cap is not globally coordinated across Edge Function instances.
+- Stored search maps RPC `created_at` (which the previously inspected RPC definition aliases from `source_published_at`) to `posted_at`. Do not substitute ingestion timestamps. The genuine remaining freshness issue is 1,246 active rows with no original source publication timestamp.
+- Deduplication currently uses normalized title + company + country/location. This can collapse distinct requisitions with identical labels or fail to unify the same requisition where location strings differ; source IDs/canonical URLs should be preferred in a future reviewed change. No dedupe logic was changed.
+- Missing country, language and remote eligibility must remain unknown unless the source supplies reliable fields; do not infer them from employer headquarters or generic remote wording.
+
+#### Classification and outstanding work
+- Documented API/feed route (terms and individual test still required): existing public aggregators and government datasets described in the inventory; Sweden JobStream is a transport for the existing Platsbanken identity, not a new provider; Greenhouse/Lever/Ashby/SmartRecruiters remain employer-board-specific, not global feeds.
+- Official career/application links only: Accor, Marriott, Hilton and employer pages for which a permitted feed has not been established.
+- Approval/credentials/contract required: Canada Job Bank partnership, France Travail, Denmark Jobnet, Adzuna commercial licence, Careerjet paid data API, Workable employer token, and other provider/board-specific approval cases in the registry.
+- Unavailable/restricted: unknown discovery candidates until individually resolved; no CAPTCHA/login/rate-limit bypass, undocumented private endpoint, or reuse contrary to provider terms.
+- Still incomplete: individual review of 67 discovery + 31 approval_required rows; strict HTTP-status/header/body-size/latency checks for each candidate; revalidation of 246 not_found + 108 other/unset apply links; duplicate audit by stable source ID/canonical URL; country/language/remote/expiry verification; authenticated end-to-end search test with authorized JWT.
+- `verify_jwt=false` remains a security-review blocker. No valid user JWT was available; no credentials were requested or exposed.
+- No source/job/user/quota/subscription data changed. No source was enabled or disabled. No database write and no deployment occurred.
+
+Audit timestamp: **2026-12-16 15:51 Africa/Cairo**. Documentation-only change.

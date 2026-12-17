@@ -1479,3 +1479,105 @@ Audit timestamp: **2026-12-15 15:08 Africa/Cairo**. This addendum contains a rea
 - No source/job/user/quota/subscription data changed. No source was enabled or disabled. No database write and no deployment occurred.
 
 Audit timestamp: **2026-12-16 15:51 Africa/Cairo**. Documentation-only change.
+
+### Automation audit — 2026-12-17 15:26 Africa/Cairo
+
+#### Live repository / production verification
+- Re-read complete GitHub `supabase/functions/smooth-endpoint/index.ts` and retrieved complete deployed `smooth-endpoint`.
+- GitHub: 55,726 characters; blob SHA `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Supabase: ACTIVE v158; deployed file 55,726 characters; exact full-text match: **true**.
+- Deployment metadata: `verify_jwt=false`; deployed SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No deployment, setting, database, source, or job changes.
+
+#### Current registry inventory — read-only, 2026-12-17
+110 rows: 6 active + 6 connected (all 12 enabled); 31 approval_required disabled; 67 discovery disabled. Only 2 rows have `last_sync_at`; 108 have none. The two recorded syncs remain Platsbanken (49) and USAJOBS (21), dated 2026-12-03.
+
+**Active (6):**
+- Germany Karriere.NRW Open Data — Germany / North Rhine-Westphalia; Open.NRW JSON search/detail API; DL-DE-BY-2.0 attribution/modification note; no fresh payload test this run.
+- JSearch - OpenWeb Ninja — country-scoped commercial API; requires `JSEARCH_API_KEY`; no fresh provider response test this run.
+- Spain ECYL Open Vacancies — Castilla y León, Spain; Opendatasoft Explore API; CC BY 4.0 ES; prior registry note records HTTP 200, not repeated now.
+- Sweden JobAd Links — Sweden; JobTech public API, CC0; no fresh payload test this run.
+- Sweden Platsbanken — Sweden; official JobSearch API; JobStream v2 is overlapping snapshot/stream transport for same job identity, not a separate provider; prior 2026-12-04 stream check recorded 200 / 18 records.
+- United States USAJOBS — US federal jobs; registered API credentials required; last recorded sync 2026-12-03.
+
+**Connected (6):**
+- Arbeitnow — public JSON job-board API; multi-country, Germany-heavy.
+- Himalayas — public remote-job API; own-site display terms and original applicationLink/attribution restrictions apply.
+- Jobicy — public jobs API; cursor pagination, source credit and original Jobicy listing URL required.
+- Lever - Spotify — employer-specific public Lever postings API.
+- Remote OK — public JSON API; follow link and visible source credit required; no logo without written permission.
+- YubHub — registry calls it a public API, but exact endpoint/reuse terms still not sufficiently evidenced.
+
+**Approval required (31):** Accor Careers; Adzuna API; Ashby - Constructor; Ashby - Deepgram; Ashby - Goodie AI; Ashby - Hire Hangar; Ashby - Hostinger; Ashby - Linear; Ashby - n8n; Ashby - Perchwell; Ashby - Reflow; Ashby - Take In; Ashby - Vetcove; Canada Job Bank; Careerjet Job Data API; Denmark Jobnet JobannonceService; EURES - European Job Mobility Portal; Fantastic.jobs API; Finland Job Market Finland; France Travail; Greenhouse - Stripe; Hilton Careers; Japan Hello Work Internet Service; Jooble API; Marriott Careers; Norway Arbeidsplassen NAV; Reed API; Spain Empléate; TheirStack API; WhatJobs Publisher/Affiliate; ZipRecruiter Publisher.
+
+**Discovery (67; not validated/approved):** Abu Dhabi Government Jobs; Ashby Public Job Posting API (Employer Boards); Australia APS Jobs; Austria AMS Jobroom; Belgium Actiris; Belgium Le Forem; Belgium VDAB; Brazil SINE - Emprega Brasil; Bulgaria Employment Agency; Chile Bolsa Nacional de Empleo; Chile Empleos Públicos; Colombia Servicio Público de Empleo; Croatia HZZ Burza rada; Czechia Labour Office; Czechia MPSV Open Vacancies; Denmark Jobnet; Dubai Careers; Egypt Government Jobs Portal - CAOA; Egypt Ministry of Labour - Egyptian Work Platform; Estonia Töötukassa; Findwork API; Freehire Commercial Jobs API; Germany Bundesagentur für Arbeit Jobsuche; Greece DYPA; Iceland Directorate of Labour; India National Career Service; Indonesia Karirhub SIAPkerja; Ireland JobsIreland; Italy Cliclavoro; Jobiba Public Jobs API; Latvia State Employment Agency; Lets Employ SourceTracker oJobPub; Lever Public Postings API; Lithuania Užimtumo tarnyba; Luxembourg ADEM; Malaysia MYFutureJobs; Mexico Servicio Nacional de Empleo - Portal del Empleo; Netherlands Werk.nl; New Zealand Government Jobs; New Zealand Work and Income Jobs; NHS Jobs (England & Wales); Pakistan Overseas Employment Corporation; Peru Empleos Perú; Philippines PhilJobNet; Poland ePraca; Portugal IEFP Online; Romania ANOFM; Rwanda Civil Service Recruitment Portal; Saudi Arabia Jadarat; Singapore MyCareersFuture; Slovakia Employment Services; Slovenia Employment Service; South Africa Department of Employment and Labour Vacancies; South Africa DPSA Vacancy Circular; South Korea Work24; Spain Feina Activa SOC; Switzerland Federal Jobs Portal; The Muse API; Türkiye İŞKUR; UAE Federal Government Jobs - iRecruitment; UK Civil Service Jobs; UK DfE Teaching Vacancies; UK Find a Job; US DOL SeasonalJobs Feeds; Vietnam National Employment Exchange; Workcamino Data Sources; Workforce Australia.
+
+The full registry's `source_url`, `terms_url`, country code, integration method, and review-note fields remain the row-level source of truth. A NULL country code is unknown, not a basis for guessing. Administrative state is not proof of API health or reuse rights.
+
+#### Fresh public endpoint payload inspection — 2026-12-17
+Three public endpoints were opened by the web inspection service and returned parseable, non-empty JSON. The inspection interface does not expose numeric HTTP status or response headers; therefore these are **payload/schema observed only**, not strict 2xx acceptance passes.
+
+1. **Remote OK** — https://remoteok.com/api
+   - `application/json`; non-empty top-level array.
+   - Sample records contain `id`, `date`, `company`, `position`, `location`, `description`, `apply_url`, `url`; sampled posting date includes 2026-12-16.
+   - Canonical application/listing URL points to Remote OK job page. Embedded terms require a follow link and visible source credit; logo requires written permission.
+   - No full-feed count or all-record link validation.
+
+2. **Arbeitnow** — https://www.arbeitnow.com/api/job-board-api
+   - `application/json`; non-empty top-level `data` array.
+   - Sample fields: `slug`, `company_name`, `title`, `description`, `location`, `remote`, `tags`, `job_types`, `created_at`, canonical `url` on `www.arbeitnow.com/jobs/...`.
+   - Sampled German roles and explicit remote metadata. Keep original Arbeitnow listing URL; do not infer employer application URLs.
+   - No total feed count or all-record URL check.
+
+3. **Jobicy** — https://jobicy.com/api/jobs
+   - `application/json`; `jobCount=100`, 100 records in `jobs`, `hasMore=true`, and `nextCursor` present.
+   - Sample fields: `id`, `url`, `jobTitle`, `companyName`, `jobGeo`, `jobType`, `jobLevel`, `jobDescription`, `pubDate`, `expiryDate`, salary fields.
+   - Feed `lastUpdate=2026-12-17T10:20:27Z`. Official response notice requires Jobicy credit/direct link and apply actions to original feed URL; preserve `url`. Only first page sampled; no pagination request made.
+
+**Strict acceptance limitation:** no numeric HTTP status/headers were visible, so none of these three is marked as a fully passed endpoint under the requested HTTP 2xx + schema + jobs + original apply-link gate. Do not mark a source fully successful based on the content inspection alone.
+
+**Remotive** — https://remotive.com/api/remote-jobs could not be opened by the inspection service in this run. This is not proof of outage; no current job count or success is claimed.
+
+#### Stored jobs — corrected schema query, 2026-12-17
+The actual `public.jobs` fields are `source_name`, `status`, `source_published_at`, `apply_url`, and `apply_link_status`. An exploratory read using non-existent `source` returned PostgreSQL 42703; no data changed. Corrected results:
+
+| Source | Active | Missing source date | Missing apply URL | Stored reachable | Stored not_found |
+|---|---:|---:|---:|---:|---:|
+| Arbeitnow | 1,233 | 1,143 | 0 | 1,069 | 164 |
+| Jobicy | 452 | 0 | 0 | 378 | 74 |
+| Himalayas | 375 | 0 | 0 | 309 | 0 |
+| Sweden JobAd Links | 116 | 0 | 0 | 114 | 0 |
+| YubHub | 78 | 78 | 0 | 67 | 1 |
+| Sweden Platsbanken | 77 | 0 | 0 | 57 | 7 |
+| USAJOBS | 63 | 0 | 0 | 63 | 0 |
+| Marriott Careers | 54 | 0 | 0 | 54 | 0 |
+| Remote OK | 40 | 0 | 0 | 40 | 0 |
+| Hilton Careers | 29 | 0 | 0 | 29 | 0 |
+| Lever - Spotify | 25 | 0 | 0 | 20 | 5 |
+| Accor Careers | 25 | 25 | 0 | 23 | 2 |
+| Germany Karriere.NRW Open Data | 9 | 0 | 0 | 6 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 0 | 0 | 4 | 0 |
+| Ashby - Deepgram | 3 | 0 | 0 | 3 | 0 |
+| Ashby - Vetcove | 2 | 0 | 0 | 2 | 0 |
+| Ashby - Goodie AI | 1 | 0 | 0 | 1 | 0 |
+
+Totals: 2,593 active jobs; 1,246 missing original publication date; 0 missing apply_url in this grouped query. Stored link states: 2,239 reachable, 253 not_found, 101 other/unset. These are stored checker states, not live rechecks. Earlier snapshot records 540 missing country; no country/date was inferred. Language and remote eligibility were not revalidated across all jobs.
+
+#### Code and safety review
+- Direct search tasks in current v158 remain stored RPC, Remotive, Arbeitnow, Jobicy, conditional JSearch, conditional USAJOBS. Other registry rows are not direct adapters in this handler.
+- Fetch controls: per-instance concurrency 4, response cap 8 MiB, timeout 10 seconds; top-level `Promise.allSettled` isolates source tasks. This is not a global distributed concurrency cap.
+- Stored adapter uses `Promise.all` for internal RPC page/alias requests; one subrequest failure can fail that stored adapter while other top-level sources remain isolated.
+- Deduplication relies on normalized title/company/country-or-location rather than always preferring provider stable ID/canonical URL. No destructive dedupe performed.
+- RPC maps `source_published_at` through its `created_at` alias. Remaining data issue is null publisher dates on 1,246 active rows; do not substitute ingestion timestamps.
+- `verify_jwt=false` remains a security-review blocker. No authorized JWT was available for authenticated end-to-end search test.
+
+#### Outstanding completion gates
+- 67 Discovery + 31 Approval Required are named above, but each still needs official URL/terms review and test or written approval evidence.
+- Need a controlled HTTP test environment exposing numeric status, headers, latency, body size, schema, non-empty jobs, and canonical apply URLs for each candidate.
+- Recheck 253 stored not_found + 101 other/unset links conservatively; do not auto-delete.
+- Resolve missing country/date from source payload only; verify language, remote eligibility, expiry, and duplicate identity by provider ID/canonical URL.
+- Obtain authorized JWT and complete security review before auth/config changes or deployment.
+- No source/job/user/quota/subscription records or function code were changed. No deployment occurred.
+
+Audit timestamp: **2026-12-17 15:26 Africa/Cairo**. Three payload/schema inspections completed; strict numeric HTTP 2xx proof remains unavailable in this inspection channel.

@@ -1592,3 +1592,60 @@ Country codes were read directly from each `job_sources` row. `unspecified` mean
 - **Discovery with country codes:** Abu Dhabi Government Jobs [AE]; Australia APS Jobs [AU]; Austria AMS Jobroom [AT]; Belgium Actiris [BE]; Belgium Le Forem [BE]; Belgium VDAB [BE]; Brazil SINE - Emprega Brasil [BR]; Bulgaria Employment Agency [BG]; Chile Bolsa Nacional de Empleo [CL]; Chile Empleos Públicos [CL]; Colombia Servicio Público de Empleo [CO]; Croatia HZZ Burza rada [HR]; Czechia Labour Office [CZ]; Denmark Jobnet [DK]; Dubai Careers [AE]; Egypt Government Jobs Portal - CAOA [EG]; Egypt Ministry of Labour - Egyptian Work Platform [EG]; Estonia Töötukassa [EE]; Germany Bundesagentur für Arbeit Jobsuche [DE]; Greece DYPA [GR]; Iceland Directorate of Labour [IS]; India National Career Service [IN]; Indonesia Karirhub SIAPkerja [ID]; Ireland JobsIreland [IE]; Italy Cliclavoro [IT]; Latvia State Employment Agency [LV]; Lithuania Užimtumo tarnyba [LT]; Luxembourg ADEM [LU]; Malaysia MYFutureJobs [MY]; Mexico Servicio Nacional de Empleo - Portal del Empleo [MX]; Netherlands Werk.nl [NL]; New Zealand Government Jobs [NZ]; New Zealand Work and Income Jobs [NZ]; Pakistan Overseas Employment Corporation [PK]; Peru Empleos Perú [PE]; Philippines PhilJobNet [PH]; Poland ePraca [PL]; Portugal IEFP Online [PT]; Romania ANOFM [RO]; Rwanda Civil Service Recruitment Portal [RW]; Saudi Arabia Jadarat [SA]; Singapore MyCareersFuture [SG]; Slovakia Employment Services [SK]; Slovenia Employment Service [SI]; South Africa Department of Employment and Labour Vacancies [ZA]; South Africa DPSA Vacancy Circular [ZA]; South Korea Work24 [KR]; Switzerland Federal Jobs Portal [CH]; Türkiye İŞKUR [TR]; UAE Federal Government Jobs - iRecruitment [AE]; UK Find a Job [GB]; Vietnam National Employment Exchange [VN]; Workforce Australia [AU].
 - **Discovery with NULL country_code:** Ashby Public Job Posting API (Employer Boards); Czechia MPSV Open Vacancies; Findwork API; Freehire Commercial Jobs API; Jobiba Public Jobs API; Lets Employ SourceTracker oJobPub; Lever Public Postings API; NHS Jobs (England & Wales); Spain Feina Activa SOC; The Muse API; UK Civil Service Jobs; UK DfE Teaching Vacancies; US DOL SeasonalJobs Feeds; Workcamino Data Sources. Confirm scope from official metadata before mapping a country.
 - No country code was filled or modified in the database during this audit.
+
+
+#### Scheduled audit — 2026-12-18 15:39 Africa/Cairo
+
+**Repository / production verification**
+- Re-read the complete GitHub file `supabase/functions/smooth-endpoint/index.ts` and the complete deployed `smooth-endpoint` entrypoint.
+- Production metadata: version 158; `verify_jwt=false`; deployed entrypoint SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- GitHub blob SHA remains `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Both decoded source contents are 55,726 characters and compare byte-for-byte equal (`exact_match=true`). No function deployment or source-code edit was made.
+
+**Current registry completeness — read-only SQL**
+- `public.job_sources`: 110 rows; 12 enabled; 98 disabled; 108 rows have no `last_sync_at`.
+- By status:
+  - active: 6 rows; 0 missing source URL; 2 missing terms URL; 3 country codes unspecified; 0 missing integration method.
+  - connected: 6 rows; 4 missing source URL; 0 missing terms URL; 6 country codes unspecified; 0 missing integration method.
+  - approval_required: 31 rows; 0 missing source URL; 18 missing terms URL; 25 country codes unspecified; 1 missing integration method.
+  - discovery: 67 rows; 0 missing source URL; 52 missing terms URL; 14 country codes unspecified; 0 missing integration method.
+- These are metadata completeness gaps, not evidence that the respective sites are unavailable or legally prohibited. The connected records with no source URL and the 72 rows with no terms URL require official URL/terms research before integration approval.
+
+**Current jobs snapshot — read-only SQL**
+- 2,593 active rows; 1,246 have no `source_published_at`; 540 have no country; none has a blank `apply_url`.
+- Current stored apply-link states: reachable 2,151; not_found 338; redirected 100; access_blocked 2; check_error 2. These are stored checker outcomes, not live rechecks in this run.
+- No active row had `last_seen_at` older than 30 days at query time. This does not prove that every posting remains open; provider status checks or official pages are still required.
+- Earlier grouped source-level values remain a historical snapshot; the current global apply-link counts above supersede the previous 253 not_found figure. No records were edited or deleted.
+
+**Public endpoint test — Jobicy unified API**
+- Opened `https://jobicy.com/api/jobs` on 2026-12-18. The response explicitly contains `statusCode: 200` and `success: true`; `jobCount=100`, `jobs` contains 100 records, `hasMore=true`, and `nextCursor` is present.
+- Sample records contain stable `id`, canonical `url`, title, employer, geo, `pubDate`, and `expiryDate`. The response notice instructs integrators to credit Jobicy and direct apply actions to the original Jobicy URL.
+- Official current documentation: https://jobicy.com/jobs-rss-feed . Public listings require no API key; direct ATS application URLs are optional commercial access and may incur USD 0.01 per returned job when available. Do not enable that paid path without explicit budget approval. Public polling must not exceed one request per second per IP and a new automated sync pass must not start more frequently than hourly; honor HTTP 429 Retry-After.
+- **Strict result:** Jobicy unified endpoint passed HTTP 200 + non-empty schema/jobs + canonical Jobicy listing URL checks. This is a pass for the tested `/api/jobs` endpoint only. Current production adapter still calls the documented legacy `/api/v2/remote-jobs`; it was not switched or re-tested here. The official documentation states the legacy endpoint remains supported, so no change was necessary.
+
+**Other public endpoint observations**
+- Remote OK `https://remoteok.com/api`: opened as `application/json`, non-empty array; records include `id`, date, company, position, `apply_url` and canonical job URL. The response embeds mandatory followed link/source-credit terms and prohibits logo use without written permission. The inspection response did not expose a numeric HTTP status, so it is not a strict 2xx pass.
+- Arbeitnow `https://www.arbeitnow.com/api/job-board-api`: opened as `application/json`, non-empty `data` array with company/title/location/remote/created_at/canonical job URL. Official terms require a link back to Arbeitnow and reserve the right to revoke API permission. The inspection response did not expose numeric HTTP status; not a strict 2xx pass.
+- Jobicy documentation and current endpoint were reviewed independently. No pagination traversal was performed; only the first 100-job page was sampled.
+
+**USAJOBS access/legal clarification**
+- Current official developer docs state the Search API requires an API key obtained through an access request, plus the registered User-Agent/email and Authorization-Key headers: https://developer.usajobs.gov/guides/authentication and https://developer.usajobs.gov/api-reference/job-apis .
+- Current Terms describe public announcement data as openly reusable for lawful commercial/noncommercial use, while API access itself remains credentialed and subject to the registered consumer's terms, rate limits and anti-circumvention rules: https://developer.usajobs.gov/guides/terms-of-service .
+- Existing production adapter correctly skips USAJOBS when required secrets are absent. No API key was read, displayed, changed, or requested in this run. Confirm that the project's current credential registration covers Global Career AI's actual use before treating this source as production-verified.
+
+**Code review — no changes**
+- The handler's live source task list remains: stored RPC, Remotive, Arbeitnow, Jobicy, conditional JSearch, conditional USAJOBS. Registry presence does not mean a source has a direct adapter in this function.
+- `fetchStoredJobs` fans out internal RPC calls with `Promise.all`; one rejected RPC can fail the stored adapter. The outer `Promise.allSettled` continues to isolate that adapter from external source tasks.
+- `deduplicateJobs` keys on normalized title/company/country-or-location; it does not prioritize provider ID or canonical URL. Do not delete duplicates until a provider-ID-aware reconciliation is tested.
+- `source_published_at` is aliased to `created_at` by the search RPC; missing source dates must remain unknown and must not be replaced with ingestion time.
+- CORS Origin allowlisting is not user authentication. `verify_jwt=false` remains a security review blocker for the service-role-backed public handler. No auth setting was changed because a complete client compatibility test and authorized JWT were unavailable.
+
+**Outstanding gates**
+1. Fill/verify official `terms_url` metadata for the 72 rows missing it; resolve the 4 connected rows missing `source_url` before relying on them.
+2. Obtain and document provider credentials/registration scope where required (notably USAJOBS); do not put secrets in GitHub or this audit.
+3. Test each candidate from a controlled runner that records numeric HTTP status, headers, latency, body bytes, schema, job count and canonical application destination.
+4. Reconcile 338 stored `not_found`, 100 redirected, 2 blocked and 2 check_error records with a cautious bounded recheck; do not auto-delete.
+5. Resolve the 540 missing countries and 1,246 missing publication dates only from source payloads or verified official pages; revalidate language, remote eligibility and expiry.
+6. Obtain an authorized JWT and complete the auth/security review before changing the public function configuration or deploying.
+
+No source registry rows, jobs, users, quotas, subscriptions, credentials, or production function code were changed. No deployment occurred.

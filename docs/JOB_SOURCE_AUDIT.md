@@ -1649,3 +1649,10 @@ Country codes were read directly from each `job_sources` row. `unspecified` mean
 6. Obtain an authorized JWT and complete the auth/security review before changing the public function configuration or deploying.
 
 No source registry rows, jobs, users, quotas, subscriptions, credentials, or production function code were changed. No deployment occurred.
+
+
+#### Supabase security advisor — 2026-12-18 15:39 Africa/Cairo
+- Ran the Supabase Security Issues check (complete). It reports one warning for anonymous execution of SECURITY DEFINER function `public.search_jobs_unified(...)`, and 15 warnings for SECURITY DEFINER functions executable by the authenticated role (including search_jobs_unified and employer/contact/quota functions). It also reports leaked-password protection disabled.
+- This is a real security review item, not proof of data exposure by itself; function bodies and intended grants must be reviewed before changing EXECUTE privileges. No grants, function definitions, Auth settings, or user data were changed.
+- Remediation guidance: https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable and https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable .
+- Because the handler uses service-role credentials and is configured with `verify_jwt=false`, do not broaden the public entrypoint or deploy a source-adapter change until the endpoint authentication design and SECURITY DEFINER grants are reviewed together.

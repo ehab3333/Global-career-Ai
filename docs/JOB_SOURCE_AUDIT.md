@@ -1656,3 +1656,81 @@ No source registry rows, jobs, users, quotas, subscriptions, credentials, or pro
 - This is a real security review item, not proof of data exposure by itself; function bodies and intended grants must be reviewed before changing EXECUTE privileges. No grants, function definitions, Auth settings, or user data were changed.
 - Remediation guidance: https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable and https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable .
 - Because the handler uses service-role credentials and is configured with `verify_jwt=false`, do not broaden the public entrypoint or deploy a source-adapter change until the endpoint authentication design and SECURITY DEFINER grants are reviewed together.
+
+
+
+# Scheduled audit update — 2026-12-19 15:46 Africa/Cairo
+
+## Direct repository and production re-check
+
+- Read the complete default-branch file `supabase/functions/smooth-endpoint/index.ts` from GitHub: **55,726 characters**, blob SHA `720cdcd786515f7a83b083291e28eff78bb95ad8`.
+- Retrieved the deployed Supabase Edge Function `smooth-endpoint`: **ACTIVE, version 158, verify_jwt=false**; deployed SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- Compared the complete deployed `index.ts` text with the complete GitHub file: **EXACT MATCH**. No code or deployment setting was changed.
+- Current project inventory lists 14 active Edge Functions. This audit concerns `smooth-endpoint`; other functions retain their independently reported JWT settings.
+
+## Live read-only registry recheck
+
+A direct read-only query of `public.job_sources` confirmed **110 rows**. Grouped current counts:
+
+| Registry status | Source class | Enabled | Rows | Missing terms URL | Missing country | Never synced | Missing source URL |
+|---|---|---:|---:|---:|---:|---:|---:|
+| active | official_government_portal | yes | 5 | 2 | 2 | 3 | 0 |
+| active | third_party_aggregator | yes | 1 | 0 | 1 | 1 | 0 |
+| connected | public_job_api | yes | 6 | 0 | 6 | 6 | 4 |
+| approval_required | employer_career_site | no | 11 | 10 | 11 | 11 | 0 |
+| approval_required | public_job_api | no | 1 | 0 | 1 | 1 | 0 |
+| approval_required | third_party_aggregator | no | 1 | 0 | 1 | 1 | 0 |
+| approval_required | unknown | no | 18 | 8 | 12 | 18 | 0 |
+| discovery | third_party_aggregator | no | 1 | 0 | 1 | 1 | 0 |
+| discovery | unknown | no | 66 | 52 | 13 | 66 | 0 |
+
+Totals: **12 enabled**, **6 connected**, **31 approval_required**, **67 discovery**. Across all 110 records, **72 lack terms_url**, **48 lack country_code**, **108 lack last_sync_at**, and **4 connected records lack source_url**. A status label is not proof of a working integration or a reuse licence.
+
+## Current active-job data quality snapshot
+
+A fresh read-only aggregate over `public.jobs` (where `status='active'`) returned:
+
+| Metric | Current count |
+|---|---:|
+| Active jobs | 2,593 |
+| Missing source_published_at | 1,246 |
+| Missing country | 540 |
+| Missing apply_url | 0 |
+| Stored apply-link status reachable | 2,060 |
+| Stored apply-link status not_found | 392 |
+| Stored apply-link status redirected | 133 |
+
+These are stored database values, not a new live HTTP check of all apply links. The apply-link status counts shown here do not cover every possible status value. Do not delete jobs based only on these status fields.
+
+## Current production code review findings
+
+The complete deployed code was retrieved and compared. The current search path calls stored Supabase search, Remotive, Arbeitnow, Jobicy, conditionally JSearch, and conditionally USAJOBS. It uses `Promise.allSettled` for external source isolation. The stored-search branch still uses `Promise.all` for its RPC page requests and throws if any one RPC request errors; this remains a failure-isolation improvement candidate. Deduplication currently keys on normalized title, company, and country/location rather than preferring source-native job ID and canonical URL. These are code-review findings only; no code was changed.
+
+## Security review status
+
+Supabase security issues currently report:
+
+- 1 warning: `public.search_jobs_unified(...)` is callable by `anon` as a SECURITY DEFINER function.
+- 15 warnings: SECURITY DEFINER functions callable by `authenticated`, including candidate/employer and job/AI quota-related RPCs.
+- 1 warning: leaked-password protection is disabled.
+
+These are findings requiring owner/security review, not proof of exploitation. No grants, function definitions, Auth settings, quotas, or user records were changed. `smooth-endpoint` remains `verify_jwt=false`; changing it without validating all callers and the function's own authorization model could break production or leave an unintended exposure.
+
+## Endpoint test limitations in this run
+
+- No new public job endpoint was promoted or enabled.
+- An independent direct HTTP probe from the available runtime could not resolve DNS (temporary name-resolution failure), so no new HTTP status, response schema, job count, or apply-link validation is claimed for this run.
+- Existing source documentation and historical endpoint observations above remain historical evidence only; they are not represented as tests performed on 2026-12-19.
+- A current end-to-end search invocation with an authorized JWT was not available. No authenticated website search pass is claimed.
+
+## Required next work
+
+1. Resolve the 4 connected records missing source_url and review the 72 missing terms URLs from official publisher documentation.
+2. Individually classify the 67 discovery and 31 approval_required rows; do not enable any row solely because a public URL exists.
+3. Run bounded HTTP probes from an approved network/runtime and record status, content type, schema validation, non-empty job count, canonical apply URL checks, and UTC timestamp for each source.
+4. Reconcile 540 missing country values and 1,246 missing source publication timestamps only from source-provided evidence.
+5. Recheck apply URLs in rate-limited batches; preserve redirects for review and do not equate a blocked/redirected link with a dead job.
+6. Review SECURITY DEFINER grants and the public Edge Function caller model with the project owner before any security-setting change.
+7. Add source-native ID/canonical URL deduplication and isolate stored RPC page failures only after regression tests.
+
+**Change log 2026-12-19:** documentation-only update. No source registry rows, job rows, user data, quotas, subscriptions, Edge Function code, or deployment settings were modified.

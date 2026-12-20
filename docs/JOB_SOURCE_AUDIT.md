@@ -1734,3 +1734,102 @@ These are findings requiring owner/security review, not proof of exploitation. N
 7. Add source-native ID/canonical URL deduplication and isolate stored RPC page failures only after regression tests.
 
 **Change log 2026-12-19:** documentation-only update. No source registry rows, job rows, user data, quotas, subscriptions, Edge Function code, or deployment settings were modified.
+
+
+---
+
+# Current audit update — 2026-12-20 15:46 Africa/Cairo
+
+This section supersedes earlier dated snapshots above for the current registry, jobs table, and deployed function. Historical sections are retained for traceability; their counts and versions must not be treated as current.
+
+## Production and repository reconciliation
+
+- Supabase Edge Function `smooth-endpoint`: **version 158, ACTIVE**.
+- Deployment metadata: `verify_jwt=false`.
+- Read the complete deployed `index.ts` and complete default-branch GitHub file.
+- Deployed file length: **55,726 characters**; GitHub file length: **55,726 characters**.
+- Exact string comparison: **MATCH**.
+- GitHub blob SHA: `720cdcd786515f7a83b083291e28eff78bb95ad8`.
+- Supabase deployment SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No production function, setting, source record, job, user, quota, or subscription was changed.
+
+## Fresh read-only source registry snapshot
+
+The live `public.job_sources` table contains **110 records**:
+
+| sync_status | records | enabled | missing source_url | missing terms_url | missing country_code | never synced |
+|---|---:|---:|---:|---:|---:|---:|
+| active | 6 | 6 | 0 | 2 | 3 | 4 |
+| connected | 6 | 6 | 4 | 0 | 6 | 6 |
+| approval_required | 31 | 0 | 0 | 18 | 25 | 31 |
+| discovery | 67 | 0 | 0 | 52 | 14 | 67 |
+| **Total** | **110** | **12** | **4** | **72** | **48** | **108** |
+
+The six `active` records are Germany Karriere.NRW Open Data, JSearch - OpenWeb Ninja, Spain ECYL Open Vacancies, Sweden JobAd Links, Sweden Platsbanken, and United States USAJOBS. This administrative status is not a substitute for a fresh endpoint check. The six `connected` records are Arbeitnow, Himalayas, Jobicy, Lever - Spotify, Remote OK, and YubHub. Four of these connected records lack a registry `source_url`; their names/status do not prove that a complete, traceable adapter is operating.
+
+All 110 source names and their current metadata were read from the live registry during this run. The detailed inventory already present in this document remains the name-by-name register. Do not infer country codes from names: 48 records still have no `country_code` value.
+
+## Fresh active-job and apply-link snapshot
+
+Read-only query against `public.jobs` using the actual schema (`status='active'`; there is no `is_active` column) returned:
+
+| Metric | Current count |
+|---|---:|
+| Active jobs | 2,483 |
+| Active jobs with non-empty apply_url | 2,483 |
+| Active jobs missing country | 516 |
+| Active jobs missing original source publication date | 1,222 |
+| Active remote jobs | 956 |
+| Stored link state: reachable | 1,981 |
+| Stored link state: not_found | 360 |
+| Stored link state: redirected | 133 |
+
+These are database values and previously stored link-check states, **not** a fresh live HTTP recheck of 2,483 application URLs. A non-empty URL is not proof that the destination is still live, belongs to the employer/source, or accepts applications. Do not delete jobs or infer closure from a stored 404 without a controlled recheck.
+
+## Current code-path and resilience review
+
+The full v158 source confirms:
+
+- Direct search adapters in this function: stored Supabase jobs, Remotive, Arbeitnow, Jobicy, conditional JSearch, and conditional USAJOBS. Other registry entries (for example Sweden, ECYL, Karriere.NRW, ATS boards and hospitality career pages) must not be described as direct adapters in this function without tracing their separate ingestion path.
+- External source calls use `Promise.allSettled` for per-source failure isolation.
+- External fetches use a per-instance queue capped at **4 concurrent source fetches**.
+- External JSON response limit: **8 MiB**; request timeout: **10 seconds**; non-2xx responses throw; JSON parsing is validated.
+- The concurrency cap is process/instance-local, not a distributed project-wide rate limiter.
+- Stored-job RPC requests are created as a batch and awaited with `Promise.all`; an RPC error currently throws for the stored-source group. The number of internal RPC calls can grow with country candidates and role aliases. This path needs bounded concurrency and per-RPC failure isolation before it is expanded.
+- Duplicate suppression currently uses normalized title + company + country/location. It does not first prefer provider-native job ID or canonical source URL; this can merge distinct vacancies or miss duplicates. Improve only with regression tests and a source-native identity strategy.
+- Jobicy adapter in deployed code still calls the legacy `/api/v2/remote-jobs` path and expects its `jobs` response shape. Current Jobicy documentation promotes `/api/jobs` with cursor pagination and a seven-day publication window. Do not switch the adapter until the new endpoint is tested from an approved network and its field mapping, original URL semantics, expiry, cursor handling, attribution and request cadence are validated. Do not claim the current adapter uses the new endpoint.
+- No deployment or code modification was made.
+
+## Endpoint test results for this run
+
+A direct, low-volume attempt to open the Jobicy, Himalayas and Remotive JSON endpoints from the available runtime failed before HTTP with DNS resolution error `Temporary failure in name resolution`. Therefore this run has **no new HTTP status, payload count, schema pass, or apply-link pass** for those three endpoints. Web documentation/search results are not counted as endpoint tests. Previous dated endpoint checks remain historical and are not re-labelled as tests performed today.
+
+Fresh official documentation reviewed:
+
+- **Jobicy:** public REST API now documents `GET https://jobicy.com/api/jobs`, up to 100 per page with cursor pagination; recent listings have a seven-day window and three-hour publication delay. Public use in a product is permitted under its fair-use terms with visible attribution and preservation of the Jobicy listing URL; obey the documented polling limits and do not present listings as original postings. The code's legacy endpoint has not been migrated. Official docs: https://jobicy.com/jobs-rss-feed and https://github.com/Jobicy/remote-jobs-api. [Documentation reviewed 2026-12-20.]
+- **Himalayas:** official current API documentation says no key is required for the public API and own-site commercial display is allowed under API terms. Every Apply action must use `applicationLink` unchanged; visibly credit/link Himalayas; do not redistribute listings to third-party job boards, aggregators, Google Jobs/LinkedIn, feeds, or JobPosting structured data; remove expired listings. Public requests without a key have shared lower limits; optional key provides published rate limits. Official docs: https://himalayas.app/api and https://himalayas.app/docs/remote-jobs-api. [Reviewed 2026-12-20.]
+- **Remotive:** official API repository reiterates that each displayed job must link back to its Remotive URL and name Remotive as source; do not submit listings to third-party job websites; data is delayed 24 hours; limit polling to a few times daily (the docs advise max four times daily). Official source: https://github.com/remotive-com/remote-jobs-api. [Reviewed 2026-12-20.]
+- **USAJOBS:** official API requires registration and API credentials. The current terms describe public job data as openly reusable for lawful commercial/noncommercial use, while requiring API registration/credential handling and prohibiting false government endorsement. The current project record's missing `terms_url` should be corrected only after a reviewed official terms URL is added to the audit/register; no DB row was changed. Official docs: https://developer.usajobs.gov/apirequest/. [Reviewed 2026-12-20.]
+- **U.S. DOL SeasonalJobs:** the official feeds page explicitly invites third-party job-search sites/intermediaries to extract and index its public JSON feeds for advertising to U.S. workers. Feeds update daily and cover only the previous 20 days for H-2A job orders/applications and H-2B applications. This is a documented distribution route, but the feed payload, schema, canonical application/contact path and current job count were not tested in this run. Preserve H-2A/H-2B program and work-authorization context. Official docs: https://seasonaljobs.dol.gov/feeds and https://seasonaljobs.dol.gov/about. [Page last updated 2026-12-18, reviewed 2026-12-20.]
+- **France Travail:** official data.gouv service page says the job-offer API is restricted and access requests are reviewed before authorization. Keep in approval-required; do not use unofficial endpoints or scrape as a workaround. https://www.data.gouv.fr/dataservices/api-recherche-doffres-demploi. [Reviewed 2026-12-20.]
+
+## Legal/integration classification for the register
+
+Use these categories independently of the database's administrative `sync_status`:
+
+1. **Documented API/Feed (candidate; not automatically live-validated):** Arbeitnow, Jobicy, Himalayas, Remotive, Remote OK, Sweden JobAd Links/Platsbanken (official Swedish open-data/JobStream routes), Karriere.NRW Open.NRW, Spain ECYL open dataset, USAJOBS (API key registration), U.S. DOL SeasonalJobs (official public JSON feeds), JSearch/OpenWeb Ninja (commercial API key and provider terms), and employer-specific Lever/Ashby/Greenhouse public posting interfaces only where the specific board, application URL and reuse terms are documented. Each adapter still needs a current HTTP 2xx + schema + non-empty jobs + original apply/listing link test and source-specific legal review.
+2. **Official application destination only (no public reusable feed proven):** Accor Careers, Hilton Careers, Marriott Careers, and government/employer career portals where no documented public API/feed and reuse permission have been established. Link users to official vacancies; do not scrape or bulk ingest.
+3. **Approval/credentials/contract required:** France Travail; Canada Job Bank where partner access/terms apply; Adzuna beyond its evaluation allowance; Reed, Jooble, Careerjet, ZipRecruiter and other commercial publishers where an account, API key, affiliate/publisher approval or licence is required; employer-specific ATS feeds where the employer's permission/terms are not established; USAJOBS API credentials are required for technical access even though public data reuse is open.
+4. **Unverified / unavailable / prohibited workaround:** any discovery portal with no documented machine-readable interface or reuse permission; undocumented reverse-engineered endpoints; endpoints that require login/CAPTCHA or blocked access; and any attempt to bypass rate limits, authentication, or provider terms. A normal official careers page is not “prohibited”; it is simply a link-only destination unless a permitted feed is documented.
+
+This classification is a legal/technical research disposition, not a claim that every candidate in category 1 passed an endpoint test. Keep each source's country coverage explicit; remote jobs must retain actual location/time-zone/work-authorization restrictions, language must be taken from the source rather than guessed, and publication/expiry dates must not be synthesized.
+
+## Security and release blockers
+
+- Production `verify_jwt=false` remains unchanged. The function creates a service-role Supabase client. Review caller authentication, abuse/rate limiting, request validation, output exposure and service-role operations before changing this setting or expanding access.
+- A previous database security review recorded SECURITY DEFINER grants that require owner review. No permission changes were made in this run.
+- No authorized end-to-end JWT invocation was available; no authenticated website search test is claimed.
+- No endpoint could be HTTP-validated from the runtime in this run because DNS resolution failed. Do not mark Jobicy/Himalayas/Remotive as newly passed.
+- Required before declaring this register complete: per-source legal disposition for all 110 records; official terms URLs for missing records; trace each separate sync/ingestion function; perform low-rate HTTP tests from a permitted network; validate native job IDs, original apply links, expiry/removal, country, language and remote eligibility; add regression tests for bounded RPC concurrency and stable deduplication; obtain credentials/approvals where required.
+
+**Change log 2026-12-20:** documentation-only update. No source enabled/disabled, no job/user data changed, no quota/subscription changed, and no Edge Function deployment performed.

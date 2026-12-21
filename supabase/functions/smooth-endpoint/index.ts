@@ -1333,11 +1333,26 @@ Deno.serve(async (req: Request) => {
   const afterRemote = deduplicated.filter(job => !remoteOnly || job.is_remote === true);
   const afterCountry = afterRemote.filter(job => countryMatch(job, country));
   const afterExperience = afterCountry.filter(job => experienceMatch(job, experience));
+  const dateNow = Date.now();
+  const undatedOrInvalidDate = afterExperience.filter(job => {
+    const postedAt = job.posted_at ?? job.created_at ?? null;
+    return !postedAt || !Number.isFinite(Date.parse(String(postedAt)));
+  }).length;
+  const futureDated = afterExperience.filter(job => {
+    const postedAt = job.posted_at ?? job.created_at ?? null;
+    if (!postedAt) return false;
+    const timestamp = Date.parse(String(postedAt));
+    return Number.isFinite(timestamp) && timestamp > dateNow + 86_400_000;
+  }).length;
+  // A selected "posted within" window must not silently include jobs whose
+  // original publication date is missing, malformed, or implausibly in future.
   const afterDate = afterExperience.filter(job => {
     const postedAt = job.posted_at ?? job.created_at ?? null;
-    if (!postedAt) return true;
+    if (!postedAt) return false;
     const timestamp = Date.parse(String(postedAt));
-    return !Number.isFinite(timestamp) || timestamp >= cutoffTimestamp;
+    return Number.isFinite(timestamp) &&
+      timestamp >= cutoffTimestamp &&
+      timestamp <= dateNow + 86_400_000;
   });
   const ranked = afterDate.map(job => ({ ...job, _score: keyword ? keywordRelevance(job, keyword) : 1 }));
   const afterRelevance = ranked.filter(job => !keyword || job._score > 0);
@@ -1362,6 +1377,8 @@ Deno.serve(async (req: Request) => {
       after_remote: afterRemote.length,
       after_country: afterCountry.length,
       after_experience: afterExperience.length,
+      undated_or_invalid_date: undatedOrInvalidDate,
+      future_dated: futureDated,
       after_date: afterDate.length,
       after_relevance: afterRelevance.length,
       returned: filtered.length,

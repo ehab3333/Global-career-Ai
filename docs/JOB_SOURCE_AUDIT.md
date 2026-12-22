@@ -2051,3 +2051,16 @@ No permissions, auth settings, or policies were changed. Do not blanket-revoke w
 6. Fix the stored RPC failure isolation and dedup identity only after tests; do not deploy without full compatibility checks.
 
 **Change log 2026-12-22:** documentation-only update. No source status changed, no source enabled/disabled, no job inserted/deleted/updated, no user data changed, no quota/subscription changed, and no Edge Function deployment performed.
+
+
+### Verification correction — production source comparison (2026-12-22)
+
+A second structured read of the Supabase Edge Function response extracted the `files[].content` field (rather than comparing the connector's serialized wrapper). The actual comparison is **byte-for-byte exact**:
+
+- Supabase function version: `158`, status `ACTIVE`.
+- `verify_jwt=false`.
+- GitHub `index.ts`: 55,726 characters; blob SHA `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Supabase `index.ts`: 55,726 characters; exact string equality with GitHub.
+- Supabase-reported deployed SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+
+The initial comparison in this run selected the serialized connector wrapper rather than the extracted file body and therefore produced a false mismatch. That comparison is superseded by this corrected extraction and exact comparison. No deployment occurred.

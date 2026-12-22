@@ -1975,3 +1975,79 @@ Official references newly reviewed:
 9. Review each SECURITY DEFINER finding and the public Edge Function's service-role authorization model before any security-setting change or deployment.
 
 **Change log 2026-12-21:** documentation-only update. No source enabled/disabled, no job inserted/deleted, no user data changed, no quota/subscription changed, and no Edge Function deployment performed.
+
+
+## Audit update — 2026-12-22
+
+### Direct Supabase registry snapshot (read-only)
+
+Project: `wnmyermxwujdgfqmlngx`; table: `public.job_sources`. The current read-only aggregate returned:
+
+| Registry status | Rows | Enabled | Missing terms URL | Missing country code | Missing source URL | Never synced |
+|---|---:|---:|---:|---:|---:|---:|
+| active | 6 | 6 | 2 | 3 | 0 | 4 |
+| connected | 6 | 6 | 0 | 6 | 4 | 6 |
+| approval_required | 31 | 0 | 18 | 25 | 0 | 31 |
+| discovery | 67 | 0 | 52 | 14 | 0 | 67 |
+| **Total** | **110** | **12** | **72** | **48** | **4** | **108** |
+
+These are registry metadata states, not proof of a live successful integration. In particular, all six Connected rows have no recorded last sync; four have no source URL. Do not treat their status label as a verified feed connection.
+
+### Live public endpoint inspection
+
+| Source | Endpoint | Evidence observed | HTTP acceptance |
+|---|---|---|---|
+| Arbeitnow | https://www.arbeitnow.com/api/job-board-api | The endpoint opened as JSON; non-empty `data` array, with real titles, employer, location, created_at, remote flag and canonical listing URL. Example records include Berlin and Munich roles. | Numeric HTTP status not exposed by the inspection channel; **not fully accepted** |
+| Remote OK | https://remoteok.com/api | The endpoint opened as JSON; non-empty array. Job objects include id, date, company, position, location, apply_url and url. One observed role explicitly says “Remote in the United States”; preserve that geographic restriction. | Numeric HTTP status not exposed by the inspection channel; **not fully accepted** |
+| Jobicy | https://jobicy.com/api/jobs?count=3 | Direct open failed in this run. | Not tested / no success claimed |
+| Sweden JobStream | https://jobstream.api.jobtechdev.se/v2/snapshot | Direct snapshot request was inaccessible in this inspection channel. Official documentation confirms public JobStream, CC0, no API key or registration. | Not tested / no success claimed |
+
+A separate runtime request attempt from the container failed at DNS resolution for Arbeitnow, Remote OK and Jobicy. This is an environment limitation, not evidence that those providers are down. No ingestion was performed and no source was enabled.
+
+### Official terms and new classification evidence
+
+- **Sweden Arbetsförmedlingen JobStream / JobAd Links — documented public API/feed candidate.** Official JobStream documentation says the API provides current and historical Platsbanken ads, license CC0, public access, and no API key or registration. The official data-services catalogue lists JobStream and JobAd Links as CC0. This is stronger evidence for permitted reuse than a careers-page link, but the actual endpoint still needs a numeric 2xx + payload + canonical application-link test. References: https://data.arbetsformedlingen.se/dataservice/jobstream/ ; https://data.arbetsformedlingen.se/dataservice ; https://jobstream.api.jobtechdev.se/
+- **U.S. DOL SeasonalJobs — documented public JSON feed candidate.** Official feed page says third-party job-search sites may extract and index data to advertise to U.S. workers; three JSON feeds cover 790/790A, 9142A and 9142B, updated daily at midnight Eastern. The published window is the previous 20 days. The feed page shows last updated 2026-12-21. Endpoint payloads were not tested in this run. https://seasonaljobs.dol.gov/feeds
+- **Remote OK — public JSON/RSS candidate.** Official FAQ confirms free unauthenticated JSON and RSS feeds, requires credit and a direct link to each original job. The live JSON payload included the legal notice and original application/listing URLs. Numeric HTTP status remains unverified in this channel. https://www.remoteok.com/faq
+- **Jobicy — public API candidate.** Current official docs specify `GET /api/jobs`, public access without a key, cursor pagination, and a seven-day feed window with a three-hour publication delay. Fair-use rules require attribution, preserving original Jobicy URLs for the public feed, caching, no more than one request per second per IP, and no new automated sync more often than hourly. Commercial API access is optional for direct ATS application URLs. The endpoint did not open in this run. https://github.com/Jobicy/remote-jobs-api ; https://jobicy.com/jobs-rss-feed
+- **Arbeitnow — public API candidate.** Official docs describe a free, documented, unauthenticated JSON endpoint; official terms require a link back to Arbeitnow and reserve revocation. The live response contained a populated `data` array and canonical Arbeitnow URLs. Numeric HTTP status remains unverified. https://www.arbeitnow.com/api/job-board-api ; https://www.arbeitnow.com/terms/
+
+### Current jobs-table snapshot (read-only)
+
+Schema inspection confirms the correct fields are `country`, `source_published_at`, `is_remote`, `apply_link_status` and `status`; there is no `country_code` or `posted_at` column in `public.jobs`. An initial aggregate using those nonexistent columns failed with PostgreSQL 42703; the query was corrected and no data was changed.
+
+| Job status | Rows | Missing apply URL | Missing country | Missing source publication date | Remote |
+|---|---:|---:|---:|---:|---:|
+| active | 2,483 | 0 | 516 | 1,222 | 956 |
+| expired | 110 | 0 | 24 | 24 | 86 |
+
+For active rows, stored apply-link states: reachable 1,981; not_found 360; redirected 133. These are database-recorded checker results, not fresh rechecks of every URL during this run. No jobs were deleted or modified.
+
+### Code and security review
+
+The full GitHub function file was fetched (55,726 characters; blob SHA `720cdcd786515f7a83b08329128eff78bb95ad8`). The deployed function source was fetched from Supabase for comparison. Comparison result from this run: `not conclusively comparable from returned payload`. The connector response did not expose a comparable full source string; do not infer deployment parity from this run.
+
+Source inspection confirms:
+- External provider calls are isolated with `Promise.allSettled`.
+- The stored-job RPC batch still uses `Promise.all` and throws when any one RPC result has an error; this can fail the whole stored-job group.
+- External source results are normalized and filtered for valid HTTP(S) apply URLs.
+- Cross-provider deduplication currently keys on normalized title + company + country/location, not provider-native ID or canonical URL first.
+- Per-instance concurrency and response-size controls are present in the current code; these do not constitute a global concurrency cap across Edge Function instances.
+- The deployed function still uses the legacy Jobicy `/api/v2/remote-jobs` path.
+
+Supabase Security Issues (current read-only check) returned:
+- 1 warning: `public.search_jobs_unified(...)` SECURITY DEFINER executable by `anon`.
+- 15 warnings: SECURITY DEFINER functions executable by `authenticated` (some may be intentional and require caller/body review).
+- 1 warning: leaked-password protection disabled.
+No permissions, auth settings, or policies were changed. Do not blanket-revoke without reviewing the exact authorization checks and application callers.
+
+### Decisions and remaining blockers
+
+1. Keep all source classifications as candidates until numeric HTTP 2xx, schema, non-empty jobs, original application URLs, geography/remote restrictions, freshness and terms are verified.
+2. Do not enable/import JobStream, SeasonalJobs, Jobicy, Remote OK or Arbeitnow from this audit alone.
+3. Complete individual review of the 67 Discovery and 31 Approval Required rows, especially the 72 missing terms URLs and 48 missing country codes.
+4. Obtain numeric HTTP status evidence in a network environment that can reach the endpoints; the current container DNS failure and browser's missing status field prevent full acceptance.
+5. Obtain provider credentials/approvals where required and a valid authorized JWT for authenticated end-to-end search testing.
+6. Fix the stored RPC failure isolation and dedup identity only after tests; do not deploy without full compatibility checks.
+
+**Change log 2026-12-22:** documentation-only update. No source status changed, no source enabled/disabled, no job inserted/deleted/updated, no user data changed, no quota/subscription changed, and no Edge Function deployment performed.

@@ -2064,3 +2064,77 @@ A second structured read of the Supabase Edge Function response extracted the `f
 - Supabase-reported deployed SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
 
 The initial comparison in this run selected the serialized connector wrapper rather than the extracted file body and therefore produced a false mismatch. That comparison is superseded by this corrected extraction and exact comparison. No deployment occurred.
+
+
+## Automated source-audit run — 2026-12-23
+
+### Fresh repository / production comparison
+
+- GitHub file: `supabase/functions/smooth-endpoint/index.ts`, fetched in full; 55,726 characters; blob SHA `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Supabase function `smooth-endpoint`: ACTIVE, version 158, `verify_jwt=false`; deployed source extracted from `files[].content`, 55,726 characters; byte-for-byte equal to GitHub.
+- Supabase-reported deployed SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No function deployment or database mutation was performed.
+
+### Current source registry snapshot (read-only, 2026-12-23)
+
+The actual schema uses `sync_status`, `is_enabled`, `country_code`, `source_url`, `terms_url`, `integration_method`, `last_sync_at`, and `last_sync_count`; do not query non-existent `status` on `job_sources`.
+
+- Total source records: 110; enabled: 12.
+- sync_status groups: active 6, connected 6, approval_required 31, discovery 67.
+- Missing source_url: 4 (all in connected group).
+- Missing terms_url: 72.
+- Missing country_code: 48.
+- Missing last_sync_at: 108.
+- Active group detail: 5 official_government_portal + 1 third_party_aggregator; 3 have no sync timestamp, 2 have no terms URL, 3 have no country code.
+- Connected group: 6 public_job_api; all 6 enabled, all 6 lack country_code and last_sync_at, and 4 lack source_url.
+- Approval-required group: 31 (11 employer_career_site, 1 public_job_api, 1 third_party_aggregator, 18 unknown); none enabled.
+- Discovery group: 67 (1 third_party_aggregator, 66 unknown); none enabled.
+
+Do not infer a source is operational from `sync_status` alone. The 4 missing source URLs include Arbeitnow, Remote OK and YubHub (plus one additional connected provider); preserve these as registry defects until each exact source URL is established from official documentation. No source records were modified.
+
+### Fresh public endpoint retrieval observations
+
+The web retrieval tool opened the following endpoints and explicitly reported Content-Type `application/json`; the tool did not expose the numeric HTTP status code. Consequently these are **payload/schema observations, not strict HTTP-2xx acceptance tests**. Do not mark them fully passed until a transport test records the numeric status, response headers, schema validation and original apply URL checks.
+
+| Provider | Endpoint | Fresh payload evidence | Count | Decision |
+|---|---|---|---:|---|
+| Jobicy | https://jobicy.com/api/jobs | JSON object; `jobs` array; `jobCount`; `lastUpdate`; `nextCursor`; `hasMore`; each sampled item has id, jobTitle, companyName, jobGeo, pubDate, expiryDate and canonical Jobicy URL | 100 | Public API documented; not strict-pass (HTTP status not surfaced) |
+| Himalayas | https://himalayas.app/jobs/api?limit=20 | JSON object; jobs array; cursor; title, companyName, locationRestrictions, pubDate, expiryDate, applicationLink and guid | 20 requested; payload populated | Public API documented; not strict-pass (HTTP status not surfaced). Apply must use applicationLink unchanged; visible Himalayas credit; do not redistribute to other job boards/Google Jobs/LinkedIn; remove expired listings |
+| Arbeitnow | https://www.arbeitnow.com/api/job-board-api | JSON object with populated data array; sampled rows contain slug, company_name, title, location, remote, created_at and canonical Arbeitnow URL | Not counted in this retrieval | Public API documented; not strict-pass (HTTP status not surfaced). Preserve link-back and terms |
+| Remote OK | https://remoteok.com/api | JSON array; legal notice in first element; sampled rows contain id, date, company, position, location, apply_url and url | Not counted in this retrieval | Public API documented; not strict-pass (HTTP status not surfaced). Link back with follow link, name Remote OK, no logo without written permission |
+| Sweden JobStream | https://jobstream.api.jobtechdev.se/v2/snapshot | Endpoint open failed in web retrieval tool | N/A | No live test in this run; official CC0/public API documentation remains a candidate only |
+| DOL 790/790A | https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/jo/2026-12-23 | Endpoint open failed in web retrieval tool | N/A | No live test in this run |
+| DOL 9142A | https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-23 | Endpoint open failed in web retrieval tool | N/A | No live test in this run |
+| DOL 9142B | https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-23 | Endpoint open failed in web retrieval tool | N/A | No live test in this run |
+
+Official current references reviewed on 2026-12-23:
+- Jobicy API / fair use: https://github.com/Jobicy/remote-jobs-api (public no-key API; max 100 per page; seven-day feed window; three-hour publication delay; attribution and original Jobicy URL; do not start new automated sync more than hourly; commercial access may use application URL when available).
+- Himalayas API: https://himalayas.app/api and https://himalayas.app/docs/remote-jobs-api (public no-key JSON; optional key for higher rate limits; use applicationLink unchanged; visible credit; display only on own sites/apps; do not pass to other job boards or JobPosting feeds; remove expired jobs; cache at least as recommended).
+- Sweden JobStream: https://data.arbetsformedlingen.se/dataservice/jobstream/ and https://jobstream.api.jobtechdev.se/ (official public CC0; no key/registration; snapshot/stream/feed; current payload not tested in this run).
+- DOL SeasonalJobs: https://seasonaljobs.dol.gov/feeds (official JSON feeds for 790/790A H-2A orders, 9142A H-2A applications and 9142B H-2B applications; daily update; previous-20-day windows; page last updated 2026-12-22 7 PM; actual endpoints not accessible in this run).
+- USAJOBS: https://developer.usajobs.gov/apirequest/ and https://developer.usajobs.gov/api-reference/job-apis (Search API requires issued API key and required headers; public data has open downstream reuse terms subject to third-party metadata restrictions and attribution/non-affiliation guidance).
+
+### Fresh jobs-table snapshot (read-only)
+
+Using actual columns `status`, `apply_url`, `country`, `source_published_at`, and `is_remote`:
+
+| Status | Rows | Missing apply URL | Missing country | Missing source publication date | Remote |
+|---|---:|---:|---:|---:|---:|
+| active | 2,423 | 0 | 501 | 1,208 | 909 |
+| expired | 170 | 0 | 39 | 38 | 133 |
+
+These are current stored-row aggregates, not a live recheck of every application URL. No job rows were changed.
+
+### Code review notes
+
+- The full current GitHub source and deployed source match exactly (see above).
+- External source requests use `Promise.allSettled` for isolation.
+- Stored-job RPC pagination still aggregates with `Promise.all` and throws if any result has an error; one RPC failure can discard the stored batch. This needs an isolated per-page result strategy and regression tests.
+- Cross-provider deduplication currently uses normalized title + company + country/location; provider-native source ID and canonical URL should take precedence, with a conservative fuzzy fallback.
+- Concurrency is per function instance, not a global distributed cap.
+- Existing Jobicy path is legacy `/api/v2/remote-jobs`; official docs recommend `/api/jobs` for new integrations. Do not switch until adapter compatibility tests prove all normalized fields and apply URLs.
+- Do not enable any newly reviewed source until numeric HTTP 2xx, non-empty validated schema, original application URLs, freshness/expiry, geography/remote eligibility and reuse terms are all recorded.
+
+### Change log — 2026-12-23
+
+Documentation-only GitHub update. No job source was added, enabled, disabled or deleted. No jobs or user data were inserted, updated or deleted. No quota/subscription changes. No Edge Function deployment. Strict HTTP status verification remains incomplete because the web retrieval channel exposes response content type and body but not numeric status; three DOL feeds and JobStream snapshot could not be opened. Credentials/approvals and an authorized JWT are still required for gated provider and authenticated end-to-end checks.

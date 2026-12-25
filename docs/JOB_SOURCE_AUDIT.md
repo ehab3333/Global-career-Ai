@@ -2323,3 +2323,207 @@ No code change was made because a safe implementation needs regression tests for
 - SECURITY DEFINER/public entry-point review remains required before changing `verify_jwt` or deploying code.
 
 **Change log 2026-12-24:** documentation-only update. No production deployment, job/source data mutation, user-data mutation, quota change, or subscription change.
+
+
+# Audit run — 2026-12-25 15:19 Africa/Cairo
+
+## Repository/production integrity
+
+- GitHub file: `supabase/functions/smooth-endpoint/index.ts`, blob `720cdcd786515f7a83b083291e28eff78bb95ad8`, 55,726 characters.
+- Supabase `smooth-endpoint`: ACTIVE, version 158, SHA-256 `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`, `verify_jwt=false`.
+- Retrieved the complete deployed `files[0].content` and compared it with GitHub: exact match (55,726 characters).
+- No production deployment or source/data/plan mutation was made.
+
+## Current source registry (read-only)
+
+The actual schema uses `sync_status`, `is_enabled`, `source_url`, `terms_url`, `last_sync_at`, and `last_sync_count`; previous queries using `status`, `enabled`, `terms_of_use_url`, or `posted_at` are invalid for this schema and must not be reused.
+
+| Registry state | Enabled | Count |
+|---|---:|---:|
+| active | yes | 6 |
+| connected | yes | 6 |
+| approval_required | no | 31 |
+| discovery | no | 67 |
+| **Total** | | **110** |
+
+Missing registry metadata: 72 records have no terms URL; 48 have no country code; 4 have no source URL; 108 have no last-sync timestamp. These are registry metadata gaps, not proof that the sites themselves lack terms or locations.
+
+## Current jobs snapshot (read-only)
+
+- Active: 2,423; expired: 170.
+- Active rows without country: 501; without `source_published_at`: 1,208; without `apply_url`: 0.
+- Active source distribution and stored application-link states are listed in the table below. Stored link status is not a fresh HTTP check on 2026-12-25.
+
+| Source | Active jobs | Reachable | Not found | Redirected |
+|---|---:|---:|---:|---:|
+| Arbeitnow | 1,195 | 912 | 283 | 0 |
+| Himalayas | 375 | 270 | 0 | 105 |
+| Jobicy | 320 | 222 | 98 | 0 |
+| Sweden JobAd Links | 116 | 116 | 0 | 0 |
+| YubHub | 78 | 61 | 2 | 13 |
+| Sweden Platsbanken | 77 | 56 | 10 | 10 |
+| USAJOBS | 63 | 63 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 0 | 0 |
+| Remote OK | 40 | 40 | 0 | 0 |
+| Hilton Careers | 29 | 29 | 0 | 0 |
+| Lever - Spotify | 25 | 21 | 3 | 0 |
+| Accor Careers | 25 | 16 | 6 | 0 |
+| Germany Karriere.NRW Open Data | 9 | 4 | 2 | 1 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 7 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 0 | 0 |
+| Ashby - Vetcove | 2 | 2 | 0 | 0 |
+| Ashby - Goodie AI | 1 | 1 | 0 | 0 |
+
+## Endpoint tests performed in this run
+
+- Arbeitnow `GET https://www.arbeitnow.com/api/job-board-api`: web retrieval returned `application/json`, a non-empty `data` array, actual vacancy descriptions, company/title/location/created_at/remote fields and canonical `www.arbeitnow.com/jobs/...` URLs. Numeric HTTP status was not exposed by the retrieval tool; therefore strict HTTP-2xx gate is **not certified**.
+- Remote OK `GET https://remoteok.com/api`: web retrieval returned `application/json`, a non-empty array, API terms in the first object, job ids, dates, company/position/location, and original `apply_url`/listing URLs. Numeric HTTP status was not exposed; strict HTTP-2xx gate is **not certified**.
+- Jobicy `GET https://jobicy.com/api/jobs?count=5`: direct open was inaccessible in this run; no successful test claimed.
+- Himalayas `GET https://himalayas.app/jobs/api?limit=5`: direct open was inaccessible in this run; no successful test claimed.
+- DOL SeasonalJobs landing page opened and states third-party job-search sites/intermediaries may extract/index the public feeds for advertising to U.S. workers; feeds update daily and include 790/790A H-2A job orders, 9142A H-2A applications, and 9142B H-2B applications for the prior 20 days. The three linked ZIP endpoints were inaccessible to the retrieval tool; no feed payload/schema/apply-link test passed.
+- Sweden JobStream root opened but had no readable payload; historical registry note records a bounded HTTP 200 test on 2026-12-04 for an 18-record stream response. This is historical evidence only, not a new 2026-12-25 test.
+
+Strict test rule: do not mark a source as production-tested unless an HTTP success status, expected schema, at least one real job, and original usable application/listing URL are all evidenced in the same test. Current live checks above do not satisfy the numeric-status part. No endpoint was ingested or activated.
+
+## Legal/integration classification rules
+
+- **Documented API/Feed**: provider documents an endpoint/feed and a reuse route compatible with display in Global Career AI, subject to attribution, original apply URL, freshness and restrictions. Himalayas is suitable only for this site's own display: use `applicationLink` unchanged, visibly credit Himalayas, remove expired jobs, and do not syndicate its data to third-party job boards/aggregators or JobPosting feeds. Jobicy permits own-product/aggregator use under its Fair Use rules, with attribution and original Jobicy URL for public feed; do not poll more than hourly and respect per-IP rate guidance. Remote OK requires followed link to its listing and source credit. Arbeitnow is a documented public API; preserve canonical listing/application URL and verify current reuse terms before production promotion. Sweden JobStream/JobAd Links are CC0 per official Swedish portal notes; avoid duplicating Platsbanken as a second provider.
+- **Official application links only**: official employer/government career destinations with no verified public read API/feed and no documented republication grant. Link users to the official vacancy; do not scrape or bulk-copy.
+- **Approval/authorization required**: registry state `approval_required`, or API whose owner requires partner onboarding, API credentials, paid plan, or written license (e.g. France Travail, NAV private JWT, Finland KEHA activation, STAR Jobnet webservice onboarding, Adzuna beyond evaluation, Careerjet commercial data API, Reed key, paid/partner feeds).
+- **Unavailable/restricted**: endpoint currently unavailable, applicant not eligible, service no longer exposes API, or access is expressly restricted. Do not retry through mirrors or scraping. Example: VDAB record says API unavailable and applicant needs Belgian entity/branch; keep disabled.
+
+## Complete registry inventory — all 110 records
+
+The table is a point-in-time registry transcription. “Active jobs” is a count of current `public.jobs` rows for the matching `source_name`; zero does not mean the provider has no live vacancies. “Last sync” is the registry timestamp, not this audit timestamp. Missing legal URLs remain explicitly unverified.
+
+| Source | Country | Registry state | Classification | Official source URL | Terms URL | Active jobs | Last sync |
+|---|---|---|---|---|---|---:|---|
+| Abu Dhabi Government Jobs | AE | discovery | Official application portal only / discovery | https://www.tamm.abudhabi/ | Not recorded | 0 | Not recorded |
+| Accor Careers | — | approval_required | Approval/authorization required | https://careers.accor.com/global/en/jobs | Not recorded | 25 | Not recorded |
+| Adzuna API | — | approval_required | Approval/authorization required | https://developer.adzuna.com/ | https://developer.adzuna.com/docs/terms_of_service | 0 | Not recorded |
+| Arbeitnow | — | connected / enabled | Documented API/feed candidate | — | https://www.arbeitnow.com/ | 1195 | Not recorded |
+| Ashby - Constructor | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/constructor | Not recorded | 0 | Not recorded |
+| Ashby - Deepgram | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/deepgram | Not recorded | 3 | Not recorded |
+| Ashby - Goodie AI | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/goodie-ai | Not recorded | 1 | Not recorded |
+| Ashby - Hire Hangar | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/hirehangar | Not recorded | 0 | Not recorded |
+| Ashby - Hostinger | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/hostinger | Not recorded | 0 | Not recorded |
+| Ashby - Linear | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/Linear | https://linear.app/legal/terms | 0 | Not recorded |
+| Ashby - n8n | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/n8n | Not recorded | 0 | Not recorded |
+| Ashby - Perchwell | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/Perchwell | Not recorded | 0 | Not recorded |
+| Ashby - Reflow | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/reflow | Not recorded | 0 | Not recorded |
+| Ashby - Take In | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/takein | Not recorded | 0 | Not recorded |
+| Ashby - Vetcove | — | approval_required | Approval/authorization required | https://jobs.ashbyhq.com/Vetcove | Not recorded | 2 | Not recorded |
+| Ashby Public Job Posting API (Employer Boards) | — | discovery | Documented API/feed candidate | https://developers.ashbyhq.com/docs/public-job-posting-api | https://developers.ashbyhq.com/docs/public-job-posting-api | 0 | Not recorded |
+| Australia APS Jobs | AU | discovery | Official application portal only / discovery | https://www.apsjobs.gov.au/s/ | Not recorded | 0 | Not recorded |
+| Austria AMS Jobroom | AT | discovery | Official application portal only / discovery | https://jobs.ams.at/ | Not recorded | 0 | Not recorded |
+| Belgium Actiris | BE | discovery | Official application portal only / discovery | https://www.actiris.brussels/ | Not recorded | 0 | Not recorded |
+| Belgium Le Forem | BE | discovery | Official application portal only / discovery | https://www.leforem.be/ | Not recorded | 0 | Not recorded |
+| Belgium VDAB | BE | discovery | Unavailable/restricted pending change | https://www.vdab.be/vindeenjob/vacatures | https://extranet.vdab.be/api-center-excellence-coe/vacatures-ophalen-met-de-vacatures-api | 0 | Not recorded |
+| Brazil SINE - Emprega Brasil | BR | discovery | Official application portal only / discovery | https://servicos.mte.gov.br/ | Not recorded | 0 | Not recorded |
+| Bulgaria Employment Agency | BG | discovery | Official application portal only / discovery | https://www.az.government.bg/ | Not recorded | 0 | Not recorded |
+| Canada Job Bank | CA | approval_required | Approval/authorization required | https://www.jobbank.gc.ca/jobsearch/ | Not recorded | 0 | Not recorded |
+| Careerjet Job Data API | — | approval_required | Approval/authorization required | https://www.careerjet.com/recruiter/jobs-data-api | https://www.careerjet.com/partners/api/terms-and-conditions | 0 | Not recorded |
+| Chile Bolsa Nacional de Empleo | CL | discovery | Official application portal only / discovery | https://www.bne.cl/ | Not recorded | 0 | Not recorded |
+| Chile Empleos Públicos | CL | discovery | Official application portal only / discovery | https://www.empleospublicos.cl/ | Not recorded | 0 | Not recorded |
+| Colombia Servicio Público de Empleo | CO | discovery | Official application portal only / discovery | https://www.serviciodeempleo.gov.co/ | Not recorded | 0 | Not recorded |
+| Croatia HZZ Burza rada | HR | discovery | Official application portal only / discovery | https://burzarada.hzz.hr/ | Not recorded | 0 | Not recorded |
+| Czechia Labour Office | CZ | discovery | Official application portal only / discovery | https://www.uradprace.cz/ | Not recorded | 0 | Not recorded |
+| Czechia MPSV Open Vacancies | — | discovery | Documented API/feed candidate | https://data.mpsv.cz/od/soubory/volna-mista/volna-mista.json | https://data.mpsv.cz/od/soubory/volna-mista/volna-mista-metadata.jsonld | 0 | Not recorded |
+| Denmark Jobnet | DK | discovery | Official application portal only / discovery | https://job.jobnet.dk/ | Not recorded | 0 | Not recorded |
+| Denmark Jobnet JobannonceService | — | approval_required | Approval/authorization required | https://star.dk/da/digital-service/saadan-arbejder-vi-med-it-i-styrelsen/oversigt-over-digitale-platforme-for-eksterne-brugere/styrelsen-for-arbejdsmarked-og-rekrutterings-webservices-og-wiki/jobnet-webservice | https://star.dk/da/digital-service/saadan-arbejder-vi-med-it-i-styrelsen/oversigt-over-digitale-platforme-for-eksterne-brugere/styrelsen-for-arbejdsmarked-og-rekrutterings-webservices-og-wiki/jobnet-webservice | 0 | Not recorded |
+| Dubai Careers | AE | discovery | Official application portal only / discovery | https://www.dubaicareers.ae/ | Not recorded | 0 | Not recorded |
+| Egypt Government Jobs Portal - CAOA | EG | discovery | Documented API/feed candidate | https://jobs.caoa.gov.eg/Index.aspx | Not recorded | 0 | Not recorded |
+| Egypt Ministry of Labour - Egyptian Work Platform | EG | discovery | Documented API/feed candidate | https://egywork.labour.gov.eg/ | Not recorded | 0 | Not recorded |
+| Estonia Töötukassa | EE | discovery | Official application portal only / discovery | https://www.tootukassa.ee/en | Not recorded | 0 | Not recorded |
+| EURES - European Job Mobility Portal | — | approval_required | Approval/authorization required | https://eures.europa.eu/ | Not recorded | 0 | Not recorded |
+| Fantastic.jobs API | — | approval_required | Approval/authorization required | https://fantastic.jobs/api | https://developer.fantastic.jobs/terms | 0 | Not recorded |
+| Findwork API | — | discovery | Documented API/feed candidate | https://findwork.dev/developers/ | https://findwork.dev/developers/ | 0 | Not recorded |
+| Finland Job Market Finland | FI | approval_required | Approval/authorization required | https://tyomarkkinatori.fi/en | https://tyomarkkinatori.fi/en/instructions-and-support/interfaces/interfaces-for-job-postings/terms-of-use-for-job-market-finlands-job-posting-apis | 0 | Not recorded |
+| France Travail | FR | approval_required | Approval/authorization required | https://www.francetravail.fr/ | Not recorded | 0 | Not recorded |
+| Freehire Commercial Jobs API | — | discovery | Documented API/feed candidate | https://freehire.me/api/v1/jobs/search | https://freehire.me/jobs-api | 0 | Not recorded |
+| Germany Bundesagentur für Arbeit Jobsuche | DE | discovery | Documented API/feed candidate | https://www.arbeitsagentur.de/jobsuche/ | Not recorded | 0 | Not recorded |
+| Germany Karriere.NRW Open Data | — | active / enabled | Documented API/feed candidate | https://api.karriere.nrw/v1.0/opennrw/suche | https://www.govdata.de/dl-de/by-2-0 | 9 | Not recorded |
+| Greece DYPA | GR | discovery | Official application portal only / discovery | https://www.dypa.gov.gr/ | Not recorded | 0 | Not recorded |
+| Greenhouse - Stripe | — | approval_required | Approval/authorization required | https://stripe.com/jobs | https://developers.greenhouse.io/job-board.html | 7 | Not recorded |
+| Hilton Careers | — | approval_required | Approval/authorization required | https://efet.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1009/jobs | Not recorded | 29 | Not recorded |
+| Himalayas | — | connected / enabled | Documented API/feed candidate | https://himalayas.app/ | https://himalayas.app/terms | 375 | Not recorded |
+| Iceland Directorate of Labour | IS | discovery | Official application portal only / discovery | https://island.is/en/o/directorate-of-labour | Not recorded | 0 | Not recorded |
+| India National Career Service | IN | discovery | Official application portal only / discovery | https://www.ncs.gov.in/ | Not recorded | 0 | Not recorded |
+| Indonesia Karirhub SIAPkerja | ID | discovery | Official application portal only / discovery | https://karirhub.kemnaker.go.id/ | Not recorded | 0 | Not recorded |
+| Ireland JobsIreland | IE | discovery | Official application portal only / discovery | https://jobsireland.ie/en-US/home | Not recorded | 0 | Not recorded |
+| Italy Cliclavoro | IT | discovery | Official application portal only / discovery | https://www.cliclavoro.gov.it/ | Not recorded | 0 | Not recorded |
+| Japan Hello Work Internet Service | JP | approval_required | Approval/authorization required | https://www.hellowork.mhlw.go.jp/ | Not recorded | 0 | Not recorded |
+| Jobiba Public Jobs API | — | discovery | Documented API/feed candidate | https://jobiba.com/marketplace/public-jobs-api | https://jobiba.com/job-feeds | 0 | Not recorded |
+| Jobicy | — | connected / enabled | Documented API/feed candidate | — | https://jobicy.com/terms | 320 | Not recorded |
+| Jooble API | — | approval_required | Approval/authorization required | https://jooble.org/api/about | https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation | 0 | Not recorded |
+| JSearch - OpenWeb Ninja | — | active / enabled | Documented API/feed candidate | https://www.openwebninja.com/api/jsearch | https://www.openwebninja.com/terms | 0 | Not recorded |
+| Latvia State Employment Agency | LV | discovery | Official application portal only / discovery | https://www.nva.gov.lv/en | Not recorded | 0 | Not recorded |
+| Lets Employ SourceTracker oJobPub | — | discovery | Documented API/feed candidate | https://sources.letsemploy.org/exports/download-latest | https://docs.letsemploy.org/consuming/ | 0 | Not recorded |
+| Lever - Spotify | — | connected / enabled | Documented API/feed candidate | https://jobs.lever.co/spotify | https://github.com/lever/postings-api | 25 | Not recorded |
+| Lever Public Postings API | — | discovery | Documented API/feed candidate | https://github.com/Lever/postings-api | https://github.com/Lever/postings-api | 0 | Not recorded |
+| Lithuania Užimtumo tarnyba | LT | discovery | Official application portal only / discovery | https://uzt.lt/en/ | Not recorded | 0 | Not recorded |
+| Luxembourg ADEM | LU | discovery | Official application portal only / discovery | https://adem.public.lu/en.html | Not recorded | 0 | Not recorded |
+| Malaysia MYFutureJobs | MY | discovery | Official application portal only / discovery | https://www.myfuturejobs.gov.my/ | Not recorded | 0 | Not recorded |
+| Marriott Careers | — | approval_required | Approval/authorization required | https://ejwl.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs | Not recorded | 54 | Not recorded |
+| Mexico Servicio Nacional de Empleo - Portal del Empleo | MX | discovery | Official application portal only / discovery | https://www.empleo.gob.mx/ | Not recorded | 0 | Not recorded |
+| Netherlands Werk.nl | NL | discovery | Official application portal only / discovery | https://www.werk.nl/ | Not recorded | 0 | Not recorded |
+| New Zealand Government Jobs | NZ | discovery | Official application portal only / discovery | https://jobs.govt.nz/portal/ | Not recorded | 0 | Not recorded |
+| New Zealand Work and Income Jobs | NZ | discovery | Official application portal only / discovery | https://www.workandincome.govt.nz/work/find-jobs/ | Not recorded | 0 | Not recorded |
+| NHS Jobs (England & Wales) | — | discovery | Documented API/feed candidate | https://www.jobs.nhs.uk/ | https://www.nhsbsa.nhs.uk/about-nhs-jobs/nhs-jobs-integration-and-benefits | 0 | Not recorded |
+| Norway Arbeidsplassen NAV | NO | approval_required | Approval/authorization required | https://arbeidsplassen.nav.no/ | https://arbeidsplassen.nav.no/vilkar-api | 0 | Not recorded |
+| Pakistan Overseas Employment Corporation | PK | discovery | Official application portal only / discovery | https://jobs.oec.gov.pk/ | Not recorded | 0 | Not recorded |
+| Peru Empleos Perú | PE | discovery | Documented API/feed candidate | https://www.empleosperu.gob.pe/ | Not recorded | 0 | Not recorded |
+| Philippines PhilJobNet | PH | discovery | Official application portal only / discovery | https://philjobnet.gov.ph/ | Not recorded | 0 | Not recorded |
+| Poland ePraca | PL | discovery | Official application portal only / discovery | https://oferty.praca.gov.pl/ | Not recorded | 0 | Not recorded |
+| Portugal IEFP Online | PT | discovery | Official application portal only / discovery | https://iefponline.iefp.pt/ | Not recorded | 0 | Not recorded |
+| Reed API | — | approval_required | Approval/authorization required | https://www.reed.co.uk/developers | https://www.reed.co.uk/developers | 0 | Not recorded |
+| Remote OK | — | connected / enabled | Documented API/feed candidate | — | https://remoteok.com/faq | 40 | Not recorded |
+| Romania ANOFM | RO | discovery | Documented API/feed candidate | https://www.anofm.ro/ | Not recorded | 0 | Not recorded |
+| Rwanda Civil Service Recruitment Portal | RW | discovery | Official application portal only / discovery | https://recruitment.mifotra.gov.rw/ | Not recorded | 0 | Not recorded |
+| Saudi Arabia Jadarat | SA | discovery | Official application portal only / discovery | https://jadarat.sa/ | Not recorded | 0 | Not recorded |
+| Singapore MyCareersFuture | SG | discovery | Documented API/feed candidate | https://www.mycareersfuture.gov.sg/ | Not recorded | 0 | Not recorded |
+| Slovakia Employment Services | SK | discovery | Official application portal only / discovery | https://www.sluzbyzamestnanosti.gov.sk/ | Not recorded | 0 | Not recorded |
+| Slovenia Employment Service | SI | discovery | Official application portal only / discovery | https://www.ess.gov.si/en/ | Not recorded | 0 | Not recorded |
+| South Africa Department of Employment and Labour Vacancies | ZA | discovery | Official application portal only / discovery | https://www.labour.gov.za/Vacancies/Pages/Vacancies-List.aspx | Not recorded | 0 | Not recorded |
+| South Africa DPSA Vacancy Circular | ZA | discovery | Official application portal only / discovery | https://www.dpsa.gov.za/newsroom/psvc/ | Not recorded | 0 | Not recorded |
+| South Korea Work24 | KR | discovery | Official application portal only / discovery | https://www.work24.go.kr/ | Not recorded | 0 | Not recorded |
+| Spain ECYL Open Vacancies | — | active / enabled | Documented API/feed candidate | https://analisis.datosabiertos.jcyl.es/api/explore/v2.1/catalog/datasets/ofertas-de-empleo/records | https://creativecommons.org/licenses/by/4.0/deed.es | 4 | Not recorded |
+| Spain Empléate | ES | approval_required | Approval/authorization required | https://empleate.gob.es/empleo/ | Not recorded | 0 | Not recorded |
+| Spain Feina Activa SOC | — | discovery | Documented API/feed candidate | https://feinaactiva.gencat.cat/api/offers/offers-xml | https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/ | 0 | Not recorded |
+| Sweden JobAd Links | SE | active / enabled | Documented API/feed candidate | https://links.api.jobtechdev.se/ | https://data.arbetsformedlingen.se/dataservice/jobad-links/ | 116 | Not recorded |
+| Sweden Platsbanken | SE | active / enabled | Documented API/feed candidate | https://arbetsformedlingen.se/platsbanken/ | Not recorded | 77 | 2026-12-03 13:54:35.052475+00 |
+| Switzerland Federal Jobs Portal | CH | discovery | Documented API/feed candidate | https://www.jobs.admin.ch/ | Not recorded | 0 | Not recorded |
+| The Muse API | — | discovery | Documented API/feed candidate | https://www.themuse.com/developers/api/v2 | https://www.themuse.com/developers/api/v2 | 0 | Not recorded |
+| TheirStack API | — | approval_required | Approval/authorization required | https://theirstack.com/ | https://theirstack.com/en/pricing | 0 | Not recorded |
+| Türkiye İŞKUR | TR | discovery | Official application portal only / discovery | https://www.iskur.gov.tr/ | Not recorded | 0 | Not recorded |
+| UAE Federal Government Jobs - iRecruitment | AE | discovery | Official application portal only / discovery | https://www.fahr.gov.ae/ | Not recorded | 0 | Not recorded |
+| UK Civil Service Jobs | — | discovery | Unavailable/restricted pending change | https://www.civilservicejobs.service.gov.uk/ | https://www.gov.uk/government/publications/open-standards-for-government/publishing-vacancies-online-standards-profile--2 | 0 | Not recorded |
+| UK DfE Teaching Vacancies | — | discovery | Documented API/feed candidate | https://teaching-vacancies.service.gov.uk/ | https://teaching-vacancies.service.gov.uk/pages/terms-and-conditions | 0 | Not recorded |
+| UK Find a Job | GB | discovery | Documented API/feed candidate | https://www.gov.uk/find-a-job | Not recorded | 0 | Not recorded |
+| United States USAJOBS | US | active / enabled | Official application portal only / discovery | https://www.usajobs.gov/ | Not recorded | 0 | 2026-12-03 13:37:25.547401+00 |
+| US DOL SeasonalJobs Feeds | — | discovery | Documented API/feed candidate | https://seasonaljobs.dol.gov/feeds | https://seasonaljobs.dol.gov/feeds | 0 | Not recorded |
+| Vietnam National Employment Exchange | VN | discovery | Documented API/feed candidate | https://vieclam.gov.vn/ | Not recorded | 0 | Not recorded |
+| WhatJobs Publisher/Affiliate | — | approval_required | Approval/authorization required | https://www.whatjobs.com/affiliates | https://www.whatjobs.com/affiliates | 0 | Not recorded |
+| Workcamino Data Sources | — | discovery | Documented API/feed candidate | https://workcamino.com/en/data | https://workcamino.com/en/data | 0 | Not recorded |
+| Workforce Australia | AU | discovery | Documented API/feed candidate | https://www.workforceaustralia.gov.au/individuals/jobs/search | Not recorded | 0 | Not recorded |
+| YubHub | — | connected / enabled | Documented API/feed candidate | — | https://yubhub.co/api/ | 78 | Not recorded |
+| ZipRecruiter Publisher | — | approval_required | Approval/authorization required | https://www.ziprecruiter.com/publishers | https://www.ziprecruiter.com/publishers | 0 | Not recorded |
+
+## Code review and safety
+
+- Read the complete 55,726-character GitHub file and complete deployed Edge Function source; exact match confirmed.
+- External source tasks use `Promise.allSettled`, `MAX_CONCURRENT_SOURCE_FETCHES = 4`, an 8 MiB response cap, and a 10-second timeout. The concurrency cap is per Edge Function instance, not globally distributed.
+- Stored-job RPC fan-out uses `Promise.all(requests)`; one RPC rejection can fail the stored-job batch. This remains a code-level defect candidate; no patch was made because tests and safe deployment proof were not available in this run.
+- Cross-source de-duplication currently keys on normalized title + company + country/location, not source job ID/canonical URL first. This can over-collapse distinct openings and miss changed-title duplicates. No change made.
+- The Jobicy adapter still calls legacy `/api/v2/remote-jobs`; current official docs identify `/api/jobs` as canonical for new integrations. Migration requires fixture/schema and pagination tests; not changed in production.
+- The function is public with `verify_jwt=false` and uses a service-role client internally. This needs a dedicated security review (authorization model, abuse controls, RPC exposure) before changing auth or adding more source traffic.
+- No authenticated end-to-end website search JWT was available. No Deno test suite/build was run through the connector environment.
+
+## Actions and non-actions
+
+- Updated this audit document only. No job source rows, jobs, users, quotas, subscriptions, secrets, or production code were changed.
+- No deployment performed.
+- Blockers: numeric HTTP status for two publicly readable JSON endpoints; accessible test runtime for Jobicy/Himalayas/DOL ZIP payloads; written credentials/approvals for gated providers; authenticated JWT for end-to-end search; and individual terms review for the 72 rows without stored terms URL.
+
+**Audit timestamp:** 2026-12-25 15:19 Africa/Cairo.

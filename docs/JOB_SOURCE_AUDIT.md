@@ -2527,3 +2527,61 @@ The table is a point-in-time registry transcription. “Active jobs” is a coun
 - Blockers: numeric HTTP status for two publicly readable JSON endpoints; accessible test runtime for Jobicy/Himalayas/DOL ZIP payloads; written credentials/approvals for gated providers; authenticated JWT for end-to-end search; and individual terms review for the 72 rows without stored terms URL.
 
 **Audit timestamp:** 2026-12-25 15:19 Africa/Cairo.
+
+
+# Fresh audit update — 2026-12-26 15:40 Africa/Cairo
+
+## Repository and production verification
+
+- Read the complete default-branch `supabase/functions/smooth-endpoint/index.ts` from GitHub (55,726 characters; blob `720cdcd786515f7a83b08329128eff78bb95ad8`).
+- Retrieved the complete deployed `smooth-endpoint` function source from Supabase project `wnmyermxwujdgfqmlngx`; deployment metadata reports version **158**, **ACTIVE**, `verify_jwt=false`.
+- Compared the complete deployed `files[].content` string with the GitHub file: **exact_match = true**, both 55,726 characters. Supabase deployment SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No code deployment or production setting change was made.
+
+## Fresh read-only Supabase registry and jobs snapshot
+
+- `public.job_sources`: **110** rows: active 6, connected 6, approval_required 31, discovery 67. Enabled records: **12**.
+- Enabled names: Arbeitnow; Germany Karriere.NRW Open Data; Himalayas; Jobicy; JSearch - OpenWeb Ninja; Lever - Spotify; Remote OK; Spain ECYL Open Vacancies; Sweden JobAd Links; Sweden Platsbanken; United States USAJOBS; YubHub.
+- Missing stored terms URL: **72**; missing country_code: **48**; missing source_url: **4**; missing last_sync_at: **108**.
+- Current `public.jobs` read-only aggregate: **2,423 active**, **1,042 remote**, **540 missing country**, **1,246 missing source_published_at**, **0 missing apply_url**. These are database field counts, not live link checks or proof every source is currently running.
+- Notable freshness gap: Sweden Platsbanken and USAJOBS have recorded last sync at 2026-12-03; all six connected records have no last_sync_at. Other enabled records also lack sync evidence. Do not infer health from is_enabled/sync_status.
+
+## Public endpoint checks performed 2026-12-26
+
+| Source / endpoint | Observed result | Assessment |
+|---|---|---|
+| Arbeitnow `https://www.arbeitnow.com/api/job-board-api` | Web retrieval returned `application/json`, non-empty `data`; inspected live records included slug, company_name, title, description, location, created_at, remote, canonical `https://www.arbeitnow.com/jobs/...` URL. One visible listing was a Berlin on-site role published 2026-12-26. | Payload/schema/listing/apply-destination content observed. Numeric HTTP status was not exposed by this inspection tool; therefore strict HTTP 2xx gate is **not certified**. Terms require link-back; API permission can be revoked. Commercial reuse is not sufficiently unambiguous from the general site licence vs API clause; obtain written clarification before expanding commercial ingestion. |
+| Remote OK `https://remoteok.com/api` | Web retrieval returned `application/json`, non-empty array; first record contained id, company, position, date, location, apply_url, url. Example listing dated 2026-12-25 and labelled Remote MEX/North America. Response itself states follow-link to Remote OK and attribution are mandatory; do not use logo without written permission. | Payload/schema/job/original listing/apply URL observed. Numeric HTTP status not exposed, so strict HTTP 2xx gate is **not certified**. Country/region constraints must be preserved. |
+| Ashby Linear public board `https://api.ashbyhq.com/posting-api/job-board/linear` | Web retrieval returned `application/json`, a non-empty `jobs` array with id, title, location, publishedAt, isListed, isRemote, jobUrl and applyUrl. Sample returned records had publication timestamps in 2021. | Schema and original links observed, but sample records are stale; **fails freshness acceptance** and is not a production-ready source. Ashby's official API documentation describes the endpoint as data for an organization's own careers page. Do not treat this as blanket third-party republication permission; obtain employer authorization/terms confirmation for an aggregator. Only listed jobs should be displayed. |
+| Lever Spotify `https://api.lever.co/v0/postings/spotify?mode=json` | Web retrieval returned JSON array `[]`. | HTTP status number not exposed; no jobs were present, so **fails usable-source acceptance** for this board at this check. Public Lever Postings API is intended for custom job sites and returns published postings; this board currently supplied no records. |
+| Jobicy `https://jobicy.com/api/jobs?count=10` | Current direct open attempt was inaccessible in this inspection tool. Official documentation was reviewed. | No live HTTP/schema/job test passed in this run. Official docs specify `/api/jobs` for new integrations, cursor pagination, public keyless access, attribution and canonical Jobicy listing links; hourly polling maximum and 1 request/second/IP. Do not migrate the adapter from the legacy path without fixture/pagination/status tests. |
+| Himalayas `https://himalayas.app/jobs/api` | Current direct open attempt was inaccessible in this inspection tool. Official API documentation was reviewed. | No live HTTP/schema/job test passed in this run. Current docs say no key is required; requests without key have lower shared limits; keyed limits are 60/minute and 10,000/day; cached responses are hourly or longer. Use `applicationLink` unchanged and visible Himalayas attribution. Its terms prohibit syndicating these listings to other job boards/aggregators, Google Jobs/LinkedIn Jobs, or via JobPosting structured data. |
+| Sweden JobStream | Official JobStream landing page opened and states CC0, public access, no API key/registration; dataset contains current and historical Platsbanken ads. API root returned no readable response body in this tool. | Legal/access documentation verified; payload/schema/jobs/apply links **not tested**. |
+| U.S. DOL SeasonalJobs | Official feeds landing page opened. It explicitly invites third-party job-search sites/intermediaries to extract/index data for advertising to U.S. workers and states daily updates. Linked JSON resource resolves to a dated ZIP URL but was inaccessible in this inspection environment. Landing page says 790/790A H-2A job orders, 9142A H-2A applications and 9142B H-2B applications; current landing-page update shown as 12/25/2026 7 PM. | Reuse permission/documentation verified; feed payload, schema, current job count and application-link fields **not tested**. Do not enable until ZIP contents and application destination are validated. Clearly mark H-2A/H-2B and eligibility/work-authorization constraints. |
+
+**Strict acceptance rule:** none of the above is recorded as fully passing the requested numeric HTTP-success + schema + fresh job + original apply URL gate in this run, because the web inspection output does not expose numeric status codes. Arbeitnow and Remote OK passed the content/schema/listing checks; Ashby failed freshness; Lever returned no jobs; Jobicy/Himalayas/DOL/JobStream were not payload-tested successfully.
+
+## Current legal/integration classification clarifications
+
+- **Documented API/feed, conditional display terms:** Himalayas, Jobicy, Remote OK, Sweden JobStream/JobAd Links, U.S. DOL SeasonalJobs, USAJOBS (API key approval), and the documented public feeds for Arbeitnow subject to its link-back and unresolved commercial licence interpretation. An endpoint's public availability is not a universal republication licence.
+- **Employer-specific official careers/API only:** Ashby public job-posting endpoints and Lever Postings API expose published/listed postings for employer career-site use. Keep each employer board separate, preserve employer-hosted `jobUrl`/`applyUrl`, filter out unlisted/draft roles, and obtain written permission or clear terms for a multi-employer aggregator before production enablement. The live Ashby Linear response was stale; Lever Spotify returned an empty array.
+- **Approval/credential required:** USAJOBS Search API requires an approved API key and required headers; the database source remains enabled but its API credentials/last sync were not evidenced in this check. Adzuna, Careerjet paid Job Data API, Reed, WhatJobs, ZipRecruiter, EURES/France Travail and the listed partner-only services remain gated until credentials/licence/partner permission are documented. France Travail must not be replaced by unofficial mirrors or scraping workarounds.
+- **Official careers links only until feed and reuse rights are proven:** the remaining government portals and hospitality career pages in discovery/approval_required should remain links, not crawled feeds, until official API/feed and reuse terms are verified.
+- **Not available/blocked for this run:** inaccessible endpoint responses or empty payloads are classified as unverified/unusable for this check, not as proof that a provider permanently blocks access. Do not bypass access controls, CAPTCHA, auth, robots restrictions or rate limits.
+
+## Code review and operational safety
+
+- The complete current function source was re-read from GitHub and Supabase and exact-match verified before considering any code change.
+- Existing code still uses `Promise.allSettled` for external source isolation, a per-instance concurrency limit of 4, 8 MiB response cap and 10-second fetch timeout. Per-instance concurrency is not a global distributed quota.
+- Stored-job RPC fan-out still uses `Promise.all`; one rejected RPC can reject the whole stored-job batch. This remains a candidate defect, not patched in this run.
+- Cross-source deduplication still relies on normalized title + company + country/location rather than source job ID/canonical URL as the primary identity. This remains a candidate defect, not patched.
+- Jobicy adapter still uses the legacy endpoint path; migration requires contract, fixture, pagination, freshness and link tests.
+- Public function metadata still reports `verify_jwt=false` while the function uses a service-role client. This needs dedicated authorization/abuse/RPC exposure review. No JWT was available for authenticated end-to-end testing.
+- No Deno build/test runner was available through the current GitHub/Supabase tools. No deployment was performed.
+
+## Actions and non-actions
+
+- Updated this audit document only. No job_sources rows, jobs, user data, quotas, subscriptions, secrets, source enablement, or production code were changed.
+- Required to complete strict technical certification: a controlled runtime that exposes numeric HTTP status/headers and can perform bounded GETs; a valid JWT for authenticated end-to-end search; credentials/approvals for gated providers; and written clarification for commercial reuse where terms are ambiguous.
+
+**Audit timestamp:** 2026-12-26 15:40 Africa/Cairo.

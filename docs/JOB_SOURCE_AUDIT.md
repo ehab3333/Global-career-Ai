@@ -2712,3 +2712,86 @@ Outstanding code issues confirmed in the exact current file:
 - The next safe code change should be developed with fixture-based tests for RPC page isolation and source-ID/canonical-URL deduplication, then reviewed against the exact production version before any deployment.
 
 **Audit timestamp:** 2026-12-27 15:05 Africa/Cairo.
+
+
+---
+
+# Fresh audit update — 2026-12-28 15:36 Africa/Cairo
+
+## Live repository and production verification
+
+- Read the complete default-branch `supabase/functions/smooth-endpoint/index.ts` from GitHub and the complete deployed Edge Function file from Supabase.
+- GitHub source length: **55,726 characters**; blob SHA: `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Supabase deployed version: **158**, status **ACTIVE**, `verify_jwt=false`; deployed file length: **55,726 characters**; deployment SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- Exact string comparison of GitHub and deployed `index.ts`: **MATCH**.
+- Supabase project `wnmyermxwujdgfqmlngx`: **ACTIVE_HEALTHY**.
+- No source rows, job rows, user records, quotas, subscriptions, secrets, Edge Function code or deployment settings were changed.
+
+## Fresh live endpoint checks — 2026-12-28
+
+The web inspection tool exposed JSON content for the following public endpoints. It did **not** expose the numeric HTTP status code in the returned page metadata; therefore this is recorded as successful JSON retrieval and schema/content inspection, but **not a fully certified HTTP 2xx test** under the project's strict acceptance rule.
+
+| Source | Endpoint | Observed result | Jobs in inspected response | Apply/source link | Decision |
+|---|---|---|---:|---|---|
+| Remote OK | https://remoteok.com/api | JSON; current listings dated 2026-12-26 and 2026-12-27; fields include id, epoch, company, position, tags, description, apply_url, url | Non-empty; full response has 1,263 lines | Canonical Remote OK URL and apply_url present | Payload/schema pass; numeric HTTP status unobserved |
+| Arbeitnow | https://www.arbeitnow.com/api/job-board-api | JSON; non-empty data array; inspected records include slug, company_name, title, description, location, created_at, remote, url | Non-empty; full response has 2,622 lines | Canonical Arbeitnow listing URL present | Payload/schema pass; numeric HTTP status unobserved |
+| Himalayas | https://himalayas.app/jobs/api | JSON; updatedAt 2026-12-28; totalCount 125,426; nextCursor present; inspected jobs include title, companyName, pubDate, expiryDate, applicationLink, guid and locationRestrictions | 20 in the returned page | applicationLink and guid present | Payload/schema pass; numeric HTTP status unobserved |
+| Jobicy | https://jobicy.com/api/jobs?count=5 | URL inaccessible through this web inspection tool | Not observed | Not observed | Test blocked by inspection tool; do not label provider unavailable |
+| Sweden JobStream | https://jobstream.api.jobtechdev.se/ and /snapshot, /v2/snapshot | Root returned no readable lines; snapshot URLs inaccessible through inspection tool | Not observed | Not observed | No payload test |
+| U.S. DOL SeasonalJobs | Official feed landing page | Landing page readable; it explicitly says third-party job-search sites/intermediaries may extract/index feeds for advertising to U.S. workers; daily updates at midnight Eastern | Feed payload not retrieved | Data dictionaries and feeds are linked on official page | Reuse route documented; ZIP/JSON payload test blocked |
+
+### Official DOL feed endpoints linked by the landing page
+
+- H-2A 790/790A: `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/jo/2026-12-28`
+- H-2A 9142A: `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2a/2026-12-28`
+- H-2B 9142B: `https://api.seasonaljobs.dol.gov/datahub-search/sjCaseData/zip/h2b/2026-12-28`
+
+All three linked feed payload URLs were inaccessible through the inspection tool. No ZIP contents, schema, job count or original application links were verified. Keep payload test **NOT PASSED** until a permitted HTTP client can inspect the files.
+
+Official landing page: https://seasonaljobs.dol.gov/feeds (page states last updated 12/27/2026, 7 PM).
+
+## Source registry re-check
+
+A fresh read-only query of `public.job_sources` returned the following exact grouping (110 total records):
+
+| sync_status | source_class | enabled | records |
+|---|---|---:|---:|
+| active | official_government_portal | yes | 5 |
+| active | third_party_aggregator | yes | 1 |
+| connected | public_job_api | yes | 6 |
+| approval_required | employer_career_site | no | 11 |
+| approval_required | public_job_api | no | 1 |
+| approval_required | third_party_aggregator | no | 1 |
+| approval_required | unknown | no | 18 |
+| discovery | third_party_aggregator | no | 1 |
+| discovery | unknown | no | 66 |
+| **Total** | | | **110** |
+
+Totals: **12 enabled**, **6 connected**, **31 approval_required**, **67 discovery**. These are registry states, not proof of live adapter health.
+
+Fresh jobs aggregate query (using the actual schema columns) returned: **2,423 active jobs**, **1,042 remote**, **540 missing country**, **1,246 missing source_published_at**, **0 missing apply_url**. Presence of a stored apply_url does not prove that it is reachable or still open.
+
+## Important legal and data-quality observations
+
+- Himalayas' current API documentation says public API access requires no key, supports cursor pagination, and permits displaying jobs on a site/app operated by the integrator. Every Apply action must use `applicationLink` unchanged; visibly link Himalayas as source; remove expired listings; do not syndicate these listings to other job boards/aggregators or Google Jobs/LinkedIn Jobs, including via feeds or JobPosting structured data. Current API page: https://himalayas.app/api.
+- Jobicy's current official documentation identifies `GET https://jobicy.com/api/jobs` as the preferred endpoint for new integrations; public access needs no key, provides cursor pagination and listings in a seven-day publication window. Keep Jobicy's canonical listing URL for public access; direct employer application URL is part of its optional Commercial API. Respect fair-use and polling limits. Docs: https://jobicy.com/jobs-rss-feed and https://github.com/Jobicy/remote-jobs-api.
+- USAJOBS public job data has open downstream reuse terms, but its Search API requires a registered API key and the required Host, User-Agent and Authorization-Key headers. No unauthenticated workaround should be attempted. Official docs: https://developer.usajobs.gov/apirequest/ and https://developer.usajobs.gov/guides/authentication.
+- Ashby's public job posting API is documented for obtaining currently published postings for an organization's own careers page. It is not blanket authorization to aggregate every employer's listings; only use employer-authorized board identifiers and listed public jobs. Official docs: https://developers.ashbyhq.com/docs/public-job-posting-api.
+- Sweden JobStream remains a documented public CC0 API, but this run did not retrieve a readable snapshot/stream payload. Official docs: https://jobstream.api.jobtechdev.se/ and https://data.arbetsformedlingen.se/dataservice/jobstream/.
+
+## Code and deployment decision
+
+- Current deployed v158 code matches GitHub exactly.
+- The audit's previously recorded code concerns remain open: stored RPC page fan-out uses `Promise.all`; cross-source deduplication needs provider/source-job-ID and canonical-URL precedence; Jobicy adapter still needs a tested migration to `/api/jobs`; no direct Himalayas or Remote OK adapter exists in `smooth-endpoint`.
+- No Deno test/build runner or authorized end-to-end user JWT was available through the connected tools. No source adapter or production code was changed, and no deployment was performed.
+- Numeric HTTP status evidence for the three JSON payloads inspected above remains unavailable from the web inspection response. This must not be silently converted into an HTTP 2xx assertion.
+
+## Current blockers and next safe work
+
+1. Use an authorized HTTP runtime that reports numeric status, headers, body size and timeout behavior to certify the three JSON endpoints and test Jobicy, JobStream and DOL feed payloads.
+2. Validate each returned application link and source link without replacing provider URLs; test expiry, country restrictions, language and remote eligibility.
+3. Review individual terms/attribution for all remaining registry rows; do not infer permission from a public careers page or an enabled DB flag.
+4. Develop fixture-based regression tests for stored-RPC page isolation and conservative deduplication before changing production code.
+5. Obtain valid USAJOBS/JSearch credentials and any required provider approvals through official channels.
+
+**Audit timestamp:** 2026-12-28 15:36 Africa/Cairo.

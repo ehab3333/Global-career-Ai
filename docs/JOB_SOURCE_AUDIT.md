@@ -2903,3 +2903,30 @@ The web inspection tool successfully opened the following endpoints and exposed 
 - No deployment was performed. No database writes were made. No job source was enabled/disabled. No user data, jobs, quota, subscription, or production auth setting was changed.
 
 **Change log 2026-12-29:** documentation-only audit update. The public endpoint payloads above were inspected; numeric HTTP status codes were not exposed by the inspection tool, so no endpoint is falsely marked as a complete HTTP 2xx pass.
+
+
+## Additional official-source discovery — 2026-12-29
+
+These findings refine the inventory and should be carried into the per-source rows before the audit is called complete.
+
+| Provider / country | Official method | Classification | Conditions / current finding |
+|---|---|---|---|
+| Canada Job Bank | XML job feed request via https://www.jobbank.gc.ca/network | **Approval required** | Official page requires an active Canadian Business Number, an established employment website aimed at a Canadian audience, free job-seeker access without account, and a direct Job Bank backlink for each feed listing. No feed credentials or approval were available; do not scrape the public search UI as a workaround. |
+| New Zealand jobs.govt.nz | Official public-service careers portal | **Official application links only; sunset announced** | Official Public Service Commission notice says no new vacancies from 2027-02-01 and full site closure 2027-03-01. Existing listings remain only until normal closing dates or site closure. Do not build a long-lived integration; preserve agency career-site destinations. |
+| Australia Jobs and Skills Australia (JSA) | JSA data API factsheet | **Not a vacancy feed / access registration** | Official October 2026 factsheet describes labour-market/statistical data API, planned public availability December 2026, free but requires myID to request access. It is not evidence of an individual vacancy feed. |
+| Australia Workforce Australia | Official search portal | **Official links only / no public API validated** | Current official search page exposes vacancy totals and web filters, but no official public third-party job feed/API terms were found in this run. No automated extraction attempted. |
+| EURES / EU | Official EURES job-search portal and help pages | **Official links only pending authorization** | Official portal says vacancy data is updated daily by European PES and details include application method/contact. The publicly found OpenAPI spec is explicitly reverse-engineered and non-official; do not integrate that undocumented endpoint without EURES authorization/official documentation. |
+| Germany Karriere.NRW | Official Open.NRW JSON API | **Documented API; source publication consent is scoped** | Official PDF says only externally advertised state jobs explicitly released by editors as Open Data are returned; archived jobs are not included. Attribution licence DL-DE BY 2.0 applies. Do not infer all NRW jobs are available. |
+
+Official references:
+- Canada Job Bank network/feed request: https://www.jobbank.gc.ca/network
+- New Zealand closure notice: https://www.publicservice.govt.nz/publications/information-on-the-closure-of-jobs-govt-nz
+- JSA API factsheet (October 2026): https://www.jobsandskills.gov.au/sites/default/files/2026-10/jsa_data_api_-_roadshow_2026_factsheet.pdf
+- Workforce Australia official search: https://www.workforceaustralia.gov.au/individuals/jobs/search
+- EURES vacancy information: https://eures.europa.eu/eures-services/help-and-support_en
+- Karriere.NRW Open Data API documentation: https://karriere.nrw/karriere.nrw-opendata-api.pdf
+
+## Verification boundary
+
+The direct web opens on 2026-12-29 exposed JSON payloads and Content-Type for Jobicy, Himalayas, Arbeitnow and Remote OK, but did not expose numeric HTTP status codes. The container's independent urllib probe could not resolve DNS in its isolated runtime. Thus the source payload/schema checks are documented, but no numeric HTTP 2xx result is claimed. DOL ZIP downloads and JobStream v2 snapshot remained inaccessible to the inspection channel. Do not promote these to “fully tested” solely from documentation or an accessible landing page.
+

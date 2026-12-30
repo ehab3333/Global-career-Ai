@@ -2930,3 +2930,82 @@ Official references:
 
 The direct web opens on 2026-12-29 exposed JSON payloads and Content-Type for Jobicy, Himalayas, Arbeitnow and Remote OK, but did not expose numeric HTTP status codes. The container's independent urllib probe could not resolve DNS in its isolated runtime. Thus the source payload/schema checks are documented, but no numeric HTTP 2xx result is claimed. DOL ZIP downloads and JobStream v2 snapshot remained inaccessible to the inspection channel. Do not promote these to “fully tested” solely from documentation or an accessible landing page.
 
+
+
+# Fresh production and source audit — 2026-12-30 15:12 Africa/Cairo
+
+## Authoritative current-state verification
+
+- Supabase project `wnmyermxwujdgfqmlngx` is ACTIVE_HEALTHY.
+- Edge Function `smooth-endpoint`: version 158, status ACTIVE, `verify_jwt=false`.
+- Deployed entrypoint SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- GitHub default-branch entrypoint: blob 720cdcd786515f7a83b083291e28eff78bb95ad8, 55726 characters.
+- Full deployed entrypoint retrieved and compared: EXACT MATCH (55726 deployed characters vs 55726 GitHub characters).
+- No production function, auth setting, database row, source flag, job, user, quota or subscription was changed.
+
+## Current registry status (read-only SQL)
+
+- active / official_government_portal / enabled=true: 5
+- active / third_party_aggregator / enabled=true: 1
+- approval_required / employer_career_site / enabled=false: 11
+- approval_required / public_job_api / enabled=false: 1
+- approval_required / third_party_aggregator / enabled=false: 1
+- approval_required / unknown / enabled=false: 18
+- connected / public_job_api / enabled=true: 6
+- discovery / third_party_aggregator / enabled=false: 1
+- discovery / unknown / enabled=false: 66
+- Total registry rows: 110.
+- Enabled rows: 12.
+- Registry states are administrative, not live API certification.
+
+## Current active-job quality snapshot (read-only SQL)
+
+- Active jobs: 2423; remote: 909; missing country: 501; missing source_published_at: 1208; missing apply_url: 0.
+- Stored-row fields are not a fresh HTTP recheck of every application destination.
+
+## Fresh public endpoint checks — 2026-12-30
+
+| Source | Direct inspection | Observed data | Strict result |
+|---|---|---|---|
+| Himalayas | Opened `https://himalayas.app/jobs/api?limit=20`; browser reported application/json and rendered 20 job objects | totalCount=123719; nextCursor present; first job includes title/company, locationRestrictions, pubDate, expiryDate, applicationLink, guid | Payload/schema/jobs/apply field verified. Numeric HTTP status not exposed; HTTP 2xx gate NOT certified. |
+| Arbeitnow | Opened `https://www.arbeitnow.com/api/job-board-api`; browser reported application/json and rendered non-empty data array | First job includes slug, company_name, title, description, remote, url, created_at | Payload/schema/jobs/canonical listing URL verified. Numeric HTTP status not exposed; HTTP 2xx gate NOT certified. Commercial reuse needs clarification. |
+| Remote OK | Opened `https://remoteok.com/api`; browser reported application/json | Non-empty array; first record includes ID, date, company, position, apply_url, url; embedded API notice requires followed source link and no logo without written permission | Payload/schema/jobs/apply URL verified. Numeric HTTP status not exposed; HTTP 2xx gate NOT certified. |
+| Jobicy | Direct endpoint `https://jobicy.com/api/jobs?count=5` inaccessible in this run | Official docs say public no-key, 7-day feed, cursor pagination; public url is Jobicy listing URL; direct ATS URL needs optional paid key | Endpoint test NOT PASSED. |
+| U.S. DOL SeasonalJobs | Official feeds page opened as HTML and dated 12/29/2026 7 PM; three JSON links resolve to dated ZIP URLs but ZIPs inaccessible | Official page explicitly permits third-party job-search sites/intermediaries to extract/index daily feeds for U.S. workers; H-2A/H-2B, prior 20 days | Permission route documented; payload/schema/job/apply-link test NOT PASSED. |
+| Sweden JobStream | Snapshot endpoint inaccessible in this run | Official open-data/CC0 documentation remains relevant | Payload test NOT PASSED this run. |
+
+**Strict HTTP rule:** Browser-rendered JSON with application/json is evidence of retrieval, but the inspection interface did not expose numeric HTTP status. Do not mark the three inspected APIs as passing the numeric HTTP 2xx gate until a runtime records response.status and validates payloads.
+
+## Terms and implementation constraints confirmed from current official documentation
+
+- **Himalayas:** current official docs dated 2026-12-30 permit display on the operator's own site/app without prior approval; use applicationLink unchanged; visible source credit/link required; no syndication to third-party boards/aggregators or JobPosting structured data; remove expired jobs. Browse max 20/page; cursor pagination; unauthenticated limits lower. https://himalayas.app/api
+- **Jobicy:** public API requires no key and returns Jobicy listing URL; direct ATS links require optional paid API key and wallet charges. Feed window 7 days; cursor pagination; obey Retry-After on 429 and cache. https://jobicy.com/jobs-rss-feed
+- **Remote OK:** API notice requires followed link back to the exact Remote OK URL and source attribution; no logo without written permission. https://remoteok.com/api
+- **Arbeitnow:** endpoint returns canonical listing URLs and current content. Treat commercial reuse terms as unresolved until explicit provider terms or permission are documented; preserve attribution and canonical listing links. https://www.arbeitnow.com/api-job-board-api
+- **U.S. DOL:** public third-party extraction/indexing permission is stated on the feeds page; daily update, prior 20 days. Payload validation still required. https://seasonaljobs.dol.gov/feeds
+- **Canada Job Bank:** XML feed is approval-based; requirements include active Canadian Business Number, established Canadian-facing job board, free no-account access for job seekers, and direct Job Bank links. https://www.jobbank.gc.ca/network
+
+## Code review and safety findings
+
+- GitHub code includes `await Promise.all(requests)` in stored RPC page fan-out. One rejected RPC promise can reject the whole stored-job fetch. Replace with per-request settled handling only after regression tests.
+- Final aggregator deduplicates by normalized title + company + country/location, not stable source job ID or canonical URL first. Safer key priority: source+source_job_id, canonical apply/listing URL, then conservative title/company/location fallback.
+- Jobicy adapter still calls legacy `/api/v2/remote-jobs` while current docs recommend `/api/jobs`. Public `url` points to Jobicy, not necessarily original ATS. Do not reinterpret it as employer apply URL.
+- Production metadata reports `verify_jwt=false` while the entrypoint creates a service-role client. Review caller authorization, abuse/rate limiting and privileged RPC exposure before auth changes or new sources.
+- Do not infer direct live invocation from registry rows or stored job counts; trace separate ingestion/sync functions independently.
+
+## Classification for this audit
+
+- **Documented API/Feed, technical test incomplete:** Himalayas, Jobicy, Remote OK, U.S. DOL SeasonalJobs, Sweden JobStream. Arbeitnow has a public JSON endpoint and listing links, but commercial reuse terms need clarification.
+- **Official application links only / employer-specific:** Marriott, Hilton, Accor and individual employer career pages unless employer-specific feed and reuse terms are established.
+- **Approval/credentials required:** Canada Job Bank XML partner feed; USAJOBS API credentials; JSearch/OpenWeb Ninja credentials; commercial APIs/affiliate feeds such as Adzuna, TheirStack, WhatJobs and ZipRecruiter; France Travail access where required; employer ATS bulk use without a documented reuse grant.
+- **Unavailable / not validated:** endpoints that could not be retrieved or whose response contained no current usable jobs. A transient inspection failure alone does not prove permanent blocking.
+
+## Required next steps / blockers
+
+1. Run an authorized minimal HTTP client test recording numeric status, content-type, response size, schema, job count, canonical application URL and timestamp.
+2. Test DOL ZIP payloads and Sweden JobStream through an approved runtime; process withdrawals/tombstones and preserve durable cursors before ingestion.
+3. Review all 67 discovery rows and 31 approval-required rows individually, including official URL, terms, geography, integration, approval evidence and live test state.
+4. Add regression tests for partial RPC failures, stable-ID/URL dedupe, freshness, country restrictions, languages, remote eligibility and application-link safety before code changes.
+5. Obtain valid JWT/API credentials and written partner approvals where required. No such credentials were used or exposed in this audit.
+
+**Change log 2026-12-30:** documentation-only update. No database writes, source enablement, job mutation, user/account change, quota/subscription change, function deployment or auth-setting change.

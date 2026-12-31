@@ -3127,3 +3127,109 @@ All 110 registry rows are listed below with country, administrative state, enabl
 | Workforce Australia | AU | discovery | no | Official government job search service; API/feed access review required | [official](https://www.workforceaustralia.gov.au/individuals/jobs/search) | not recorded | 0 | — | Not tested in this run |
 | YubHub | — | connected | yes | Public read-only search API; use employer application URL; show source attribution as Data by YubHub (https://yubhub.co) | — | [terms](https://yubhub.co/api/) | 78 | — | Not tested in this run |
 | ZipRecruiter Publisher | — | approval_required | no | Publisher partnership route; API/feeds require approval and credentials. | [official](https://www.ziprecruiter.com/publishers) | [terms](https://www.ziprecruiter.com/publishers) | 0 | — | Not tested in this run |
+
+
+---
+
+# Fresh verification — 2026-12-31 15:44 Africa/Cairo
+
+## GitHub / Supabase production comparison
+- Project `wnmyermxwujdgfqmlngx`: `ACTIVE_HEALTHY`.
+- Edge Function `smooth-endpoint`: version **158**, ACTIVE, `verify_jwt=false`.
+- Deployed entrypoint and GitHub default-branch `supabase/functions/smooth-endpoint/index.ts` were both retrieved in full.
+- GitHub file: 55,726 characters, blob SHA `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Deployed file: 55,726 characters; exact string comparison: **MATCH**.
+- Deployed SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No code deployment or database mutation was performed.
+
+## Correct live registry schema and snapshot
+The live `public.job_sources` columns were read from `information_schema.columns`. Correct fields include `name`, `source_type`, `terms_url`, `integration_method`, `is_enabled`, `source_url`, `country_code`, `source_category`, `sync_status`, `last_sync_at`, `last_sync_count`, `source_class`, `source_identity_status`, `source_review_note`, `source_reviewed_at`. Earlier attempts using `status` or ordering by `source_name` on this table were invalid; they are not successful reads.
+
+Fresh grouped query: **110 records**:
+- active: 6 (5 official-government-portal + 1 third-party-aggregator), all enabled.
+- connected: 6 public-job-API, all enabled.
+- approval_required: 31 (11 employer-career-site, 1 public-job-API, 1 third-party-aggregator, 18 unknown), all disabled.
+- discovery: 67 (1 third-party-aggregator, 66 unknown), all disabled.
+- 12 enabled; 6 connected; 31 approval_required; 67 discovery.
+- Missing metadata: 4 without source_url, 72 without terms_url, 48 without country_code, 108 without last_sync_at. These are registry gaps, not proof of legal prohibition.
+
+## Fresh active job/link status by source
+Fresh query grouped active `public.jobs` by `source_name` (17 source names):
+
+| Source | Active | Reachable | Not found | Missing country |
+|---|---:|---:|---:|---:|
+| Arbeitnow | 1,195 | 889 | 304 | 160 |
+| Himalayas | 375 | 249 | 0 | 161 |
+| Jobicy | 320 | 221 | 99 | 115 |
+| Sweden JobAd Links | 116 | 116 | 0 | 0 |
+| YubHub | 78 | 61 | 2 | 30 |
+| Sweden Platsbanken | 77 | 57 | 10 | 0 |
+| USAJOBS | 63 | 63 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 0 | 2 |
+| Remote OK | 40 | 40 | 0 | 6 |
+| Hilton Careers | 29 | 29 | 0 | 1 |
+| Lever - Spotify | 25 | 21 | 3 | 1 |
+| Accor Careers | 25 | 16 | 9 | 25 |
+| Germany Karriere.NRW Open Data | 9 | 3 | 2 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 0 | 0 |
+| Ashby - Vetcove | 2 | 2 | 0 | 0 |
+
+These are stored status values, not a fresh HTTP probe of every apply URL. Null/unchecked does not mean reachable. Prioritize revalidation of 304 Arbeitnow and 99 Jobicy rows marked not_found, plus Accor (9) and Platsbanken (10).
+
+## Direct public endpoint checks on 2026-12-31
+
+### Himalayas
+- Opened `https://himalayas.app/jobs/api?limit=20`; web retrieval returned application/json, a non-empty `jobs` array with 20 records and `nextCursor`; provider-reported `totalCount=122313` (not independently traversed).
+- Inspected `title`, `companyName`, `locationRestrictions`, `pubDate`, `expiryDate`, `applicationLink`, `guid`.
+- Sampled listings included MDY restricted to Peru and TryHackMe restricted to the UK; remote is not synonymous with worldwide.
+- Terms allow display on own site, require unchanged `applicationLink` and visible Himalayas attribution/link, prohibit onward distribution to third-party job boards/aggregators and JobPosting structured data, and require removal after expiry.
+- Numeric HTTP status was not exposed by this retrieval tool; JSON/schema/content verified, strict HTTP 2xx certification remains pending.
+- Official docs: https://himalayas.app/api
+
+### Arbeitnow
+- Opened `https://www.arbeitnow.com/api/job-board-api`; application/json and non-empty `data` array observed.
+- Fields include `slug`, `company_name`, `title`, `description`, `location`, `created_at`, `remote`, and canonical `url` on arbeitnow.com.
+- Current sample included Berlin vacancies with German-language descriptions. Preserve original language and canonical listing URL.
+- Confirm commercial reuse scope/attribution with provider before treating as unrestricted syndication.
+- Numeric HTTP status not exposed; strict HTTP 2xx certification pending.
+
+### Remote OK
+- Opened `https://remoteok.com/api`; application/json, non-empty array, legal notice and job records observed.
+- Fields include `id`, `date`, `company`, `position`, `description`, `url`, `apply_url`.
+- Current example: Zscaler Sales Engineering Director - Emerging Markets, described as remote based in Dubai, UAE; not worldwide.
+- API notice requires followed link-back and visible source credit; no logo without written permission.
+- Numeric HTTP status not exposed; strict HTTP 2xx certification pending.
+
+### Jobicy
+- Official docs and maintained repo reviewed: https://jobicy.com/jobs-rss-feed and https://github.com/Jobicy/remote-jobs-api.
+- New integrations should use `GET https://jobicy.com/api/jobs`; legacy `/api/v2/remote-jobs` remains documented for compatibility.
+- Public endpoint needs no key, uses cursor pagination, returns Jobicy listing URLs, and covers listings from the last seven days. Public fair-use requires attribution and preservation of canonical Jobicy URL; sync no more than hourly.
+- Original employer ATS URLs are part of optional paid Commercial API and may cost USD 0.01 per job on first retrieval per API key.
+- Direct endpoint open attempt was inaccessible in this run. No HTTP success, payload, job count or original employer apply link verified; do not mark passed.
+
+## v158 code-path review
+- Direct adapters: Remotive, Arbeitnow, Jobicy, USAJOBS conditionally; JSearch conditionally; stored jobs through `search_jobs_unified`.
+- Top-level external source fan-out uses `Promise.allSettled`.
+- Important correction: `fetchStoredJobs` itself uses `Promise.all(requests)` for RPC pages/aliases and throws if any page errors. One failed stored RPC page can discard the entire stored result; the other external sources can still return. Thus stored-page failure isolation is not complete.
+- `deduplicateJobs` uses normalized title + company + country/location only; it does not prioritize provider IDs or canonical apply URLs. Similar distinct vacancies can collide and wording variations can leave cross-source duplicates.
+- Per-instance external concurrency cap 4, response limit 8 MiB, fetch timeout 10 seconds. Concurrency cap is per instance, not globally distributed.
+- Jobicy adapter still calls legacy `/api/v2/remote-jobs`; do not change until schema and cursor compatibility are tested with numeric HTTP status and complete bodies.
+- No Deno regression test or authenticated end-to-end JWT test was available. No code or deployment changes made.
+
+## Classification
+- **Documented API/Feed, with provider-specific restrictions:** Himalayas, Remote OK, Jobicy, Arbeitnow, Sweden JobStream/JobAd Links, DOL SeasonalJobs and documented open-data feeds. Documentation alone is not live test success.
+- **Official application links only:** Marriott, Hilton, Accor and employer-specific boards where no general republication permission was established.
+- **Approval/credentials required:** Canada Job Bank, Adzuna beyond evaluation, USAJOBS API credentials, JSearch/OpenWeb Ninja, France Travail, Germany BA HR-BA XML, WhatJobs, ZipRecruiter, Careerjet Data API, TheirStack.
+- **Unavailable/not validated:** endpoints inaccessible in this run or lacking payload, terms or original apply-link validation. Do not label inaccessible as prohibited absent an explicit provider denial.
+
+## Remaining acceptance gates
+1. Use an approved HTTP runtime to record numeric status, content type, response size, schema, non-empty job count and original apply-link host.
+2. Retry Jobicy from an approved backend runtime without increasing polling frequency.
+3. Validate DOL ZIP and JobStream payloads, including removals/tombstones.
+4. Revalidate stored apply URLs in bounded batches; never treat unchecked links as reachable.
+5. Add regression tests for RPC-page failure isolation and identity-based deduplication.
+6. Obtain provider credentials/approvals and a valid JWT for authenticated end-to-end testing.
+
+**Change log 2026-12-31:** documentation-only update. No source flags, job rows, users, quotas, subscriptions, production code or deployment changed.

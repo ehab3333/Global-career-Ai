@@ -1,3 +1,30 @@
+
+
+## Additional official-source discoveries — 2027-01-01
+
+### Norway — NAV / Arbeidsplassen
+
+The old NAV `public-feed` repository is explicitly archived and its old API is deprecated; the repository says it was discontinued from 2025-05-01 in favor of the newer `stilling-feed` event feed. The old feed required a Bearer JWT, and the public token described in that archived README is expired/rotated; do not reuse or hardcode it. Treat NAV as **approval/credentials and current-feed documentation review required**, not as a currently tested anonymous feed. The newer feed should be evaluated from its maintained official documentation before any request.
+
+References:
+- https://github.com/navikt/pam-public-feed
+- https://navikt.github.io/pam-stilling-feed/
+
+### Norway — Jobbnorge Public API
+
+A public Swagger/OpenAPI page is discoverable at `https://publicapi.jobbnorge.no/swagger/index.html`. Its documented operations include GET job listings, job count, suggestions, categories, counties and employer data. This is a promising official/public API lead, but this run did not validate its terms, authentication/rate limits, live JSON payload, original application URLs or reuse permission. Classification: **discovery / not yet approved or tested**; do not integrate until those gates pass.
+
+Reference: https://publicapi.jobbnorge.no/swagger/index.html
+
+### Sweden — clarified official open-data access
+
+Arbetsförmedlingen's official portal states that open data and open APIs are free for anyone to use. The JobStream dataset is public, CC0, requires no API key or registration, and provides current ads plus change events; its dataset page explicitly describes snapshot/stream synchronization and unpublishing/update events. The official JobStream Swagger lists snapshot, stream and Atom feed endpoints. This is a strong documented integration candidate for the existing Sweden Platsbanken data, not a separate duplicate source. The JobStream API host returned no readable body in this web inspection, so no live payload or HTTP success is claimed in this update.
+
+References:
+- https://arbetsformedlingen.se/other-languages/english-engelska/about-the-website/apis-and-open-data
+- https://data.arbetsformedlingen.se/dataservice/jobstream/
+- https://jobstream.api.jobtechdev.se/
+
 # Current audit update — 2026-12-07 15:41 Africa/Cairo
 
 ## Current production and repository verification

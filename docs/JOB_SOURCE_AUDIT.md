@@ -3401,3 +3401,143 @@ The public endpoint inspection tool exposed response content and content type fo
 7. Review public Edge Function exposure (`verify_jwt=false`) and privileged service-role/RPC result handling before any production code change.
 
 **Change log 2027-01-01:** documentation-only update. No source registry rows, jobs, users, quotas, subscriptions, production code or deployment settings were changed.
+
+
+---
+
+# Current audit update — 2027-01-02 15:50 Africa/Cairo
+
+## Fresh repository / production comparison
+
+- Supabase project: `wnmyermxwujdgfqmlngx`.
+- Edge Function `smooth-endpoint`: **version 158, ACTIVE**, `verify_jwt=false`.
+- Complete deployed `index.ts`: 55,726 characters.
+- Complete GitHub default-branch `supabase/functions/smooth-endpoint/index.ts`: 55,726 characters.
+- Exact string comparison in this run: **MATCH**.
+- GitHub blob SHA: `720cdcd786515f7a83b08329128eff78bb95ad8`.
+- Supabase deployment SHA-256: `99dae8086e8383ab4e6cbaab201e6d8d16b99709066186942b1f882c55eae167`.
+- No production code or deployment setting changed.
+
+## Live registry snapshot (read-only)
+
+Queried the current schema fields (not the obsolete `status` column). The registry still contains **110** records:
+
+| sync_status | source_class | enabled | records |
+|---|---|---:|---:|
+| active | official_government_portal | yes | 5 |
+| active | third_party_aggregator | yes | 1 |
+| connected | public_job_api | yes | 6 |
+| approval_required | employer_career_site | no | 11 |
+| approval_required | public_job_api | no | 1 |
+| approval_required | third_party_aggregator | no | 1 |
+| approval_required | unknown | no | 18 |
+| discovery | third_party_aggregator | no | 1 |
+| discovery | unknown | no | 66 |
+| **Total** | | | **110** |
+
+This is 12 enabled records, 31 approval-required records and 67 discovery records. Administrative flags do not certify endpoint health or republication permission.
+
+## Current jobs table snapshot (read-only)
+
+| status | rows | remote | missing country | missing source publication date | missing apply URL |
+|---|---:|---:|---:|---:|---:|
+| active | 1,244 | 584 | 324 | 249 | 0 |
+| expired | 1,349 | 458 | 216 | 997 | 0 |
+
+These counts differ materially from the 2027-01-01 snapshot. Treat this query as the current point-in-time database state; do not reuse older totals. A non-empty apply_url is not proof of a currently reachable employer application page.
+
+### Active rows by source and stored link-check state
+
+| Source | Active | Reachable | Not found | Missing country | Missing source date |
+|---|---:|---:|---:|---:|---:|
+| Himalayas | 375 | 217 | 4 | 161 | 0 |
+| Arbeitnow | 236 | 159 | 77 | 37 | 146 |
+| Sweden JobAd Links | 116 | 116 | 0 | 0 | 0 |
+| Jobicy | 100 | 50 | 50 | 61 | 0 |
+| YubHub | 78 | 62 | 2 | 30 | 78 |
+| Sweden Platsbanken | 77 | 57 | 10 | 0 | 0 |
+| USAJOBS | 63 | 63 | 0 | 0 | 0 |
+| Marriott Careers | 54 | 54 | 0 | 2 | 0 |
+| Remote OK | 40 | 40 | 0 | 6 | 0 |
+| Hilton Careers | 29 | 29 | 0 | 1 | 0 |
+| Lever - Spotify | 25 | 21 | 3 | 1 | 0 |
+| Accor Careers | 25 | 13 | 12 | 25 | 25 |
+| Germany Karriere.NRW Open Data | 9 | 2 | 3 | 0 | 0 |
+| Greenhouse - Stripe | 7 | 0 | 0 | 0 | 0 |
+| Spain ECYL Open Vacancies | 4 | 4 | 0 | 0 | 0 |
+| Ashby - Deepgram | 3 | 3 | 0 | 0 | 0 |
+| Ashby - Vetcove | 2 | 2 | 0 | 0 | 0 |
+| Ashby - Goodie AI | 1 | 1 | 0 | 0 | 0 |
+
+These are stored link-check states, not fresh HTTP checks performed today. Unknown is not reachable. Do not delete/expire records solely from a stored not_found state; perform bounded rechecks and preserve evidence.
+
+## Public endpoint checks — 2027-01-02
+
+### Himalayas — sample payload observed
+
+Opened `https://himalayas.app/jobs/api?limit=20`. The tool rendered an `application/json` body containing 20 jobs, `nextCursor`, `totalCount=123183`, and records with `title`, `companyName`, `locationRestrictions`, `timezoneRestrictions`, `pubDate`, `expiryDate`, `applicationLink`, and `guid`. The first sample was a US-restricted Enterprise Client Partner role; another sample had empty country restrictions and broad timezone eligibility. This reinforces that remote eligibility must be interpreted from each record's country/timezone restrictions, not a generic remote flag.
+
+The official API page is current as of 2027-01-01. It explicitly permits own-site display without prior permission, requires the unchanged `applicationLink`, visible Himalayas source credit/link, expiry removal, and prohibits onward redistribution to other job boards/aggregators and JobPosting structured data. Cursor pagination is preferred; browse page maximum is 20; keyed limits are 60/minute and 10,000/day, while unkeyed limits are lower. Do not poll more often than the documented cache interval. Numeric HTTP status was not surfaced by the inspection tool; do not mark strict HTTP-2xx acceptance complete.
+
+References:
+- https://himalayas.app/api
+- https://himalayas.app/docs/remote-jobs-api
+
+### Arbeitnow — sample payload observed
+
+Opened `https://www.arbeitnow.com/api/job-board-api`. The tool rendered `application/json` with a non-empty `data` array. Current records included German-language job descriptions, canonical `https://www.arbeitnow.com/jobs/...` URLs, location, remote boolean and `created_at`. A sampled remote role stated explicitly that it was remote within Germany, not worldwide. Preserve original language and country restrictions. Numeric HTTP status was not surfaced by the inspection tool; strict HTTP-2xx acceptance remains unproven.
+
+Reference: https://www.arbeitnow.com/api/job-board-api
+
+### Remote OK — sample payload observed
+
+Opened `https://remoteok.com/api`. The tool rendered `application/json` with a non-empty array, including a current record with job ID, ISO date, company, position, description, `apply_url`, and listing `url`. The sampled VetsEZ role was US-only and required US residence/citizenship and security-related eligibility; it must not be shown as worldwide. The API response itself requires a followed link to the Remote OK listing and visible source credit; no logo without written permission. Numeric HTTP status was not surfaced by the inspection tool; strict HTTP-2xx acceptance remains unproven.
+
+Reference: https://remoteok.com/api
+
+### Jobicy — endpoint still inaccessible in this inspection
+
+Direct open of `https://jobicy.com/api/jobs?count=10` returned an inspection-tool inaccessible-URL error. No live HTTP status, payload, job count or apply-link validation is claimed. The official documentation is current and documents public JSON, `jobs` array, `jobCount`, `nextCursor`, `hasMore`, `success`, and `statusCode`; public `url` is the Jobicy listing URL, while original ATS URLs require the optional paid Commercial API. The public feed is limited to the last seven days with a three-hour publication delay. Follow the shared 30 requests/second/IP ceiling, one-second pause between cursor pages in the published example, and retry-after on 429. Routine batch status checks should be hourly or less often. No API key or commercial spend was used.
+
+References:
+- https://jobicy.com/jobs-rss-feed
+- https://github.com/Jobicy/remote-jobs-api
+
+### Sweden JobStream and Norway Jobbnorge
+
+The official Sweden JobStream Swagger remains documented with public snapshot/stream/feed endpoints and CC0 ads, but the opened Swagger host returned no readable body in this inspection. No live payload/count is claimed. Official dataset page describes current and historical ads plus publication, update and unpublish events, making it the preferred documented public-data route to assess for the existing Sweden Platsbanken source (avoid a duplicate registry source).
+
+The official Jobbnorge Swagger lists GET jobs, job count, suggestions, categories, counties and employer endpoints. This run did not validate a live response, original apply links, terms, or republication permission. Keep it in discovery pending those checks.
+
+References:
+- https://jobstream.api.jobtechdev.se/
+- https://data.arbetsformedlingen.se/dataset/job-ads/
+- https://publicapi.jobbnorge.no/swagger/index.html
+
+## Current code-path findings
+
+- Full GitHub function and full deployed v158 function were fetched in this run and compared exactly: **MATCH**.
+- The function still calls `Promise.all(requests)` inside `fetchStoredJobs`. One rejected RPC request can reject the whole stored-job aggregation; top-level `Promise.allSettled` only isolates the external adapter promises, not the internal stored RPC pages.
+- Stored rows are first deduplicated by `job_id` within the RPC result. The final cross-source `deduplicateJobs` still keys on normalized title + company + country/location, without provider ID or canonical apply URL priority. This can both collapse distinct roles with similar labels and miss duplicates when title/company/location formatting differs.
+- Direct adapters in the deployed search handler: stored RPC, Remotive, Arbeitnow, Jobicy (legacy `/api/v2/remote-jobs` path), conditional USAJOBS, and conditional JSearch. Registry presence for other sources does not prove they are directly called by this handler; separate ingestion/sync paths must be traced.
+- External fan-out uses `Promise.allSettled`. The previous documented per-instance concurrency and response-size/timeout limits remain implementation-level safeguards, but are not a globally coordinated provider quota.
+- No Deno test run, authenticated JWT end-to-end test, source activation, or production deployment was performed.
+
+## Classification carried forward
+
+- **Documented API/Feed (with source-specific terms):** Himalayas, Remote OK, Jobicy, Arbeitnow, Sweden JobStream/JobAd Links, US DOL SeasonalJobs, Germany Karriere.NRW Open.NRW and Spain ECYL Open Data. The live payload checks above do not establish numeric HTTP 2xx, complete pagination, all-link validity or universal republication rights.
+- **Official application links only:** Marriott Careers, Hilton Careers, Accor Careers and employer-specific ATS boards without a general reuse grant.
+- **Approval / credentials / partner agreement required:** USAJOBS API credentials, JSearch/OpenWeb Ninja, Canada Job Bank feed approval, France Travail access, Germany BA HR-BA XML partner/employer consent, and commercial providers whose terms require a key, publisher account or contract.
+- **Unavailable / not validated:** Jobicy live endpoint in this attempt; Sweden JobStream and Jobbnorge payloads/terms not validated in this run; any undocumented/reverse-engineered interface. Do not label a source prohibited unless its owner explicitly prohibits the intended use.
+
+## Completion gates
+
+1. Obtain an approved runtime that exposes numeric HTTP status and headers for each endpoint; capture response size, content type, schema, job count and apply-link host.
+2. Re-test Jobicy in that runtime and validate its current `jobs` schema and original-apply-link semantics (public vs paid API).
+3. Validate Sweden JobStream snapshot/stream payload and tombstone handling; validate DOL ZIP files and Jobbnorge payload/terms.
+4. Recheck stale/unknown/not-found apply links in bounded batches with explicit status and final host; no automatic deletion.
+5. Add and run Deno regression tests for RPC-page isolation, provider-ID/apply-URL deduplication, freshness, country eligibility, source language and remote restrictions.
+6. Obtain required API keys/approvals and a valid JWT for authenticated end-to-end search.
+7. Review the public function's `verify_jwt=false` configuration and service-role/RPC exposure before any production code change.
+
+**Change log 2027-01-02:** documentation-only update. No job source, job row, user, quota, subscription, production code or deployment setting was modified.
